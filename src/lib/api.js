@@ -1,0 +1,152 @@
+// All data access goes through this file.
+// With Supabase keys set (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) it uses Supabase.
+// Without them the app runs in demo mode, keeping data in this browser only.
+//
+// Lists are scoped by api.setOrg(id). An org of null means "All organisations".
+import { createClient } from '@supabase/supabase-js'
+
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_ANON_KEY
+
+export const DEMO = !url || !key
+export const supabase = DEMO ? null : createClient(url, key)
+
+let ORG = null
+
+// The columns each table accepts from the app.
+const FIELDS = {
+  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done'],
+  items: ['org_id', 'title', 'type', 'status'],
+  links: ['org_id', 'title', 'url', 'status', 'pinned'],
+}
+function pick(table, obj) {
+  const out = {}
+  for (const k of FIELDS[table]) if (k in obj) out[k] = typeof obj[k] === 'string' ? (obj[k].trim() || null) : obj[k]
+  return out
+}
+function check({ data, error }) {
+  if (error) throw new Error(error.message)
+  return data
+}
+const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
+const needOrg = (row) => { if (!row.org_id) throw new Error('Choose an organisation first.') }
+
+// ---------------------------------------------------------------- Supabase
+const remote = {
+  async session() { const { data } = await supabase.auth.getSession(); return data.session },
+  onAuth(cb) {
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => cb(s))
+    return () => data.subscription.unsubscribe()
+  },
+  async signIn(email, password) { check(await supabase.auth.signInWithPassword({ email, password })) },
+  async signUp(email, password) {
+    const d = check(await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } }))
+    return { needsConfirm: !d.session }
+  },
+  async magicLink(email) { check(await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })) },
+  async signOut() { await supabase.auth.signOut() },
+
+  async listOrgs() { return check(await supabase.from('organisations').select('id, name, color').order('name')) },
+  async createOrg(name, color) { return check(await supabase.rpc('create_organisation', { org_name: name, org_color: color })) },
+  async updateOrg(id, patch) { check(await supabase.from('organisations').update({ name: patch.name?.trim(), color: patch.color }).eq('id', id)) },
+
+  async list(table) {
+    let q = supabase.from(table).select('*').order('created_at', { ascending: false })
+    if (ORG) q = q.eq('org_id', ORG)
+    return check(await q)
+  },
+  async add(table, row) {
+    const r = pick(table, row); needTitle(r); needOrg(r)
+    return check(await supabase.from(table).insert(r).select().single())
+  },
+  async update(table, id, patch) {
+    const r = pick(table, patch); needTitle(r)
+    return check(await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
+  },
+  async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
+}
+
+// ---------------------------------------------------------------- Demo (this browser only)
+const LS = 'endometer-demo'
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
+const now = () => new Date().toISOString()
+const later = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 60))
+
+function seed() {
+  const o = (name, color) => ({ id: uid(), name, color })
+  const orgs = [o('Easy Repair', '#b86e08'), o('Zensite', '#2f6fd6'), o('Dialbase', '#7a4fc9'), o('Endometer', '#3a3a40'), o('Personal', '#c2416f')]
+  const by = Object.fromEntries(orgs.map((x) => [x.name, x.id]))
+  const row = (table, org, fields) => ({ id: uid(), org_id: by[org], created_at: now(), updated_at: now(), ...fields })
+  return {
+    orgs,
+    inbox: [
+      row('inbox', 'Easy Repair', { title: 'Reply to quote request', note: 'new lead', due: 'Today', bucket: 'attention', done: false }),
+      row('inbox', 'Zensite', { title: 'Send first website proposal', note: 'deadline', due: 'Wed', bucket: 'attention', done: false }),
+      row('inbox', 'Personal', { title: 'Book travel north', note: 'trip coming up', due: 'Fri', bucket: 'attention', done: false }),
+      row('inbox', 'Easy Repair', { title: 'Chase unpaid invoice', note: 'owed to you', due: 'Overdue', bucket: 'money', done: false }),
+      row('inbox', 'Endometer', { title: 'Renew Endometer domain', note: 'bill due', due: 'Next week', bucket: 'money', done: false }),
+      row('inbox', 'Dialbase', { title: 'Hosting decision for Dialbase', note: 'blocked', due: 'Stalled', bucket: 'waiting', done: false }),
+      row('inbox', 'Easy Repair', { title: 'Waiting on partner sign-off', note: 'waiting', due: '3 days', bucket: 'waiting', done: false }),
+    ],
+    items: [
+      row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress' }),
+      row('items', 'Personal', { title: 'Weekly money check', type: 'process', status: 'progress' }),
+      row('items', 'Easy Repair', { title: 'Town-level pages for Easy Repair', type: 'project', status: 'backlog' }),
+      row('items', 'Dialbase', { title: 'Choose Dialbase hosting', type: 'todo', status: 'hold' }),
+      row('items', 'Endometer', { title: 'Connect Outlook to Endometer', type: 'todo', status: 'backlog' }),
+      row('items', 'Endometer', { title: 'Put Endometer live on endometer.com', type: 'todo', status: 'progress' }),
+    ],
+    links: [
+      row('links', 'Endometer', { title: 'Endometer app mockup', url: 'https://claude.ai/artifact/3Kgn1aQe4Ym8NnbfBx1acu', status: 'keep', pinned: true }),
+      row('links', 'Dialbase', { title: 'Dialbase design system', url: 'https://claude.ai/artifact/HnRCvnRgRSZSd5gKs9xT2E', status: 'keep', pinned: true }),
+    ],
+  }
+}
+let mem = null
+const db = () => {
+  if (!mem) { try { mem = JSON.parse(localStorage.getItem(LS)) || seed() } catch { mem = seed() } }
+  return mem
+}
+const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
+
+const local = {
+  async session() { return sessionStorage.getItem('endometer-demo-in') ? { user: { email: 'demo@endometer.com' } } : null },
+  onAuth(cb) { local._cb = cb; return () => {} },
+  async signIn() { sessionStorage.setItem('endometer-demo-in', '1'); local._cb?.({ user: { email: 'demo@endometer.com' } }) },
+  async signUp() { await local.signIn(); return { needsConfirm: false } },
+  async magicLink() { await local.signIn() },
+  async signOut() { sessionStorage.removeItem('endometer-demo-in'); local._cb?.(null) },
+
+  async listOrgs() { return later([...db().orgs].sort((a, b) => a.name.localeCompare(b.name))) },
+  async createOrg(name, color) {
+    if (!name?.trim()) throw new Error('Give the organisation a name.')
+    const o = { id: uid(), name: name.trim(), color: color || '#3a3a40' }
+    db().orgs.push(o); commit(); return later(o)
+  },
+  async updateOrg(id, patch) {
+    const o = db().orgs.find((x) => x.id === id)
+    if (patch.name?.trim()) o.name = patch.name.trim()
+    if (patch.color) o.color = patch.color
+    commit()
+  },
+
+  async list(table) {
+    return later(db()[table].filter((r) => !ORG || r.org_id === ORG).sort((a, b) => b.created_at.localeCompare(a.created_at)))
+  },
+  async add(table, row) {
+    const r = pick(table, row); needTitle(r); needOrg(r)
+    const defaults = { inbox: { bucket: 'attention', done: false }, items: { type: 'todo', status: 'backlog' }, links: { status: 'experiment', pinned: false } }[table]
+    const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
+    db()[table].push(x); commit(); return later(x)
+  },
+  async update(table, id, patch) {
+    const r = pick(table, patch); needTitle(r)
+    const x = db()[table].find((y) => y.id === id)
+    Object.assign(x, r, { updated_at: now() }); commit(); return later(x)
+  },
+  async remove(table, id) { mem[table] = db()[table].filter((r) => r.id !== id); commit() },
+  async resetDemo() { mem = seed(); commit() },
+}
+
+const impl = DEMO ? local : remote
+export const api = { ...impl, setOrg(id) { ORG = id || null }, get org() { return ORG } }

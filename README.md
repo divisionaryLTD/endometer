@@ -1,0 +1,95 @@
+# Endometer
+
+One place for everything personal and business: a dashboard of where everything stands, an inbox of the major things that need doing, and room to grow.
+React (Vite) on Vercel, with Supabase for sign-in and data. Same stack as Dialbase.
+
+## What's in it
+
+**Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one. Everything you add belongs to an organisation, and each has its own colour. Add or rename them in More → Settings.
+
+The navigation has three sections, the same on desktop (sidebar) and mobile (bottom bar, with the hexagon logo).
+
+**Dashboard.** The title is Today, with the date. The arrows and dots switch between four panels (swiping and the left/right arrow keys work too, and it remembers the last one):
+- **Overview:** needs you, waiting on others, money to sort, done, items in progress, and the next three things that need you.
+- **Inbox:** the major things that need doing, in Needs you, Waiting, Money and Done. Tick to finish, × to remove, and add new ones with a due note (Today, Fri, Next week).
+- **Schedule:** a sample day until Outlook is connected.
+- **Pinned:** links pinned in Artifacts.
+
+**Admin.** Todos (the Todo items, tick to finish), Money and Plans & travel (placeholders until accounts are connected), and your organisations.
+
+**More.** A hub of sections:
+- **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
+- **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
+- **Settings:** organisations (add, rename, colour), Day/Night, your account, and resetting demo data.
+- **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
+- Analytics, Agents & automations, Integrations, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
+
+**Day and Night.** The moon/sun button in the sidebar (top bar on mobile). In Night mode the hexagon logo turns white.
+
+Without Supabase keys the app runs in **demo mode**: sample data, kept in that browser only.
+
+## Run it locally
+
+```bash
+npm install
+cp .env.example .env.local   # then fill in the two Supabase values (or leave them out for demo mode)
+npm run dev
+```
+
+## Put it live on endometer.com
+
+### 1. Supabase (database and logins)
+
+1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
+2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
+3. **Authentication → URL Configuration:**
+   - Site URL: `https://endometer.com`
+   - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
+4. **Project Settings → API:** copy the **Project URL** and the **anon public** key for step 2.
+5. For launch: once your account exists, go to **Authentication → Sign In / Providers** and turn off "Allow new users to sign up", so strangers can't create accounts. Endometer is personal.
+
+### 2. Vercel (hosting)
+
+1. Put this folder in the GitHub repo (`divisionaryLTD/endometer`), then in Vercel: **Add New → Project → import the repo**. Vercel detects Vite. Leave the build settings as they are.
+2. Before deploying, open **Environment Variables** and add:
+   - `VITE_SUPABASE_URL` = the Project URL
+   - `VITE_SUPABASE_ANON_KEY` = the anon public key
+3. **Deploy.** You'll get a `*.vercel.app` address to test on.
+
+### 3. The domain
+
+1. In the Vercel project: **Settings → Domains → Add** `endometer.com`. Let it add `www.endometer.com` as a redirect too.
+2. At the registrar where endometer.com is managed, add the records Vercel's domain card shows:
+   - an **A** record for `@` (usually `76.76.21.21`, but copy the value on your card)
+   - a **CNAME** for `www` pointing to the target on your card.
+   Delete any old A or AAAA records on `@` first. Leave MX records alone so email keeps working.
+3. Wait for the domain card to go green (minutes to a few hours). Vercel adds HTTPS automatically.
+
+### 4. On your phone
+
+Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → Install app** (Android). It opens full screen with the hexagon icon.
+
+## Data model
+
+- `organisations` (name, colour) and `org_members` (owner, admin or member). New organisations are created with `create_organisation()`, which makes you the owner.
+- `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done.
+- `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
+- `links`: title, url, status (`keep`, `experiment`), pinned.
+
+Every row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
+
+## Project layout
+
+- `src/lib/api.js`: all data access (Supabase, or demo mode in the browser).
+- `src/lib/useList.js`: loads a table for the chosen organisation, with add, update and remove.
+- `src/App.jsx`: sign-in, organisations, theme, and the sidebar/bottom bar.
+- `src/pages/`: Dashboard, Admin, More, and `more/` for each section.
+- `public/`: logo, favicon (switches to the white hexagon in dark mode), app icons and web manifest.
+
+## Next steps
+
+- Connect Outlook (Microsoft Graph) for the Schedule panel and mail into the inbox.
+- Analytics: time and money across organisations.
+- Agents & automations: a morning brief and rules that file things into the inbox.
+- Bank feeds for the Money panel.
+- Bring the artifacts and items from the demo into your live account (the demo keeps them in the browser only).

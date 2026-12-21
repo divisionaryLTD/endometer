@@ -1,0 +1,43 @@
+const I = ({ d, size = 20, sw = 2, children }) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round">
+    {d ? <path d={d} /> : children}
+  </svg>
+)
+export const IconHome = () => <I d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />
+export const IconAdmin = () => <I d="M9 3h6v4H9zM6 5h12v16H6zM9 12h6M9 16h4" />
+export const IconMore = () => <I d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
+export const IconLeft = () => <I size={18} sw={2.2} d="M15 18l-6-6 6-6" />
+export const IconRight = () => <I size={18} sw={2.2} d="M9 18l6-6-6-6" />
+export const IconChevron = () => <I size={18} d="M6 9l6 6 6-6" />
+export const IconMoon = () => <I size={18} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+export const IconSun = () => <I size={18}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></I>
+const S = (d) => () => <I sw={1.8} d={d} />
+export const SectionIcons = {
+  artifacts: S('M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'),
+  items: S('M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 9l2 2 3-3M7 15h.01M11 15h6M14 10h3'),
+  analytics: S('M3 3v18h18M7 16v-4M12 16V8M17 16v-7'),
+  agents: S('M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM12 8V4M9 14h.01M15 14h.01'),
+  integrations: S('M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4'),
+  calendar: S('M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM16 2v4M8 2v4M3 10h18'),
+  documents: S('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6'),
+  notes: S('M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z'),
+  tools: S('M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h8'),
+  settings: S('M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1'),
+  changelog: S('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2'),
+}
+
+// The rounded "E" in the hexagon. The hexagon is black in Day mode and white in Night mode.
+export function Hex({ size = 36 }) {
+  return (
+    <svg className="hexlogo" role="img" aria-label="Endometer" width={size} height={size} viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="hexE" gradientUnits="userSpaceOnUse" x1="0" y1="27" x2="0" y2="73">
+          <stop offset="0" stopColor="#66a54a" /><stop offset=".12" stopColor="#7ba043" /><stop offset=".45" stopColor="#ee8c34" />
+          <stop offset=".78" stopColor="#c53e29" /><stop offset="1" stopColor="#9e2b26" />
+        </linearGradient>
+      </defs>
+      <polygon points="50,6 89,28.5 89,71.5 50,94 11,71.5 11,28.5" strokeWidth="10" strokeLinejoin="round" />
+      <path d="M37 30H64V34H42.5V48H61V52H42.5V66H64V70H37Z" fill="url(#hexE)" stroke="url(#hexE)" strokeWidth="6" strokeLinejoin="round" />
+    </svg>
+  )
+}

@@ -1,0 +1,14 @@
+// Newest first. Add a line here with each change.
+export const CHANGELOG = [
+  { date: '21 December 2026', items: [
+    'Endometer is now a real app: React and Vite, Supabase sign-in and data, ready for endometer.com',
+    'Items: todos, projects and processes, from backlog to done',
+    'More is a hub of sections, with Artifacts on its own page',
+    'Organisation picker filters the dashboard, inbox, items and links',
+    'Day and Night moved to a moon/sun button',
+    'Dashboard title is now Today, with arrows and dots between panels',
+    'White hexagon logo in Night mode',
+  ] },
+  { date: '20 December 2026', items: ['New rounded logo in green, orange and red, with matching hexagon icon'] },
+  { date: '15 December 2026', items: ['Dashboard and Admin sections', 'Artifacts page for saving and pinning links', 'Light grey look, fixed bottom bar on phones'] },
+]
