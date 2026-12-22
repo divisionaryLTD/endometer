@@ -136,6 +136,7 @@ h1.h2 { font-size: 22px; }
 
 /* ------------------------------------------------ dashboard pager */
 .dh { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+.dh h1 { min-width: 4.7em; } /* room for the longest title, so the arrows stay put */
 .pager { display: flex; align-items: center; gap: 8px; }
 .arr { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .arr:disabled { opacity: .4; cursor: default; }
@@ -218,8 +219,8 @@ h1.h2 { font-size: 22px; }
   .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; border-radius: 12px; font-size: 12px; font-weight: 600; text-decoration: none; color: var(--text2); }
   .tabbar a[aria-current='page'] { background: var(--hl); color: var(--text); }
   .toast { bottom: 100px; }
-  .dh { gap: 16px; }
-  .dots { margin-left: 4px; }
+  .dh { gap: 8px; }
+  .dots { margin-left: 0; }
 }
 
 /* Apps */

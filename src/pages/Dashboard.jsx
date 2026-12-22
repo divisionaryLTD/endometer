@@ -9,6 +9,8 @@ import { OrgDot } from '../components/OrgTile.jsx'
 import OrgSelect from '../components/OrgSelect.jsx'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
+// The page title follows the panel in view; the first one is today's overview.
+const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -55,7 +57,7 @@ export default function Dashboard() {
       <div className="top">
         <div>
           <div className="dh">
-            <h1>Today</h1>
+            <h1 aria-live="polite">{TITLES[cur]}</h1>
             <div className="pager">
               <button type="button" className="arr" onClick={() => go(cur - 1)} disabled={cur === 0} aria-label="Previous panel"><IconLeft /></button>
               <button type="button" className="arr" onClick={() => go(cur + 1)} disabled={cur === PANELS.length - 1} aria-label="Next panel"><IconRight /></button>
@@ -87,7 +89,6 @@ export default function Dashboard() {
         </section>
 
         <section className="slide card" aria-label="Schedule">
-          <h2>Schedule</h2>
           <div className="sched">
             {SAMPLE_SCHEDULE.map(([t, w], k) => {
               const h = +t.slice(0, 2), next = SAMPLE_SCHEDULE[k + 1] ? +SAMPLE_SCHEDULE[k + 1][0].slice(0, 2) : 24, hr = new Date().getHours()
@@ -98,7 +99,6 @@ export default function Dashboard() {
         </section>
 
         <section className="slide card" aria-label="Pinned">
-          <h2>Pinned</h2>
           <List empty="Nothing pinned yet.">
             {[
               ...pinnedApps(pins.dash).map((a) => <AppRow key={`app-${a.id}`} app={a} />),
@@ -178,11 +178,8 @@ function Inbox({ list, inputRef, defaultOrg }) {
 
   return (
     <>
-      <div className="row between wrap">
-        <h2 style={{ margin: 0 }}>Inbox</h2>
-        <div className="chips" role="group" aria-label="Inbox view">
-          {tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.label} · {count(t.id)}</button>)}
-        </div>
+      <div className="chips" style={{ marginBottom: 12 }} role="group" aria-label="Inbox view">
+        {tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.label} · {count(t.id)}</button>)}
       </div>
       <List empty={list.rows ? 'Nothing here. Nice.' : 'Loading…'}>
         {shown.map((i) => (

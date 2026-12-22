@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change.
 export const CHANGELOG = [
   { date: '22 December 2026', items: [
+    'Dashboard title follows the panel you\'re on: Today, Inbox, Schedule or Pinned',
     'Organisations can have their own icon, uploaded in Settings',
     'Hide organisations you don\'t need to see, and show them again any time',
     'Pinned apps have their own Pinned heading in the menu, below More',
