@@ -81,7 +81,8 @@ h1.h2 { font-size: 22px; }
 .btn:disabled, .btn.disabled { opacity: .5; cursor: default; }
 .input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border2); background: var(--panel); font-size: 16px; width: 100%; }
 .input.sm { min-height: 36px; font-size: 13px; padding: 0 8px; }
-.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); flex: 1 1 150px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+.form-row .field, .addrow .field { flex: 1 1 150px; }
 .field.inline span { display: none; }
 .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .addrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
@@ -176,7 +177,13 @@ h1.h2 { font-size: 22px; }
 /* ------------------------------------------------ sign-in, setup, modals */
 .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
 .auth-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; }
-.auth-logo { height: 22px; align-self: flex-start; }
+.auth-logo { height: 24px; align-self: flex-start; margin-bottom: 8px; }
+.auth-card h1 { margin: 0 0 6px; }
+.auth-card p { margin: 0; line-height: 1.45; }
+.auth-card .seg { margin: 4px 0; }
+.auth-card .field { font-size: 13px; }
+.auth-card .btn.primary { margin-top: 8px; }
+.auth-card .btn.primary + .btn { margin-top: -6px; }
 .pick-list { display: flex; flex-direction: column; gap: 4px; }
 .pick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border-radius: 10px; cursor: pointer; font-weight: 500; }
 .pick:hover { background: var(--hl); }
