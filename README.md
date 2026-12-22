@@ -5,7 +5,7 @@ React (Vite) on Vercel, with Supabase for sign-in and data. Same stack as Dialba
 
 ## What's in it
 
-**Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one. Everything you add belongs to an organisation, and each has its own colour. Add or rename them in More → Settings.
+**Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one. Everything you add belongs to an organisation, and each has its own colour. Manage them in More → Settings (or **Manage organisations** in the selector): add, rename, recolour, upload an icon, or hide one. Hidden organisations leave the selector, lists and dashboard, but keep all their data.
 
 The navigation has three sections, the same on desktop (sidebar) and mobile (bottom bar, with the hexagon logo).
 
@@ -22,7 +22,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on phones, after More in the bottom bar, which fits two), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
 - **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
-- **Settings:** organisations (add, rename, colour), Day/Night, your account, and resetting demo data.
+- **Settings:** organisations (add, rename, colour, icon, hide), Day/Night, your account, and resetting demo data.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
 - Analytics, Agents & automations, Integrations, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
 
@@ -44,7 +44,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -74,7 +74,7 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 
 ## Data model
 
-- `organisations` (name, colour) and `org_members` (owner, admin or member). New organisations are created with `create_organisation()`, which makes you the owner.
+- `organisations` (name, colour, icon as a small PNG data URL, hidden) and `org_members` (owner, admin or member). New organisations are created with `create_organisation()`, which makes you the owner.
 - `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done.
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
 - `links`: title, url, status (`keep`, `experiment`), pinned.

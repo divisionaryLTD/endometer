@@ -67,7 +67,7 @@ export default function Admin() {
         <section className="card">
           <h2>Organisations</h2>
           {orgs.map((o) => <div key={o.id} className="kv"><span className="row"><OrgTile org={o} />{o.name}</span><span /></div>)}
-          <p className="note"><Link to="/more/settings">Add or rename organisations in Settings</Link></p>
+          <p className="note"><Link to="/more/settings">Manage organisations in Settings</Link></p>
         </section>
       </div>
     </div>

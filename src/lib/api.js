@@ -2,7 +2,7 @@
 // With Supabase keys set (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) it uses Supabase.
 // Without them the app runs in demo mode, keeping data in this browser only.
 //
-// Lists are scoped by api.setOrg(id). An org of null means "All organisations".
+// Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
 import { createClient } from '@supabase/supabase-js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -12,6 +12,7 @@ export const DEMO = !url || !key
 export const supabase = DEMO ? null : createClient(url, key)
 
 let ORG = null
+let HIDDEN = [] // hidden organisations, left out of "All organisations"
 
 // The columns each table accepts from the app.
 const FIELDS = {
@@ -28,6 +29,12 @@ function pick(table, obj) {
 function check({ data, error }) {
   if (error) throw new Error(error.message)
   return data
+}
+// Only the organisation details being changed are sent.
+const orgPatch = (patch) => {
+  const out = {}
+  for (const k of ['name', 'color', 'icon', 'hidden']) if (k in patch) out[k] = patch[k]
+  return out
 }
 const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
 const needOrg = (row) => { if (!row.org_id) throw new Error('Choose an organisation first.') }
@@ -51,13 +58,23 @@ const remote = {
   async getPins() { return check(await supabase.auth.getUser()).user?.user_metadata?.app_pins },
   async savePins(pins) { check(await supabase.auth.updateUser({ data: { app_pins: pins } })) },
 
-  async listOrgs() { return check(await supabase.from('organisations').select('id, name, color').order('name')) },
+  async listOrgs() {
+    const get = (cols) => supabase.from('organisations').select(cols).order('name')
+    const res = await get('id, name, color, icon, hidden')
+    // 42703 = no such column: the icons and hiding SQL hasn't been run yet, so carry on without them.
+    return check(res.error?.code === '42703' ? await get('id, name, color') : res)
+  },
   async createOrg(name, color) { return check(await supabase.rpc('create_organisation', { org_name: name, org_color: color })) },
-  async updateOrg(id, patch) { check(await supabase.from('organisations').update({ name: patch.name?.trim(), color: patch.color }).eq('id', id)) },
+  async updateOrg(id, patch) {
+    const { error } = await supabase.from('organisations').update(orgPatch(patch)).eq('id', id)
+    if (['42703', 'PGRST204'].includes(error?.code)) throw new Error('Run 20261222090000_org_icons_hidden.sql in Supabase first, then try again.')
+    if (error) throw new Error(error.message)
+  },
 
   async list(table) {
     let q = supabase.from(table).select('*').order('created_at', { ascending: false })
     if (ORG) q = q.eq('org_id', ORG)
+    else if (HIDDEN.length) q = q.not('org_id', 'in', `(${HIDDEN.join(',')})`)
     return check(await q)
   },
   async add(table, row) {
@@ -142,13 +159,11 @@ const local = {
   },
   async updateOrg(id, patch) {
     const o = db().orgs.find((x) => x.id === id)
-    if (patch.name?.trim()) o.name = patch.name.trim()
-    if (patch.color) o.color = patch.color
-    commit()
+    Object.assign(o, orgPatch(patch)); commit()
   },
 
   async list(table) {
-    return later(db()[table].filter((r) => !ORG || r.org_id === ORG).sort((a, b) => b.created_at.localeCompare(a.created_at)))
+    return later(db()[table].filter((r) => (ORG ? r.org_id === ORG : !HIDDEN.includes(r.org_id))).sort((a, b) => b.created_at.localeCompare(a.created_at)))
   },
   async add(table, row) {
     const r = pick(table, row); needTitle(r); needOrg(r)
@@ -171,4 +186,4 @@ const local = {
 }
 
 const impl = DEMO ? local : remote
-export const api = { ...impl, setOrg(id) { ORG = id || null }, get org() { return ORG } }
+export const api = { ...impl, setOrg(id) { ORG = id || null }, setHidden(ids) { HIDDEN = ids }, get org() { return ORG } }

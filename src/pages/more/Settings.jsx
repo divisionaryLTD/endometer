@@ -3,12 +3,30 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { api, DEMO } from '../../lib/api.js'
 import OrgTile from '../../components/OrgTile.jsx'
-import { ColorPicker, NewOrgModal } from '../../components/OrgSwitcher.jsx'
+import OrgModal from '../../components/OrgModal.jsx'
 
 export default function Settings() {
-  const { session, orgs, updateOrg, createOrg, theme, setTheme, notify } = useApp()
+  const { session, orgs, allOrgs, hideOrg, theme, setTheme, notify } = useApp()
   const [editing, setEditing] = useState(null)
   const [adding, setAdding] = useState(false)
+  const [moving, setMoving] = useState(null) // the one being hidden or shown
+  const hiddenOrgs = allOrgs.filter((o) => o.hidden)
+
+  async function hide(o, hidden) {
+    setMoving(o.id)
+    try { await hideOrg(o.id, hidden); notify(hidden ? `${o.name} hidden` : `${o.name} is showing again`) } catch (err) { notify(err.message) }
+    setMoving(null)
+  }
+  const orgRow = (o) => (
+    <div key={o.id} className="kv">
+      <span className="row"><OrgTile org={o} /><span>{o.name}</span></span>
+      <span className="row org-acts">
+        <button type="button" className="btn ghost sm" aria-label={`Edit ${o.name}`} onClick={() => setEditing(o)}>Edit</button>
+        <button type="button" className="btn ghost sm" aria-label={`${o.hidden ? 'Show' : 'Hide'} ${o.name}`}
+          disabled={moving !== null || (!o.hidden && orgs.length === 1)} onClick={() => hide(o, !o.hidden)}>{o.hidden ? 'Show' : 'Hide'}</button>
+      </span>
+    </div>
+  )
 
   return (
     <div className="page">
@@ -16,12 +34,14 @@ export default function Settings() {
       <div className="cols">
         <section className="card">
           <h2>Organisations</h2>
-          {orgs.map((o) => (
-            <div key={o.id} className="kv">
-              <span className="row"><OrgTile org={o} />{o.name}</span>
-              <button type="button" className="btn ghost sm" onClick={() => setEditing({ ...o })}>Edit</button>
-            </div>
-          ))}
+          {orgs.map(orgRow)}
+          {hiddenOrgs.length > 0 && (
+            <>
+              <h3 className="org-hidden">Hidden</h3>
+              {hiddenOrgs.map(orgRow)}
+            </>
+          )}
+          <p className="note">Hiding takes an organisation out of the picker, your lists and the dashboard. Nothing is deleted, and you can show it again here. At least one has to stay showing.</p>
           <button type="button" className="btn ghost" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>+ New organisation</button>
         </section>
 
@@ -49,20 +69,8 @@ export default function Settings() {
         )}
       </div>
 
-      {editing && (
-        <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setEditing(null)}>
-          <form className="modal" onSubmit={async (e) => { e.preventDefault(); try { await updateOrg(editing.id, { name: editing.name, color: editing.color }); setEditing(null); notify('Saved') } catch (err) { notify(err.message) } }}>
-            <h2>Edit organisation</h2>
-            <label className="field"><span>Name</span><input className="input" autoFocus required value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></label>
-            <ColorPicker value={editing.color} onChange={(c) => setEditing({ ...editing, color: c })} />
-            <div className="row end">
-              <button type="button" className="btn ghost" onClick={() => setEditing(null)}>Cancel</button>
-              <button className="btn primary" disabled={!editing.name.trim()}>Save</button>
-            </div>
-          </form>
-        </div>
-      )}
-      {adding && <NewOrgModal onCancel={() => setAdding(false)} onCreate={async (name, color) => { await createOrg(name, color); setAdding(false); notify('Organisation added') }} />}
+      {editing && <OrgModal org={editing} onClose={() => setEditing(null)} />}
+      {adding && <OrgModal onClose={() => setAdding(false)} />}
     </div>
   )
 }

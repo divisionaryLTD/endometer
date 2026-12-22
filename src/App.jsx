@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
@@ -24,7 +24,7 @@ const store = {
 
 export default function App() {
   const [session, setSession] = useState(undefined)
-  const [orgs, setOrgs] = useState(null)
+  const [allOrgs, setAllOrgs] = useState(null) // every organisation, hidden ones included
   const [org, setOrg] = useState(null) // null = All organisations
   const [theme, setThemeState] = useState(() => store.get(THEME_KEY) || 'day')
   const [toast, setToast] = useState('')
@@ -32,6 +32,11 @@ export default function App() {
   const pinsRef = useRef(NO_PINS) // the latest pins, so quick taps don't undo each other
   const [error, setError] = useState('')
   const path = useLocation().pathname
+  // The ones shown around the app. The api is told here too, so it knows before any page loads its lists.
+  const orgs = useMemo(() => {
+    api.setHidden((allOrgs || []).filter((o) => o.hidden).map((o) => o.id))
+    return allOrgs?.filter((o) => !o.hidden)
+  }, [allOrgs])
 
   useEffect(() => {
     api.session().then(setSession)
@@ -46,11 +51,11 @@ export default function App() {
 
   // After sign-in: load organisations and go back to the last one used.
   useEffect(() => {
-    if (!session) { setOrgs(null); setOrg(null); return }
+    if (!session) { setAllOrgs(null); setOrg(null); return }
     api.listOrgs().then((list) => {
-      setOrgs(list)
+      setAllOrgs(list)
       const saved = store.get(ORG_KEY)
-      const pick = list.find((o) => o.id === saved)?.id || null
+      const pick = list.find((o) => o.id === saved && !o.hidden)?.id || null
       api.setOrg(pick); setOrg(pick)
     }).catch((e) => setError(e.message))
   }, [session])
@@ -59,14 +64,20 @@ export default function App() {
 
   const createOrg = useCallback(async (name, color) => {
     const o = await api.createOrg(name, color)
-    setOrgs((list) => [...(list || []), { id: o.id, name: o.name, color: o.color }].sort((a, b) => a.name.localeCompare(b.name)))
+    setAllOrgs((list) => [...(list || []), { id: o.id, name: o.name, color: o.color }].sort((a, b) => a.name.localeCompare(b.name)))
     return o
   }, [])
 
   const updateOrg = useCallback(async (id, patch) => {
     await api.updateOrg(id, patch)
-    setOrgs((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o)).sort((a, b) => a.name.localeCompare(b.name)))
+    setAllOrgs((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o)).sort((a, b) => a.name.localeCompare(b.name)))
   }, [])
+
+  // Hiding only takes an organisation out of view. Everything in it is kept.
+  const hideOrg = useCallback(async (id, hidden) => {
+    await updateOrg(id, { hidden })
+    if (hidden && api.org === id) switchOrg(null)
+  }, [updateOrg, switchOrg])
 
   const notify = useCallback((msg) => {
     setToast(msg)
@@ -96,11 +107,11 @@ export default function App() {
   if (session === undefined) return <div className="loading">Loading…</div>
   if (!session) return <Login />
   if (error) return <div className="page"><div className="error">{error}</div></div>
-  if (!orgs) return <div className="loading">Loading…</div>
+  if (!allOrgs) return <div className="loading">Loading…</div>
 
-  const orgById = (id) => orgs.find((o) => o.id === id)
-  const ctx = { session, orgs, org, orgById, switchOrg, createOrg, updateOrg, theme, setTheme, notify, pins, togglePin }
-  if (!orgs.length) return <Ctx.Provider value={ctx}><Setup /></Ctx.Provider>
+  const orgById = (id) => allOrgs.find((o) => o.id === id)
+  const ctx = { session, orgs, allOrgs, org, orgById, switchOrg, createOrg, updateOrg, hideOrg, theme, setTheme, notify, pins, togglePin }
+  if (!allOrgs.length) return <Ctx.Provider value={ctx}><Setup /></Ctx.Provider>
 
   const appLinks = pinnedApps(pins.nav).map((a) => {
     const Icon = SectionIcons[a.icon]
