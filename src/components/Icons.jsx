@@ -32,8 +32,7 @@ export function Hex({ size = 36 }) {
     <svg className="hexlogo" role="img" aria-label="Endometer" width={size} height={size} viewBox="0 0 100 100">
       <defs>
         <linearGradient id="hexE" gradientUnits="userSpaceOnUse" x1="0" y1="27" x2="0" y2="73">
-          <stop offset="0" stopColor="#66a54a" /><stop offset=".12" stopColor="#7ba043" /><stop offset=".45" stopColor="#ee8c34" />
-          <stop offset=".78" stopColor="#c53e29" /><stop offset="1" stopColor="#9e2b26" />
+          <stop offset="0" stopColor="#2bff3a" /><stop offset="0.28" stopColor="#2bff3a" /><stop offset="0.36" stopColor="#00c8ff" /><stop offset="0.64" stopColor="#1e7bff" /><stop offset="0.72" stopColor="#ff2050" /><stop offset="1" stopColor="#ff0a2a" />
         </linearGradient>
       </defs>
       <polygon points="50,6 89,28.5 89,71.5 50,94 11,71.5 11,28.5" strokeWidth="10" strokeLinejoin="round" />

@@ -8,6 +8,7 @@ export const CHANGELOG = [
     'Day and Night moved to a moon/sun button',
     'Dashboard title is now Today, with arrows and dots between panels',
     'White hexagon logo in Night mode',
+    'New Electric logo: neon green, cyan-blue and hot red, with rounder letters',
   ] },
   { date: '20 December 2026', items: ['New rounded logo in green, orange and red, with matching hexagon icon'] },
   { date: '15 December 2026', items: ['Dashboard and Admin sections', 'Artifacts page for saving and pinning links', 'Light grey look, fixed bottom bar on phones'] },
