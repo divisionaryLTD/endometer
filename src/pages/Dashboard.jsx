@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { BUCKETS, SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
-import { IconLeft, IconRight } from '../components/Icons.jsx'
+import { pinnedApps } from '../lib/apps.js'
+import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import OrgSelect from '../components/OrgSelect.jsx'
 
@@ -11,7 +12,7 @@ const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
-  const { org } = useApp()
+  const { org, pins } = useApp()
   const inbox = useList('inbox')
   const items = useList('items')
   const links = useList('links')
@@ -99,9 +100,12 @@ export default function Dashboard() {
         <section className="slide card" aria-label="Pinned">
           <h2>Pinned</h2>
           <List empty="Nothing pinned yet.">
-            {(links.rows || []).filter((l) => l.pinned).map((l) => <PinnedRow key={l.id} link={l} />)}
+            {[
+              ...pinnedApps(pins.dash).map((a) => <AppRow key={`app-${a.id}`} app={a} />),
+              ...(links.rows || []).filter((l) => l.pinned).map((l) => <PinnedRow key={l.id} link={l} />),
+            ]}
           </List>
-          <p className="note">Pin links in <Link to="/more/artifacts">Artifacts</Link> to see them here.</p>
+          <p className="note">Pin <Link to="/more/apps">apps</Link> and <Link to="/more/artifacts">artifacts</Link> to see them here.</p>
         </section>
       </div>
     </div>
@@ -111,6 +115,17 @@ export default function Dashboard() {
 function List({ children, empty }) {
   const has = Array.isArray(children) ? children.length > 0 : !!children
   return <div className="list">{has ? children : <p className="empty">{empty}</p>}</div>
+}
+
+function AppRow({ app }) {
+  const Icon = SectionIcons[app.icon]
+  return (
+    <div className="li">
+      <span className="api sm" style={{ background: app.color }}><Icon /></span>
+      <div className="t"><b>{app.name}</b><small>{app.text}</small></div>
+      <Link className="chip-link" to={app.to} aria-label={`Open ${app.name}`}>Open</Link>
+    </div>
+  )
 }
 
 function PinnedRow({ link }) {

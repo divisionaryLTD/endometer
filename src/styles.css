@@ -216,11 +216,20 @@ h1.h2 { font-size: 22px; }
 }
 
 /* Apps */
-.apgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 12px; }
-.ap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px; border-radius: 14px; color: var(--text); text-decoration: none; font-size: 13px; font-weight: 500; text-align: center; }
-.ap:hover { background: var(--hl); }
-.ap small { font-size: 11px; color: var(--muted); font-weight: 400; line-height: 1.3; }
-.api { width: 64px; height: 64px; border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 24px; font-weight: 700; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+.app-open { display: flex; align-items: center; gap: 12px; padding: 6px; margin: -6px; border-radius: 12px; text-decoration: none; }
+.app-open:hover { background: var(--hl); }
+.app-t { display: flex; flex-direction: column; gap: 2px; }
+.app-t small { font-size: 13px; color: var(--muted); }
+.api { width: 48px; height: 48px; border-radius: 14px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; }
+.api.sm { width: 36px; height: 36px; border-radius: 10px; }
+.pins { flex-wrap: wrap; margin-top: 6px; }
+.pins .btn { flex: 1 1 auto; }
+@media (max-width: 760px) {
+  /* The bottom bar has room for two pinned apps; any others stay in More. */
+  .tabbar .tab-app ~ .tab-app ~ .tab-app { display: none; }
+  .tabbar:has(.tab-app) a { font-size: 11px; }
+  .tabbar:has(.tab-app) .tab-hex { padding: 0 6px 0 0; }
+}
 
 /* Launch */
 .due.late { background: #fde8e4; color: #9e2b26; }

@@ -47,6 +47,10 @@ const remote = {
   async magicLink(email) { check(await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })) },
   async signOut() { await supabase.auth.signOut() },
 
+  // Pinned apps are kept on your account, so they're the same on every device.
+  async getPins() { return check(await supabase.auth.getUser()).user?.user_metadata?.app_pins },
+  async savePins(pins) { check(await supabase.auth.updateUser({ data: { app_pins: pins } })) },
+
   async listOrgs() { return check(await supabase.from('organisations').select('id, name, color').order('name')) },
   async createOrg(name, color) { return check(await supabase.rpc('create_organisation', { org_name: name, org_color: color })) },
   async updateOrg(id, patch) { check(await supabase.from('organisations').update({ name: patch.name?.trim(), color: patch.color }).eq('id', id)) },
@@ -126,6 +130,9 @@ const local = {
   async signUp() { await local.signIn(); return { needsConfirm: false } },
   async magicLink() { await local.signIn() },
   async signOut() { sessionStorage.removeItem('endometer-demo-in'); local._cb?.(null) },
+
+  async getPins() { return later(db().pins || null) },
+  async savePins(pins) { db().pins = structuredClone(pins); commit() },
 
   async listOrgs() { return later([...db().orgs].sort((a, b) => a.name.localeCompare(b.name))) },
   async createOrg(name, color) {
