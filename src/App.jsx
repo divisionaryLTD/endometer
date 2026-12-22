@@ -112,7 +112,9 @@ export default function App() {
     { to: '/admin', label: 'Admin', icon: <IconAdmin />, match: (p) => p.startsWith('/admin') },
     { to: '/more', label: 'More', icon: <IconMore />, match: (p) => p.startsWith('/more') && !inApp },
   ]
-  const side = [...nav.slice(0, 2), ...appLinks, nav[2]]
+  const navLink = (n) => (
+    <Link key={n.to} to={n.to} className={n.app ? 'tab-app' : undefined} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
+  )
 
   return (
     <Ctx.Provider value={ctx}>
@@ -120,11 +122,13 @@ export default function App() {
         <aside className="side">
           <div className="logo"><img src="/logo.png" alt="Endometer" /></div>
           <OrgSwitcher />
-          <nav className="nav" aria-label="Main">
-            {side.map((n) => (
-              <Link key={n.to} to={n.to} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
-            ))}
-          </nav>
+          <nav className="nav" aria-label="Main">{nav.map(navLink)}</nav>
+          {appLinks.length > 0 && (
+            <nav className="nav" aria-labelledby="nav-pinned">
+              <h2 className="nav-title" id="nav-pinned">Pinned</h2>
+              {appLinks.map(navLink)}
+            </nav>
+          )}
           <div className="side-foot">
             <ThemeButton />
             <span className="caption" title={session.user?.email}>{session.user?.email}</span>
@@ -145,9 +149,7 @@ export default function App() {
         </div>
         <nav className="tabbar" aria-label="Main">
           <span className="tab-hex"><Hex /></span>
-          {side.map((n) => (
-            <Link key={n.to} to={n.to} className={n.app ? 'tab-app' : undefined} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
-          ))}
+          {[...nav, ...appLinks].map(navLink)}
         </nav>
       </div>
       {toast && <div className="toast" role="status">{toast}</div>}

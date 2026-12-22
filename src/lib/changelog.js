@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change.
 export const CHANGELOG = [
   { date: '22 December 2026', items: [
+    'Pinned apps have their own Pinned heading in the menu, below More',
     'Pin apps to the menu, the phone bottom bar and the dashboard',
     'Launch app: plan and track sites, pages and content going live, with weekly or monthly repeats',
     'Apps section in More, a launcher for apps inside Endometer',
