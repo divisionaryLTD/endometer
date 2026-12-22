@@ -2,11 +2,12 @@ import { Navigate, useParams } from 'react-router-dom'
 import { SECTIONS } from './sections.js'
 import ComingSoon from '../../components/ComingSoon.jsx'
 import Artifacts from './Artifacts.jsx'
+import Apps from './Apps.jsx'
 import Items from './Items.jsx'
 import Settings from './Settings.jsx'
 import Changelog from './Changelog.jsx'
 
-const BUILT = { artifacts: Artifacts, items: Items, settings: Settings, changelog: Changelog }
+const BUILT = { artifacts: Artifacts, apps: Apps, items: Items, settings: Settings, changelog: Changelog }
 
 export default function MoreSection() {
   const { section } = useParams()

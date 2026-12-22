@@ -1,6 +1,7 @@
 // The sections on the More page, in order. live: true means it's built.
 export const SECTIONS = [
   { id: 'artifacts', title: 'Artifacts', live: true, text: 'Saved links, experiments and hosted pages, ready to open on the go' },
+  { id: 'apps', title: 'Apps', live: true, text: 'Apps that live inside Endometer, all in one launcher' },
   { id: 'items', title: 'Items', live: true, text: 'Todos, projects and processes, tracked from backlog to done' },
   { id: 'analytics', title: 'Analytics', text: 'Time across each business, money in and out, tasks done over time, weekly review' },
   { id: 'agents', title: 'Agents & automations', text: 'Background assistants, morning brief, trigger rules, activity log' },

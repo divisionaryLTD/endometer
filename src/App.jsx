@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import Admin from './pages/Admin.jsx'
 import More from './pages/More.jsx'
 import MoreSection from './pages/more/MoreSection.jsx'
+import Launch from './pages/more/Launch.jsx'
 
 const Ctx = createContext(null)
 export const useApp = () => useContext(Ctx)
@@ -109,6 +110,7 @@ export default function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/more" element={<More />} />
+            <Route path="/more/apps/launch" element={<Launch />} />
             <Route path="/more/:section" element={<MoreSection />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

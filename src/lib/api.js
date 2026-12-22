@@ -18,6 +18,7 @@ const FIELDS = {
   inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done'],
   items: ['org_id', 'title', 'type', 'status'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
+  launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
 }
 function pick(table, obj) {
   const out = {}
@@ -71,6 +72,7 @@ const LS = 'endometer-demo'
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2))
 const now = () => new Date().toISOString()
 const later = (v) => new Promise((r) => setTimeout(() => r(structuredClone(v)), 60))
+const inDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 
 function seed() {
   const o = (name, color) => ({ id: uid(), name, color })
@@ -100,11 +102,19 @@ function seed() {
       row('links', 'Endometer', { title: 'Endometer app mockup', url: 'https://claude.ai/artifact/3Kgn1aQe4Ym8NnbfBx1acu', status: 'keep', pinned: true }),
       row('links', 'Dialbase', { title: 'Dialbase design system', url: 'https://claude.ai/artifact/HnRCvnRgRSZSd5gKs9xT2E', status: 'keep', pinned: true }),
     ],
+    launches: [
+      row('launches', 'Easy Repair', { title: 'New Easy Repair town page', kind: 'page', go_live: inDays(1), repeat: 'weekly', url: null, live: false, live_on: null }),
+      row('launches', 'Zensite', { title: 'Zensite pricing page', kind: 'page', go_live: inDays(3), repeat: 'once', url: null, live: false, live_on: null }),
+      row('launches', 'Zensite', { title: 'Monthly Zensite blog post', kind: 'content', go_live: inDays(10), repeat: 'monthly', url: null, live: false, live_on: null }),
+      row('launches', 'Endometer', { title: 'Endometer.com live', kind: 'site', go_live: null, repeat: 'once', url: null, live: false, live_on: null }),
+    ],
   }
 }
 let mem = null
 const db = () => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(LS)) || seed() } catch { mem = seed() } }
+  // Demo data saved before a table existed starts that table empty.
+  for (const t of Object.keys(FIELDS)) if (!Array.isArray(mem[t])) mem[t] = []
   return mem
 }
 const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
@@ -135,7 +145,12 @@ const local = {
   },
   async add(table, row) {
     const r = pick(table, row); needTitle(r); needOrg(r)
-    const defaults = { inbox: { bucket: 'attention', done: false }, items: { type: 'todo', status: 'backlog' }, links: { status: 'experiment', pinned: false } }[table]
+    const defaults = {
+      inbox: { bucket: 'attention', done: false },
+      items: { type: 'todo', status: 'backlog' },
+      links: { status: 'experiment', pinned: false },
+      launches: { kind: 'page', repeat: 'once', live: false },
+    }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
     db()[table].push(x); commit(); return later(x)
   },

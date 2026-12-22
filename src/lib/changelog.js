@@ -1,6 +1,10 @@
 // Newest first. Add a line here with each change.
 export const CHANGELOG = [
-  { date: '22 December 2026', items: ['Tidier spacing on the sign-in and set-up pages and in pop-ups'] },
+  { date: '22 December 2026', items: [
+    'Launch app: plan and track sites, pages and content going live, with weekly or monthly repeats',
+    'Apps section in More, a launcher for apps inside Endometer',
+    'Tidier spacing on the sign-in and set-up pages and in pop-ups',
+  ] },
   { date: '21 December 2026', items: [
     'Endometer is now a real app: React and Vite, Supabase sign-in and data, ready for endometer.com',
     'Items: todos, projects and processes, from backlog to done',

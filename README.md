@@ -19,6 +19,8 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 
 **More.** A hub of sections:
 - **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
+- **Apps:** a launcher for apps inside Endometer. The list lives in `src/pages/more/Apps.jsx`.
+  - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
 - **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
 - **Settings:** organisations (add, rename, colour), Day/Night, your account, and resetting demo data.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
@@ -42,6 +44,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -75,6 +78,7 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 - `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done.
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
 - `links`: title, url, status (`keep`, `experiment`), pinned.
+- `launches`: title, kind (`site`, `page`, `content`), url, go_live (date), repeat (`once`, `weekly`, `monthly`), live, live_on (date).
 
 Every row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
 
