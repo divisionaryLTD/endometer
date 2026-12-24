@@ -23,6 +23,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
 - **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
 - **Settings:** organisations (add, rename, colour, icon, hide), Day/Night, your account, and resetting demo data.
+- **Features:** everything Endometer does (the list lives in `src/lib/features.js`), with your 0 to 5 star ratings and notes. A second tab holds your feature requests, marked New, Planned or Done. Requests can also start a Claude Code chat once that's set up: see `docs/claude-chats.md`.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
 - Analytics, Agents & automations, Integrations, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
 
@@ -44,7 +45,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -79,8 +80,11 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
 - `links`: title, url, status (`keep`, `experiment`), pinned.
 - `launches`: title, kind (`site`, `page`, `content`), url, go_live (date), repeat (`once`, `weekly`, `monthly`), live, live_on (date).
+- `feature_feedback`: your rating (0 to 5) and notes on each feature.
+- `feature_requests`: title, details, status (`new`, `planned`, `done`).
+- `claude_chats`: links to Claude chats started from a request.
 
-Every row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
+The three Features tables belong to you, and only you can see them. Every other row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
 
 ## Project layout
 

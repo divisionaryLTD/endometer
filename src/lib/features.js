@@ -1,0 +1,47 @@
+// Everything Endometer does today, shown in More → Features. Add an entry whenever a feature is added,
+// and remove it if the feature goes. Don't change an `id`: ratings and notes are saved against it.
+export const FEATURE_GROUPS = [
+  { name: 'Dashboard', to: '/', features: [
+    { id: 'dash-overview', name: 'Today overview', desc: 'Counts of what needs you, what\'s waiting, money to sort, done and in progress, with the next three things that need you.' },
+    { id: 'dash-inbox', name: 'Inbox', desc: 'The major things that need doing, in Needs you, Waiting, Money and Done. Tick to finish, and add new ones with a due note.' },
+    { id: 'dash-schedule', name: 'Schedule', desc: 'Your day at a glance. Shows a sample day until Outlook is connected.' },
+    { id: 'dash-pinned', name: 'Pinned panel', desc: 'The apps and artifacts you\'ve pinned, ready to open.' },
+    { id: 'dash-panels', name: 'Swipe between panels', desc: 'Move between panels with the arrows, dots, a swipe or the arrow keys. It remembers the last one.' },
+  ] },
+  { name: 'Admin', to: '/admin', features: [
+    { id: 'admin-todos', name: 'Todos', desc: 'Your open todos in one list. Tick to finish, or add a new one.' },
+    { id: 'admin-money', name: 'Money', desc: 'Bills, invoices and subscriptions. A placeholder until your accounts are connected.' },
+    { id: 'admin-travel', name: 'Plans & travel', desc: 'Next trip and time with the kids. A placeholder for now.' },
+  ] },
+  { name: 'Apps', to: '/more/apps', features: [
+    { id: 'apps-launcher', name: 'Apps launcher', desc: 'Every app inside Endometer in one place.' },
+    { id: 'apps-pins', name: 'Pin apps', desc: 'Pin an app to the menu, the phone bottom bar or the dashboard. Pins follow you to every device.' },
+    { id: 'launch-plan', name: 'Launch', to: '/more/apps/launch', desc: 'Plan and track sites, pages and content going live, with go-live dates and what\'s overdue.' },
+    { id: 'launch-repeat', name: 'Repeating launches', to: '/more/apps/launch', desc: 'Set a launch to repeat weekly or monthly. Pressing Go live books the next one in.' },
+  ] },
+  { name: 'Items', to: '/more/items', features: [
+    { id: 'items-board', name: 'Items board', desc: 'Todos, projects and processes on a board: Backlog, In progress, On hold and Done.' },
+    { id: 'items-filter', name: 'Filter by type', desc: 'Show only todos, projects or processes.' },
+  ] },
+  { name: 'Artifacts', to: '/more/artifacts', features: [
+    { id: 'art-links', name: 'Saved links', desc: 'Save links to experiments, hosted pages and artifacts, and open them on the go.' },
+    { id: 'art-status', name: 'Keep or Experiment', desc: 'Mark each link as one to keep or an experiment, and pin the ones you use most.' },
+  ] },
+  { name: 'Organisations', to: '/more/settings', features: [
+    { id: 'org-switch', name: 'Organisation picker', desc: 'See everything together, or focus on one business or part of life.' },
+    { id: 'org-look', name: 'Names, colours and icons', desc: 'Give each organisation its own name, colour and uploaded icon.' },
+    { id: 'org-hide', name: 'Hide organisations', desc: 'Take one out of the picker, lists and dashboard without deleting anything.' },
+  ] },
+  { name: 'Chrome extension', features: [
+    { id: 'ext-add', name: 'Quick add', desc: 'Add to your inbox, Launch, Items or Artifacts from any web page.' },
+    { id: 'ext-sidebar', name: 'Sidebar', desc: 'Work through your inbox, launches, items and artifacts beside any page.' },
+  ] },
+  { name: 'Account', to: '/more/settings', features: [
+    { id: 'acc-signin', name: 'Sign in', desc: 'Sign in with a password or an emailed link.' },
+    { id: 'acc-theme', name: 'Day and Night', desc: 'Switch between light and dark with the moon/sun button.' },
+    { id: 'acc-phone', name: 'Phone app', desc: 'Add Endometer to your home screen and it opens full screen.' },
+    { id: 'acc-changelog', name: 'Changelog', to: '/more/changelog', desc: 'Every change made to Endometer, newest first.' },
+    { id: 'acc-features', name: 'Features and requests', to: '/more/features', desc: 'This list, with your ratings and notes, and your ideas for what to build next.' },
+  ] },
+]
+export const FEATURES = FEATURE_GROUPS.flatMap((g) => g.features.map((f) => ({ to: g.to, ...f, group: g.name })))

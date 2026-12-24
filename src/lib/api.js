@@ -30,6 +30,11 @@ function check({ data, error }) {
   if (error) throw new Error(error.message)
   return data
 }
+// Says so plainly if the Features tables haven't been added in Supabase yet.
+function checkFeatures(res) {
+  if (['42P01', 'PGRST205'].includes(res.error?.code)) throw new Error('Features isn\'t switched on yet. Run supabase/migrations/20261224000000_features.sql in Supabase, then reload this page.')
+  return check(res)
+}
 // Only the organisation details being changed are sent.
 const orgPatch = (patch) => {
   const out = {}
@@ -86,6 +91,16 @@ const remote = {
     return check(await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
+
+  // More → Features. Requests, ratings and notes belong to you, not to an organisation.
+  async listFeatures() { return checkFeatures(await supabase.from('feature_requests').select('*').order('created_at', { ascending: false })) },
+  async addFeature({ title, details }) { return checkFeatures(await supabase.from('feature_requests').insert({ title, details }).select().single()) },
+  async updateFeature(id, patch) { checkFeatures(await supabase.from('feature_requests').update(patch).eq('id', id)) },
+  async deleteFeature(id) { checkFeatures(await supabase.from('feature_requests').delete().eq('id', id)) },
+  async listFeedback() { return checkFeatures(await supabase.from('feature_feedback').select('feature_id, rating, notes')) },
+  async saveFeedback(feature_id, { rating, notes }) {
+    checkFeatures(await supabase.from('feature_feedback').upsert({ feature_id, rating, notes, updated_at: new Date().toISOString() }, { onConflict: 'user_id,feature_id' }))
+  },
 }
 
 // ---------------------------------------------------------------- Demo (this browser only)
@@ -182,6 +197,17 @@ const local = {
     Object.assign(x, r, { updated_at: now() }); commit(); return later(x)
   },
   async remove(table, id) { mem[table] = db()[table].filter((r) => r.id !== id); commit() },
+
+  async listFeatures() { return later([...(db().features || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
+  async addFeature({ title, details }) {
+    const x = { id: uid(), title, details, status: 'new', created_at: now() }
+    ;(db().features ||= []).push(x); commit(); return later(x)
+  },
+  async updateFeature(id, patch) { Object.assign(db().features.find((x) => x.id === id), patch); commit() },
+  async deleteFeature(id) { mem.features = db().features.filter((x) => x.id !== id); commit() },
+  async listFeedback() { return later(Object.entries(db().feedback || {}).map(([feature_id, v]) => ({ feature_id, ...v }))) },
+  async saveFeedback(feature_id, v) { (db().feedback ||= {})[feature_id] = v; commit() },
+
   async resetDemo() { mem = seed(); commit() },
 }
 

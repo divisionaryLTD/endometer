@@ -11,5 +11,6 @@ export const SECTIONS = [
   { id: 'notes', title: 'Notes & ideas', text: 'Quick capture, business ideas, brain dumps and journal' },
   { id: 'tools', title: 'Tools & calculators', text: 'Pricing, quotes, mileage and other handy workings' },
   { id: 'settings', title: 'Settings', live: true, text: 'Organisations, display, your account and data' },
+  { id: 'features', title: 'Features', live: true, text: 'Everything Endometer does, with your ratings and notes, and your feature requests' },
   { id: 'changelog', title: 'Changelog', live: true, text: 'Every change made to Endometer, newest first' },
 ]
