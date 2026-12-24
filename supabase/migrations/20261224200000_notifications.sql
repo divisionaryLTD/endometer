@@ -2,7 +2,7 @@
 -- Run in the ENDOMETER Supabase project, after the earlier migrations: SQL Editor → New query → paste → Run. Safe to run again.
 --
 -- How it works: once a minute the database looks for anything due (notify_collect), saves it in `notifications`, puts a
--- copy for each device in `push_outbox`, and calls https://endometer.com/api/push. That function collects the outbox and delivers it.
+-- copy for each device in `push_outbox`, and calls https://www.endometer.com/api/push. That function collects the outbox and delivers it.
 
 do $$ begin
   if to_regclass('public.money') is null or to_regclass('public.launches') is null or to_regclass('public.queues') is null then
@@ -69,7 +69,7 @@ create table if not exists public.push_config (
   vapid_public text,
   vapid_private text
 );
-insert into public.push_config (url) values ('https://endometer.com/api/push') on conflict (id) do update set url = excluded.url;
+insert into public.push_config (url) values ('https://www.endometer.com/api/push') on conflict (id) do update set url = excluded.url;
 
 -- ================================================================ access
 alter table public.push_devices enable row level security;
