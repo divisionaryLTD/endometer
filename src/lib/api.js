@@ -20,6 +20,7 @@ const FIELDS = {
   items: ['org_id', 'title', 'type', 'status'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
+  money: ['org_id', 'kind', 'title', 'amount', 'due', 'repeat', 'done', 'done_on', 'subscription', 'budget_id'],
 }
 function pick(table, obj) {
   const out = {}
@@ -33,6 +34,11 @@ function check({ data, error }) {
 // Says so plainly if the Features tables haven't been added in Supabase yet.
 function checkFeatures(res) {
   if (['42P01', 'PGRST205'].includes(res.error?.code)) throw new Error('Features isn\'t switched on yet. Run supabase/migrations/20261224000000_features.sql in Supabase, then reload this page.')
+  return check(res)
+}
+// Money needs its table, with the columns the app uses.
+function checkMoney(table, res) {
+  if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')
   return check(res)
 }
 // Queues. Until the queues SQL has been run, the app shows the two built-in ones and can't add more.
@@ -89,15 +95,16 @@ const remote = {
     let q = supabase.from(table).select('*').order('created_at', { ascending: false })
     if (ORG) q = q.eq('org_id', ORG)
     else if (HIDDEN.length) q = q.not('org_id', 'in', `(${HIDDEN.join(',')})`)
-    return check(await q)
+    const res = await q
+    return checkMoney(table, res)
   },
   async add(table, row) {
     const r = pick(table, row); needTitle(r); needOrg(r)
-    return check(await supabase.from(table).insert(r).select().single())
+    return checkMoney(table, await supabase.from(table).insert(r).select().single())
   },
   async update(table, id, patch) {
     const r = pick(table, patch); needTitle(r)
-    return check(await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
+    return checkMoney(table, await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
@@ -144,6 +151,8 @@ function seed() {
   const queue = (name, org, position) => ({ id: uid(), name, org_id: org ? by[org] : null, bucket: null, hidden: false, position })
   const calls = queue('Calls to return', 'Easy Repair', 3), jobs = queue('Repair jobs', 'Easy Repair', 4)
   const queued = (q, position, title, note, due) => row('inbox', 'Easy Repair', { title, note, due, bucket: 'attention', done: false, queue_id: q.id, position })
+  const budget = (org, title, amount) => row('money', org, { kind: 'budget', title, amount, due: null, repeat: 'once', done: false })
+  const parts = budget('Easy Repair', 'Example: tools and parts', 100), subs = budget('Personal', 'Example: subscriptions', 30)
   return {
     orgs,
     queues: [...BUILT_IN.map((q) => ({ ...q, id: uid(), org_id: null, hidden: false })), calls, jobs],
@@ -172,6 +181,16 @@ function seed() {
     links: [
       row('links', 'Endometer', { title: 'Endometer app mockup', url: 'https://claude.ai/artifact/3Kgn1aQe4Ym8NnbfBx1acu', status: 'keep', pinned: true }),
       row('links', 'Dialbase', { title: 'Dialbase design system', url: 'https://claude.ai/artifact/HnRCvnRgRSZSd5gKs9xT2E', status: 'keep', pinned: true }),
+    ],
+    money: [
+      parts, subs,
+      row('money', 'Personal', { kind: 'account', title: 'Current account', amount: 1000, due: null, repeat: 'once', done: false }),
+      row('money', 'Easy Repair', { kind: 'bill', title: 'Example: van insurance', amount: 60, due: inDays(4), repeat: 'monthly', done: false }),
+      row('money', 'Personal', { kind: 'bill', title: 'Example: phone', amount: 20, due: inDays(9), repeat: 'monthly', done: false, subscription: true, budget_id: subs.id }),
+      row('money', 'Zensite', { kind: 'owed', title: 'Example: website deposit', amount: 150, repeat: 'once', done: true, done_on: inDays(0) }),
+      row('money', 'Personal', { kind: 'bill', title: 'Example: software', amount: 12, repeat: 'once', done: true, done_on: inDays(0), subscription: true, budget_id: subs.id }),
+      row('money', 'Easy Repair', { kind: 'bill', title: 'Example: parts', amount: 45, repeat: 'once', done: true, done_on: inDays(0) }),
+      row('money', 'Zensite', { kind: 'owed', title: 'Example: website invoice', amount: 199, due: inDays(6), repeat: 'once', done: false }),
     ],
     launches: [
       row('launches', 'Easy Repair', { title: 'New Easy Repair town page', kind: 'page', go_live: inDays(1), repeat: 'weekly', url: null, live: false, live_on: null }),
@@ -223,6 +242,7 @@ const local = {
       items: { type: 'todo', status: 'backlog' },
       links: { status: 'experiment', pinned: false },
       launches: { kind: 'page', repeat: 'once', live: false },
+      money: { due: null, repeat: 'once', done: false, done_on: null, subscription: false, budget_id: null },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
     db()[table].push(x); commit(); return later(x)

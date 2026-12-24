@@ -13,9 +13,9 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Overview:** needs you, waiting on others, money to sort, done, items in progress, and the next three things that need you.
 - **Inbox:** the main inbox, where things land, plus your queues. A queue is an ordered list with the next one up highlighted. Waiting and Money are built in (they can be hidden, not deleted), and you can add your own for one organisation or all. Switch between **Tabs** and **Side by side**. Move things by dragging or with the Move menu.
 - **Schedule:** a sample day until Outlook is connected.
-- **Pinned:** links pinned in Artifacts.
+- **Pinned:** the dashboard's own set of sections, always opening on **Money** (Overview: free to spend, this month's in and out with any surplus or shortfall, bills and subscriptions, owed to you, accounts. Transactions: everything paid and received, by month. Budget: monthly limits, with what's spent, due and left), then pinned Apps and Artifacts. Balances are typed in by hand until a bank is connected.
 
-**Admin.** Todos (the Todo items, tick to finish), Money and Plans & travel (placeholders until accounts are connected), and your organisations.
+**Admin.** Todos (the Todo items, tick to finish), Money totals, Plans & travel (a placeholder for now), and your organisations.
 
 **More.** A hub of sections:
 - **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
@@ -45,7 +45,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -81,6 +81,7 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
 - `links`: title, url, status (`keep`, `experiment`), pinned.
 - `launches`: title, kind (`site`, `page`, `content`), url, go_live (date), repeat (`once`, `weekly`, `monthly`), live, live_on (date).
+- `money`: kind (`account`, `bill`, `owed`, `budget`), title, amount (pounds), due, repeat (`once`, `weekly`, `monthly`, `yearly`), subscription, done, done_on, budget_id (the `budget` row a bill counts towards; a budget's amount is its monthly limit). A `bill` or `owed` row that's done is a transaction.
 - `feature_feedback`: your rating (0 to 5) and notes on each feature.
 - `feature_requests`: title, details, status (`new`, `planned`, `done`).
 - `claude_chats`: links to Claude chats started from a request.

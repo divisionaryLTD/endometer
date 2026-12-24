@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
+import { pounds, summary } from '../lib/money.js'
 import OrgTile, { OrgDot } from '../components/OrgTile.jsx'
 import OrgSelect from '../components/OrgSelect.jsx'
 
 export default function Admin() {
   const { org, orgs, orgById } = useApp()
   const items = useList('items')
+  const money = useList('money')
+  const m = summary(money.rows || [])
   const [title, setTitle] = useState('')
   const [orgId, setOrgId] = useState('')
   const todos = (items.rows || []).filter((i) => i.type === 'todo')
@@ -51,10 +54,10 @@ export default function Admin() {
 
         <section className="card">
           <h2>Money</h2>
-          {['Bills due this month', 'Invoices out (owed to you)', 'Subscriptions', 'Business vs personal split'].map((l) => (
-            <div key={l} className="kv"><span>{l}</span><span>Not set</span></div>
+          {[['Bills, next 30 days', m.billsTotal], ['Owed to you', m.owedTotal], ['Monthly bills', m.monthly]].map(([l, n]) => (
+            <div key={l} className="kv"><span>{l}</span><span>{money.rows ? pounds(n) : 'Not set'}</span></div>
           ))}
-          <p className="note">Fills in once your bank or accounts are connected.</p>
+          <p className="note">Add and pay these on the Dashboard, in the last panel.</p>
         </section>
 
         <section className="card">

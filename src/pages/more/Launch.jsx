@@ -2,29 +2,14 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { useList } from '../../lib/useList.js'
+import { REPEATS, fmtDate as fmt, nextDate, plusDays, today } from '../../lib/dates.js'
 import { safeUrl } from '../../lib/constants.js'
 import { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
 
 // Launch: plan and track sites, pages and content going live, one-off or on a weekly/monthly routine.
 export const KINDS = [{ id: 'site', label: 'Site' }, { id: 'page', label: 'Page' }, { id: 'content', label: 'Content' }]
-export const REPEATS = [{ id: 'once', label: 'One-off' }, { id: 'weekly', label: 'Weekly' }, { id: 'monthly', label: 'Monthly' }]
 
-const iso = (d) => { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` }
-const today = () => iso(new Date())
-const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d) }
-const nextDate = (from, repeat) => {
-  const d = new Date(`${from || today()}T12:00`)
-  if (repeat === 'weekly') d.setDate(d.getDate() + 7)
-  else {
-    // Keep to the end of shorter months: 31 Jan goes to 28 Feb, not 3 Mar.
-    const day = d.getDate()
-    d.setDate(1); d.setMonth(d.getMonth() + 1)
-    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
-  }
-  return iso(d)
-}
-const fmt = (s) => (s ? new Date(`${s}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : 'No date')
 const label = (list, id) => list.find((x) => x.id === id)?.label || id
 
 export default function Launch() {

@@ -13,7 +13,7 @@ const saved = () => { try { return localStorage.getItem(VIEW_KEY) === 'side' ? '
 
 // The Dashboard's Inbox panel: the main inbox, plus as many queues as you like.
 // Two views of the same thing: Tabs (one list at a time) and Side by side (a column each).
-export default function InboxQueues({ list, queues, focusAdd }) {
+export default function InboxQueues({ list, queues, focusAdd, show }) {
   const { org, orgs, notify } = useApp()
   const [view, setViewState] = useState(saved)
   const [sel, setSel] = useState('inbox')
@@ -32,6 +32,9 @@ export default function InboxQueues({ list, queues, focusAdd }) {
     const t = setTimeout(() => inboxInput.current?.focus({ preventScroll: true }), 350)
     return () => clearTimeout(t)
   }, [focusAdd])
+
+  // Opened at a particular queue, e.g. from Money
+  useEffect(() => { if (show) { setSel(show.id); setPanel('') } }, [show])
 
   const rows = list.rows || []
   const all = [INBOX, ...queues.queues]

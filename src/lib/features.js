@@ -8,12 +8,16 @@ export const FEATURE_GROUPS = [
     { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
     { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
     { id: 'dash-schedule', name: 'Schedule', desc: 'Your day at a glance. Shows a sample day until Outlook is connected.' },
-    { id: 'dash-pinned', name: 'Pinned panel', desc: 'The apps and artifacts you\'ve pinned, ready to open.' },
+    { id: 'dash-money', name: 'Money', desc: 'What\'s free to spend after the next 30 days of bills, with bills, subscriptions, money owed to you and account balances. Repeating ones book the next in.' },
+    { id: 'money-flow', name: 'In and out this month', desc: 'Money in and out so far and still to come, and the surplus or shortfall it leaves. Switch on Show due to list what\'s still due in and out.' },
+    { id: 'money-transactions', name: 'Transactions', desc: 'Everything paid and received, month by month. Filter by in, out or subscriptions, or add one by hand.' },
+    { id: 'money-budget', name: 'Budgets', desc: 'Set a monthly limit for things like food or fuel, and see what\'s spent, still due and left. Sort anything that isn\'t in a budget yet.' },
+    { id: 'dash-pinned', name: 'Pinned panel', desc: 'Sections for the dashboard: Money first, then the apps and artifacts you\'ve pinned.' },
     { id: 'dash-panels', name: 'Swipe between panels', desc: 'Move between panels with the arrows, dots, a swipe or the arrow keys. It remembers the last one.' },
   ] },
   { name: 'Admin', to: '/admin', features: [
     { id: 'admin-todos', name: 'Todos', desc: 'Your open todos in one list. Tick to finish, or add a new one.' },
-    { id: 'admin-money', name: 'Money', desc: 'Bills, invoices and subscriptions. A placeholder until your accounts are connected.' },
+    { id: 'admin-money', name: 'Money', desc: 'Totals for bills, money owed to you and monthly bills, from the dashboard\'s Money section.' },
     { id: 'admin-travel', name: 'Plans & travel', desc: 'Next trip and time with the kids. A placeholder for now.' },
   ] },
   { name: 'Apps', to: '/more/apps', features: [

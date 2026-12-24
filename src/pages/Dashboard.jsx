@@ -7,11 +7,14 @@ import { SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
+import Money from '../components/Money.jsx'
 import InboxQueues from '../components/InboxQueues.jsx'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
+// The last panel is the dashboard's own More: a few sections, always opening on the first one.
+const SECTIONS = ['Money', 'Apps', 'Artifacts']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -20,6 +23,9 @@ export default function Dashboard() {
   const queues = useQueues()
   const items = useList('items')
   const links = useList('links')
+  const money = useList('money')
+  const [section, setSection] = useState(SECTIONS[0])
+  const [showQueue, setShowQueue] = useState(null)
   const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
   const track = useRef(null)
   const [focusAdd, setFocusAdd] = useState(0) // goes up each time + Add to inbox is pressed
@@ -56,6 +62,7 @@ export default function Dashboard() {
     ['Done', rows.filter((i) => i.done).length, 'ticked off'],
     ['In progress', (items.rows || []).filter((i) => i.status === 'progress').length, 'items'],
   ]
+  const moneyQueue = queues.queues.find((q) => q.bucket === 'money')
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
@@ -63,7 +70,7 @@ export default function Dashboard() {
       <div className="top">
         <div>
           <div className="dh">
-            <h1 aria-live="polite">{TITLES[cur]}</h1>
+            <h1 aria-live="polite">{cur === PANELS.length - 1 ? section : TITLES[cur]}</h1>
             <div className="pager">
               <button type="button" className="arr" onClick={() => go(cur - 1)} disabled={cur === 0} aria-label="Previous panel"><IconLeft /></button>
               <button type="button" className="arr" onClick={() => go(cur + 1)} disabled={cur === PANELS.length - 1} aria-label="Next panel"><IconRight /></button>
@@ -94,7 +101,7 @@ export default function Dashboard() {
         </section>
 
         <section className="slide" aria-label="Inbox">
-          <InboxQueues list={inbox} queues={queues} focusAdd={focusAdd} />
+          <InboxQueues list={inbox} queues={queues} focusAdd={focusAdd} show={showQueue} />
         </section>
 
         <section className="slide card" aria-label="Schedule">
@@ -107,14 +114,26 @@ export default function Dashboard() {
           <p className="note">Sample day. Your Outlook calendar fills this once connected.</p>
         </section>
 
-        <section className="slide card" aria-label="Pinned">
-          <List empty="Nothing pinned yet.">
-            {[
-              ...pinnedApps(pins.dash).map((a) => <AppRow key={`app-${a.id}`} app={a} />),
-              ...(links.rows || []).filter((l) => l.pinned).map((l) => <PinnedRow key={l.id} link={l} />),
-            ]}
-          </List>
-          <p className="note">Pin <Link to="/more/apps">apps</Link> and <Link to="/more/artifacts">artifacts</Link> to see them here.</p>
+        <section className="slide stack" aria-label="Pinned">
+          <div className="q-tabs" role="group" aria-label="Pinned sections">
+            {SECTIONS.map((x) => <button key={x} type="button" aria-pressed={x === section} onClick={() => setSection(x)}>{x}</button>)}
+          </div>
+          {section === 'Money' && (
+            <Money list={money} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
+              onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
+          )}
+          {section === 'Apps' && (
+            <div className="card">
+              <List empty="No apps pinned yet.">{pinnedApps(pins.dash).map((a) => <AppRow key={a.id} app={a} />)}</List>
+              <p className="note">Pin apps to the dashboard in <Link to="/more/apps">Apps</Link>.</p>
+            </div>
+          )}
+          {section === 'Artifacts' && (
+            <div className="card">
+              <List empty="No artifacts pinned yet.">{(links.rows || []).filter((l) => l.pinned).map((l) => <PinnedRow key={l.id} link={l} />)}</List>
+              <p className="note">Pin saved links in <Link to="/more/artifacts">Artifacts</Link>.</p>
+            </div>
+          )}
         </section>
       </div>
     </div>

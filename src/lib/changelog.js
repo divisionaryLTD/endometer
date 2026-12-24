@@ -1,6 +1,12 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '24 December 2026', items: [
+    'Money on the dashboard: what\'s free to spend, bills, subscriptions, money owed to you and account balances',
+    'Money shows this month\'s inflow and outflow, and whether you\'re heading for a surplus or a shortfall',
+    'Show or hide what\'s still due in and out this month, one by one',
+    'Budget tab in Money: monthly limits, with what\'s spent, still due and left in each',
+    'Transactions tab in Money: everything paid and received, month by month, with subscriptions picked out',
+    'The Pinned panel is now a set of sections, opening on Money, then your pinned Apps and Artifacts',
     'Queues: add your own ordered lists beside the inbox, with the next one up highlighted',
     'Two views of the inbox and queues: Tabs and Side by side',
     'Move things between the inbox and queues by dragging or with the Move menu, with Undo',
