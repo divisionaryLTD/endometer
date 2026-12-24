@@ -1,5 +1,6 @@
 // Newest first. Add a line here with each change.
 export const CHANGELOG = [
+  { date: '24 December 2026', items: ['Test update to confirm changes reach the live site'] },
   { date: '22 December 2026', items: [
     'Dashboard title follows the panel you\'re on: Today, Inbox, Schedule or Pinned',
     'Organisations can have their own icon, uploaded in Settings',
