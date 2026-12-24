@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
@@ -8,13 +8,17 @@ import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import Money from '../components/Money.jsx'
+import Tracking from '../components/Tracking.jsx'
+import Performance from '../components/Performance.jsx'
+import { activity, buildTracking } from '../lib/tracking.js'
+import { today as todayIs } from '../lib/dates.js'
 import InboxQueues from '../components/InboxQueues.jsx'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
-const SECTIONS = ['Money', 'Apps', 'Artifacts']
+const SECTIONS = ['Money', 'Tracking', 'Performance', 'Apps', 'Artifacts']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -24,6 +28,13 @@ export default function Dashboard() {
   const items = useList('items')
   const links = useList('links')
   const money = useList('money')
+  const launches = useList('launches')
+  const trackers = useList('trackers')
+  const logs = useList('tracker_logs')
+  const [logDay, setLogDay] = useState(todayIs)
+  const now = todayIs()
+  const done = useMemo(() => activity({ inbox: inbox.rows, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, items.rows, launches.rows, money.rows])
+  const tracking = useMemo(() => buildTracking(trackers.rows || [], logs.rows || [], done), [trackers.rows, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const [section, setSection] = useState(SECTIONS[0])
   const [showQueue, setShowQueue] = useState(null)
   const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
@@ -121,6 +132,10 @@ export default function Dashboard() {
           {section === 'Money' && (
             <Money list={money} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
               onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
+          )}
+          {section === 'Tracking' && <Tracking tracking={tracking} trackers={trackers} logs={logs} day={logDay} onDay={setLogDay} />}
+          {section === 'Performance' && (
+            <Performance tracking={tracking} trackers={trackers} logs={logs} done={done} onLog={(d) => { setLogDay(d); setSection('Tracking') }} />
           )}
           {section === 'Apps' && (
             <div className="card">

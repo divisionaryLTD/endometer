@@ -2,6 +2,12 @@
 export const REPEATS = [{ id: 'once', label: 'One-off' }, { id: 'weekly', label: 'Weekly' }, { id: 'monthly', label: 'Monthly' }]
 const iso = (d) => { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` }
 export const today = () => iso(new Date())
+export const dayOf = (stamp) => iso(new Date(stamp)) // the day a timestamp fell on, where you are
+export const shiftDay = (s, n) => { const d = new Date(`${s}T12:00`); d.setDate(d.getDate() + n); return iso(d) }
+export const weekday = (s) => new Date(`${s}T12:00`).getDay() || 7 // Monday = 1
+export const weekStart = (s) => shiftDay(s, 1 - weekday(s))
+export const monthStart = (s) => `${s.slice(0, 7)}-01`
+export const monthEnd = (s) => iso(new Date(+s.slice(0, 4), +s.slice(5, 7), 0, 12))
 export const plusDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d) }
 // Yearly is for money only: Launch doesn't use it.
 export const MONEY_REPEATS = [...REPEATS, { id: 'yearly', label: 'Yearly' }]

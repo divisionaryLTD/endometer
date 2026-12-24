@@ -4,7 +4,7 @@
 //
 // Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
 import { createClient } from '@supabase/supabase-js'
-import { currentSubscription, makeKeys, timeZone } from './push.js'
+import { plusDays } from './dates.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -22,6 +22,8 @@ const FIELDS = {
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
   money: ['org_id', 'kind', 'title', 'amount', 'due', 'repeat', 'done', 'done_on', 'subscription', 'budget_id'],
+  trackers: ['org_id', 'title', 'kind', 'unit', 'target', 'period', 'days', 'history', 'start_on', 'ended_on'],
+  tracker_logs: ['org_id', 'tracker_id', 'day', 'amount'],
 }
 function pick(table, obj) {
   const out = {}
@@ -37,8 +39,9 @@ function checkFeatures(res) {
   if (['42P01', 'PGRST205'].includes(res.error?.code)) throw new Error('Features isn\'t switched on yet. Run supabase/migrations/20261224000000_features.sql in Supabase, then reload this page.')
   return check(res)
 }
-// Money needs its table, with the columns the app uses.
-function checkMoney(table, res) {
+// Money and Tracking need their tables, with the columns the app uses.
+function checkTable(table, res) {
+  if (table.startsWith('tracker') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Tracking and Performance aren\'t switched on yet. Run supabase/migrations/20261224200000_tracking.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')
   return check(res)
 }
@@ -60,22 +63,6 @@ const orgPatch = (patch) => {
 const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
 const needOrg = (row) => { if (!row.org_id) throw new Error('Choose an organisation first.') }
 
-// Notifications (More → Notifications).
-const DEVICE_COLS = 'id, endpoint, label, last_status, last_at, created_at'
-const timesFor = (p) => (p ? Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k.endsWith('_time') ? v.slice(0, 5) : v])) : {})
-function checkNotify(res) {
-  if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(res.error?.code)) throw new Error('Notifications isn\'t switched on yet. Run supabase/migrations/20261224200000_notifications.sql in Endometer\'s Supabase project, then reload this page.')
-  return check(res)
-}
-// Signing out stops this device getting your notifications.
-async function forgetDevice() {
-  const sub = await currentSubscription()
-  if (!sub) return
-  await supabase.from('push_devices').delete().eq('endpoint', sub.endpoint)
-  await sub.unsubscribe()
-}
-const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
-
 // ---------------------------------------------------------------- Supabase
 const remote = {
   async session() { const { data } = await supabase.auth.getSession(); return data.session },
@@ -89,11 +76,7 @@ const remote = {
     return { needsConfirm: !d.session }
   },
   async magicLink(email) { check(await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })) },
-  async signOut() {
-    // Never let a slow connection stop you signing out.
-    await Promise.race([forgetDevice().catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))])
-    await supabase.auth.signOut()
-  },
+  async signOut() { await supabase.auth.signOut() },
 
   // Pinned apps are kept on your account, so they're the same on every device.
   async getPins() { return check(await supabase.auth.getUser()).user?.user_metadata?.app_pins },
@@ -113,19 +96,24 @@ const remote = {
   },
 
   async list(table) {
-    let q = supabase.from(table).select('*').order('created_at', { ascending: false })
-    if (ORG) q = q.eq('org_id', ORG)
-    else if (HIDDEN.length) q = q.not('org_id', 'in', `(${HIDDEN.join(',')})`)
-    const res = await q
-    return checkMoney(table, res)
+    // Supabase sends at most 1,000 rows at a time, so keep asking until there are no more.
+    const all = [], size = 1000
+    for (;;) {
+      let q = supabase.from(table).select('*').order('created_at', { ascending: false }).order('id').range(all.length, all.length + size - 1)
+      if (ORG) q = q.eq('org_id', ORG)
+      else if (HIDDEN.length) q = q.not('org_id', 'in', `(${HIDDEN.join(',')})`)
+      const rows = checkTable(table, await q)
+      all.push(...rows)
+      if (rows.length < size) return all
+    }
   },
   async add(table, row) {
     const r = pick(table, row); needTitle(r); needOrg(r)
-    return checkMoney(table, await supabase.from(table).insert(r).select().single())
+    return checkTable(table, await supabase.from(table).insert(r).select().single())
   },
   async update(table, id, patch) {
     const r = pick(table, patch); needTitle(r)
-    return checkMoney(table, await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
+    return checkTable(table, await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
@@ -155,35 +143,6 @@ const remote = {
   async saveFeedback(feature_id, { rating, notes }) {
     checkFeatures(await supabase.from('feature_feedback').upsert({ feature_id, rating, notes, updated_at: new Date().toISOString() }, { onConflict: 'user_id,feature_id' }))
   },
-
-  // More → Notifications. Devices, choices and history belong to you, not to an organisation.
-  async getNotify() {
-    const [prefs, devices, recent] = await Promise.all([
-      supabase.from('notify_prefs').select('*').maybeSingle(),
-      supabase.from('push_devices').select(DEVICE_COLS).order('created_at'),
-      supabase.from('notifications').select('id, title, body, url, created_at').order('created_at', { ascending: false }).limit(30),
-    ])
-    return { prefs: { ...NOTIFY_DEFAULTS, ...timesFor(checkNotify(prefs)) }, devices: checkNotify(devices), recent: checkNotify(recent) }
-  },
-  async listDevices() { return checkNotify(await supabase.from('push_devices').select(DEVICE_COLS).order('created_at')) },
-  async saveNotifyPrefs(prefs) {
-    const row = Object.fromEntries(Object.keys(NOTIFY_DEFAULTS).map((k) => [k, prefs[k]]))
-    const { data } = await supabase.auth.getSession()
-    checkNotify(await supabase.from('notify_prefs').upsert({ ...row, user_id: data.session?.user.id, tz: timeZone(), updated_at: new Date().toISOString() }))
-  },
-  // The public signing key, made by the first device to get here.
-  async pushKey() {
-    const have = checkNotify(await supabase.rpc('push_key'))
-    if (have) return have
-    const k = await makeKeys()
-    return checkNotify(await supabase.rpc('push_key', { p_public: k.publicKey, p_private: k.privateKey }))
-  },
-  async addDevice(sub, label) {
-    const { endpoint, keys } = sub.toJSON()
-    checkNotify(await supabase.rpc('push_register', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_label: label, p_tz: timeZone() }))
-  },
-  async removeDevice(id) { checkNotify(await supabase.from('push_devices').delete().eq('id', id)) },
-  async testNotify() { checkNotify(await supabase.rpc('push_test')) },
 }
 
 // ---------------------------------------------------------------- Demo (this browser only)
@@ -203,8 +162,24 @@ function seed() {
   const queued = (q, position, title, note, due) => row('inbox', 'Easy Repair', { title, note, due, bucket: 'attention', done: false, queue_id: q.id, position })
   const budget = (org, title, amount) => row('money', org, { kind: 'budget', title, amount, due: null, repeat: 'once', done: false })
   const parts = budget('Easy Repair', 'Example: tools and parts', 100), subs = budget('Personal', 'Example: subscriptions', 30)
+  // A few weeks of made-up logs, so Performance has something to show.
+  const tracker = (org, title, fields) => row('trackers', org, { title, kind: 'count', unit: null, target: 1, period: 'day', days: [1, 2, 3, 4, 5, 6, 7], history: [], start_on: plusDays(-45), ended_on: null, ...fields })
+  const calls5 = tracker('Easy Repair', 'Example: calls made', { unit: 'calls', target: 5, days: [1, 2, 3, 4, 5] })
+  const move = tracker('Personal', 'Example: exercise', { kind: 'check' }), read = tracker('Personal', 'Example: reading', { unit: 'minutes', target: 20 })
+  const quotes = tracker('Zensite', 'Example: quotes sent', { unit: 'quotes', target: 3, period: 'week' })
+  const logs = []
+  for (let i = 1; i <= 45; i++) {
+    const log = (t, amount) => logs.push(row('tracker_logs', t === calls5 ? 'Easy Repair' : t === quotes ? 'Zensite' : 'Personal', { tracker_id: t.id, day: plusDays(-i), amount }))
+    const weekend = [0, 6].includes(new Date(`${plusDays(-i)}T12:00`).getDay())
+    if (!weekend) log(calls5, i % 4 === 0 ? 3 : 5 + (i % 3))
+    if (i % 5 !== 0 && i % 8 !== 0) log(move, 1)
+    if (i % 3 !== 0) log(read, i % 7 === 0 ? 10 : 25)
+    if (!weekend && i % 2 === 0) log(quotes, 1)
+  }
   return {
     orgs,
+    trackers: [calls5, move, read, quotes, tracker('Easy Repair', 'Example: inbox things finished', { kind: 'inbox', target: 2, start_on: plusDays(0) })],
+    tracker_logs: logs,
     queues: [...BUILT_IN.map((q) => ({ ...q, id: uid(), org_id: null, hidden: false })), calls, jobs],
     inbox: [
       queued(calls, 1, 'Customer asking about a quote', 'second time calling', 'Today'),
@@ -293,6 +268,8 @@ const local = {
       links: { status: 'experiment', pinned: false },
       launches: { kind: 'page', repeat: 'once', live: false },
       money: { due: null, repeat: 'once', done: false, done_on: null, subscription: false, budget_id: null },
+      trackers: { kind: 'check', unit: null, target: 1, period: 'day', days: [1, 2, 3, 4, 5, 6, 7], history: [], ended_on: null },
+      tracker_logs: { amount: 1 },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
     db()[table].push(x); commit(); return later(x)
@@ -302,7 +279,11 @@ const local = {
     const x = db()[table].find((y) => y.id === id)
     Object.assign(x, r, { updated_at: now() }); commit(); return later(x)
   },
-  async remove(table, id) { mem[table] = db()[table].filter((r) => r.id !== id); commit() },
+  async remove(table, id) {
+    mem[table] = db()[table].filter((r) => r.id !== id)
+    if (table === 'trackers') mem.tracker_logs = mem.tracker_logs.filter((l) => l.tracker_id !== id)
+    commit()
+  },
 
   async listQueues() {
     const list = (db().queues ||= [])
@@ -330,10 +311,6 @@ const local = {
   async deleteFeature(id) { mem.features = db().features.filter((x) => x.id !== id); commit() },
   async listFeedback() { return later(Object.entries(db().feedback || {}).map(([feature_id, v]) => ({ feature_id, ...v }))) },
   async saveFeedback(feature_id, v) { (db().feedback ||= {})[feature_id] = v; commit() },
-
-  // Notifications need the live site, so demo mode only remembers the choices.
-  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, ...db().notify }, devices: [], recent: [] }) },
-  async saveNotifyPrefs(prefs) { db().notify = structuredClone(prefs); commit() },
 
   async resetDemo() { mem = seed(); commit() },
 }

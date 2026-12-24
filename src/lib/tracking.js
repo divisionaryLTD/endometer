@@ -1,0 +1,134 @@
+import { dayOf, monthEnd, monthStart, shiftDay, today, weekStart, weekday } from './dates.js'
+import { paidOn, pounds } from './money.js'
+
+export const PERIODS = [{ id: 'day', label: 'day' }, { id: 'week', label: 'week' }, { id: 'month', label: 'month' }]
+export const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
+// The ones marked auto count themselves from what's already in Endometer, for the tracker's organisation.
+export const KINDS = [
+  { id: 'check', label: 'Yes or no' },
+  { id: 'count', label: 'A number I log' },
+  { id: 'inbox', label: 'Inbox things finished', auto: true, unit: 'finished' },
+  { id: 'items', label: 'Items finished', auto: true, unit: 'finished' },
+  { id: 'launches', label: 'Launches gone live', auto: true, unit: 'live' },
+  { id: 'money_in', label: 'Money received', auto: true },
+]
+export const kindOf = (t) => KINDS.find((k) => k.id === t.kind) || KINDS[1]
+
+const num = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })
+export const amountText = (t, n) => (t.kind === 'money_in' ? pounds(n) : num(n))
+export const unitOf = (t) => (t.kind === 'check' ? (t.period === 'day' ? '' : 'days') : t.unit || kindOf(t).unit || '')
+const sum = (list) => Math.round(list.reduce((n, x) => n + x, 0) * 100) / 100
+
+// A good day hits three quarters or more of its targets, and an okay one at least half.
+export const VERDICTS = {
+  good: { label: 'Good day', short: 'Good', rule: '75% or more of targets hit' },
+  okay: { label: 'Okay day', short: 'Okay', rule: '50% or more' },
+  off: { label: 'Off day', short: 'Off', rule: 'under 50%' },
+}
+const verdictOf = (share) => (share >= 0.75 ? 'good' : share >= 0.5 ? 'okay' : 'off')
+
+// What's happened in Endometer, by the day it happened.
+export function activity({ inbox, items, launches, money }) {
+  return {
+    inbox: (inbox || []).filter((r) => r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
+    items: (items || []).filter((r) => r.status === 'done').map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
+    launches: (launches || []).filter((r) => r.live && r.live_on).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: r.live_on, n: 1 })),
+    money_in: (money || []).filter((r) => r.kind === 'owed' && r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: paidOn(r), n: Number(r.amount) })),
+  }
+}
+
+// Everything Tracking and Performance need to know, worked out from the rows.
+export function buildTracking(trackers, logs, done) {
+  const now = today()
+  const totals = new Map() // tracker id → day → amount
+  const put = (id, day, n) => {
+    if (!totals.has(id)) totals.set(id, new Map())
+    const m = totals.get(id)
+    m.set(day, (m.get(day) || 0) + n)
+  }
+  const manual = new Map(trackers.filter((t) => !kindOf(t).auto).map((t) => [t.id, t]))
+  for (const l of logs) if (manual.has(l.tracker_id)) put(l.tracker_id, l.day, Number(l.amount))
+  for (const t of trackers) if (kindOf(t).auto) for (const x of done[t.kind] || []) if (x.org_id === t.org_id) put(t.id, x.day, x.n)
+  // Yes or no counts once a day, however many times it was pressed.
+  for (const [id, t] of manual) if (t.kind === 'check') for (const d of totals.get(id)?.keys() || []) totals.get(id).set(d, 1)
+
+  // Logging an earlier day brings the start back to it.
+  const starts = new Map(trackers.map((t) => {
+    const first = manual.has(t.id) ? [...(totals.get(t.id)?.keys() || [])].sort()[0] : null
+    return [t.id, first && first < t.start_on ? first : t.start_on]
+  }))
+  const list = [...trackers].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const active = (t, day) => day >= starts.get(t.id) && (!t.ended_on || day < t.ended_on)
+  const due = (t, day) => t.period === 'day' && active(t, day) && (t.days?.length ? t.days : EVERY_DAY).includes(weekday(day))
+  // Past days are judged by the target you had then.
+  const targetOn = (t, day) => Number([...(t.history || [])].sort((a, b) => a.before.localeCompare(b.before)).find((h) => day < h.before)?.target ?? t.target)
+  const amount = (t, from, to = from) => sum([...(totals.get(t.id) || [])].filter(([d]) => d >= from && d <= to).map(([, n]) => n))
+
+  const result = (t, from, to) => {
+    const target = targetOn(t, to < now ? to : now), n = amount(t, from, to)
+    return { t, n, target, hit: n >= target }
+  }
+
+  // One day: which daily targets were due, which were hit, and what kind of day that makes it.
+  const days = new Map()
+  function day(d) {
+    if (days.has(d)) return days.get(d)
+    const targets = d > now ? [] : list.filter((t) => due(t, d)).map((t) => result(t, d, d))
+    const hits = targets.filter((x) => x.hit).length
+    let verdict = targets.length ? verdictOf(hits / targets.length) : null
+    if (d === now && verdict !== 'good') verdict = null // today isn't over yet
+    const out = { d, targets, hits, verdict, today: d === now, future: d > now }
+    days.set(d, out)
+    return out
+  }
+
+  // The week or month a day is in, for the targets that run over one.
+  const spanOf = (period, d) => (period === 'week' ? [weekStart(d), shiftDay(weekStart(d), 6)] : [monthStart(d), monthEnd(d)])
+  const inSpan = (t, d) => { const [from, to] = spanOf(t.period, d); return result(t, from, to) }
+
+  // Weekly and monthly targets whose week or month ended in these dates (or is still going).
+  function longer(from, to, periods) {
+    const out = []
+    for (const t of list.filter((x) => periods.includes(x.period))) {
+      for (let d = from; d <= to;) {
+        const [a, b] = spanOf(t.period, d)
+        d = shiftDay(b, 1)
+        if (a > now || b > to) continue
+        const full = starts.get(t.id) <= a && (!t.ended_on || t.ended_on > b), r = result(t, a, b)
+        const open = b >= now && !t.ended_on
+        if (!(t.ended_on && t.ended_on <= a) && b >= starts.get(t.id) && (full || open || r.hit)) out.push({ ...r, from: a, to: b, open: open && !r.hit })
+      }
+    }
+    return out
+  }
+
+  // Totals across a run of days. Today's misses don't count until it's over.
+  function range(from, to, periods = ['week', 'month']) {
+    const all = []
+    for (let d = from; d <= to && d <= now; d = shiftDay(d, 1)) all.push(day(d))
+    const count = { good: 0, okay: 0, off: 0 }
+    let best = 0, run = 0
+    for (const x of all) {
+      if (x.verdict) count[x.verdict]++
+      if (x.verdict === 'good') best = Math.max(best, ++run)
+      else if (x.verdict) run = 0
+    }
+    const long = longer(from, to, periods)
+    const hits = all.reduce((n, x) => n + x.hits, 0) + long.filter((x) => x.hit).length
+    const outOf = all.reduce((n, x) => n + (x.today ? x.hits : x.targets.length), 0) + long.filter((x) => !x.open).length
+    return { count, rated: count.good + count.okay + count.off, best, hits, outOf, long }
+  }
+
+  // Due days in a row that a daily target was hit, up to a day. Today only adds to it.
+  function streak(t, d) {
+    let n = 0
+    for (let x = d; x >= starts.get(t.id); x = shiftDay(x, -1)) {
+      if (!due(t, x)) continue
+      if (result(t, x, x).hit) n++
+      else if (x !== now) break
+    }
+    return n
+  }
+
+  return { list, active, due, amount, day, inSpan, range, streak, targetOn }
+}
