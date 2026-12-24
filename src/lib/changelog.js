@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '24 December 2026', items: [
+    'Notifications in More: a daily summary, bills, money owed to you and launches, sent to the Mac Dock app, browsers and phones',
     'The phone bottom bar always has three sections: Dashboard, Admin and More. Pinned apps no longer show there',
     'On a computer, every page now uses the full width of the screen',
     'New short logo: just the E from Endometer, larger and without the hexagon',

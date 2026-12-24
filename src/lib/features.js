@@ -43,6 +43,12 @@ export const FEATURE_GROUPS = [
     { id: 'ext-add', name: 'Quick add', desc: 'Add to your inbox, Launch, Items or Artifacts from any web page.' },
     { id: 'ext-sidebar', name: 'Sidebar', desc: 'Work through your inbox, launches, items and artifacts beside any page.' },
   ] },
+  { name: 'Notifications', to: '/more/notifications', features: [
+    { id: 'note-daily', name: 'Daily summary', desc: 'What\'s in your inbox and queues, sent at the time you choose.' },
+    { id: 'note-money', name: 'Bills and payments', desc: 'A reminder before a bill is due, and when money owed to you is expected.' },
+    { id: 'note-launch', name: 'Launch days', desc: 'A reminder on the day something is planned to go live.' },
+    { id: 'note-devices', name: 'Devices', desc: 'Turn notifications on for the Mac Dock app, a browser or your phone. They arrive even when Endometer is closed.' },
+  ] },
   { name: 'Account', to: '/more/settings', features: [
     { id: 'acc-signin', name: 'Sign in', desc: 'Sign in with a password or an emailed link.' },
     { id: 'acc-theme', name: 'Day and Night', desc: 'Switch between light and dark with the moon/sun button.' },

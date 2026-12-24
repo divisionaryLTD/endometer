@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
 import { Hex, IconAdmin, IconHome, IconMore, SectionIcons } from './components/Icons.jsx'
@@ -32,6 +32,16 @@ export default function App() {
   const pinsRef = useRef(NO_PINS) // the latest pins, so quick taps don't undo each other
   const [error, setError] = useState('')
   const path = useLocation().pathname
+  const navigate = useNavigate()
+
+  // Clicking a notification while the app is open goes to the page it's about.
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const open = (e) => { if (e.data?.type === 'open') navigate(e.data.path) }
+    sw.addEventListener('message', open)
+    return () => sw.removeEventListener('message', open)
+  }, [navigate])
   // The ones shown around the app. The api is told here too, so it knows before any page loads its lists.
   const orgs = useMemo(() => {
     api.setHidden((allOrgs || []).filter((o) => o.hidden).map((o) => o.id))

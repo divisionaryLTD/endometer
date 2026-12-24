@@ -22,6 +22,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on a computer only; the phone bottom bar always has three sections), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
 - **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
+- **Notifications:** turn them on for each device (Mac Dock app, browser or phone), choose what to hear about and when, and see the last 30 days. Every minute the database checks what's due and calls `api/push.js`, which delivers it. The words and rules are in `notify_collect()` in `supabase/migrations/20261224200000_notifications.sql`.
 - **Settings:** organisations (add, rename, colour, icon, hide), Day/Night, your account, and resetting demo data.
 - **Features:** everything Endometer does (the list lives in `src/lib/features.js`), with your 0 to 5 star ratings and notes. A second tab holds your feature requests, marked New, Planned or Done. Requests can also start a Claude Code chat once that's set up: see `docs/claude-chats.md`.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
@@ -45,7 +46,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money), then `supabase/migrations/20261224200000_notifications.sql` (Notifications).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`

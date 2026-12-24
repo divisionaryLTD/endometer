@@ -402,3 +402,26 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .m-loose .input { flex: 0 1 200px; width: auto; }
 .m-loose .small { flex: 0 1 auto; }
 @media (max-width: 600px) { .m-loose { flex-wrap: wrap; } .m-loose .t { flex: 1 1 60%; } .m-loose .input { flex: 1 1 100%; } }
+
+/* ------------------------------------------------ Notifications */
+.n-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
+.n-col { display: flex; flex-direction: column; gap: 16px; }
+.n-cols .card { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.n-cols h2, .n-cols p { margin: 0; }
+.n-cols .btn { align-self: flex-start; }
+.n-state { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.n-state i { width: 10px; height: 10px; border-radius: 50%; background: var(--dash); flex: none; }
+.n-state i.on { background: #16a34a; }
+.n-choice { border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 12px; }
+.n-tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; cursor: pointer; }
+.n-tick input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--btn); }
+.n-tick b, .n-list b { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.n-tick span, .n-list li > span, .n-list a { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.n-tick small, .n-list small { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.n-opts { margin: 8px 0 0 32px; max-width: 220px; }
+.n-time { max-width: 252px; margin-bottom: 14px; }
+.n-list { list-style: none; margin: 0; padding: 0; }
+.n-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.n-list a { flex: 1; color: inherit; text-decoration: none; font-size: 13px; overflow-wrap: anywhere; }
+.n-list a:hover b { text-decoration: underline; }
+.n-list .btn { flex: none; align-self: center; }

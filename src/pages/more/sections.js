@@ -10,6 +10,7 @@ export const SECTIONS = [
   { id: 'documents', title: 'Documents', text: 'Contracts, invoices, receipts and important paperwork in one place' },
   { id: 'notes', title: 'Notes & ideas', text: 'Quick capture, business ideas, brain dumps and journal' },
   { id: 'tools', title: 'Tools & calculators', text: 'Pricing, quotes, mileage and other handy workings' },
+  { id: 'notifications', title: 'Notifications', live: true, text: 'Bills, payments, launches and a daily summary, sent to your Mac or phone' },
   { id: 'settings', title: 'Settings', live: true, text: 'Organisations, display, your account and data' },
   { id: 'features', title: 'Features', live: true, text: 'Everything Endometer does, with your ratings and notes, and your feature requests' },
   { id: 'changelog', title: 'Changelog', live: true, text: 'Every change made to Endometer, newest first' },
