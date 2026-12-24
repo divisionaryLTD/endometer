@@ -11,7 +11,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 
 **Dashboard.** The title is Today, with the date. The arrows and dots switch between four panels (swiping and the left/right arrow keys work too, and it remembers the last one):
 - **Overview:** needs you, waiting on others, money to sort, done, items in progress, and the next three things that need you.
-- **Inbox:** the major things that need doing, in Needs you, Waiting, Money and Done. Tick to finish, × to remove, and add new ones with a due note (Today, Fri, Next week).
+- **Inbox:** the main inbox, where things land, plus your queues. A queue is an ordered list with the next one up highlighted. Waiting and Money are built in (they can be hidden, not deleted), and you can add your own for one organisation or all. Switch between **Tabs** and **Side by side**. Move things by dragging or with the Move menu.
 - **Schedule:** a sample day until Outlook is connected.
 - **Pinned:** links pinned in Artifacts.
 
@@ -45,7 +45,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -76,7 +76,8 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 ## Data model
 
 - `organisations` (name, colour, icon as a small PNG data URL, hidden) and `org_members` (owner, admin or member). New organisations are created with `create_organisation()`, which makes you the owner.
-- `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done.
+- `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done, queue_id (empty = the inbox, or Waiting/Money by its bucket), position.
+- `queues`: name, org_id (empty = all organisations), bucket (only on the built-in Waiting and Money), hidden, position. They belong to you.
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
 - `links`: title, url, status (`keep`, `experiment`), pinned.
 - `launches`: title, kind (`site`, `page`, `content`), url, go_live (date), repeat (`once`, `weekly`, `monthly`), live, live_on (date).
@@ -84,12 +85,13 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 - `feature_requests`: title, details, status (`new`, `planned`, `done`).
 - `claude_chats`: links to Claude chats started from a request.
 
-The three Features tables belong to you, and only you can see them. Every other row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
+The three Features tables and your queues belong to you, and only you can see them. Every other row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
 
 ## Project layout
 
 - `src/lib/api.js`: all data access (Supabase, or demo mode in the browser).
 - `src/lib/useList.js`: loads a table for the chosen organisation, with add, update and remove.
+- `src/lib/useQueues.js`: your queues, and which one each inbox row is in.
 - `src/App.jsx`: sign-in, organisations, theme, and the sidebar/bottom bar.
 - `src/pages/`: Dashboard, Admin, More, and `more/` for each section.
 - `public/`: logo, favicon (switches to the white hexagon in dark mode), app icons and web manifest.

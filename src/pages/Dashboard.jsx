@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
-import { BUCKETS, SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
+import { rowsIn, useQueues } from '../lib/useQueues.js'
+import { SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
-import OrgSelect from '../components/OrgSelect.jsx'
+import InboxQueues from '../components/InboxQueues.jsx'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
@@ -14,13 +15,14 @@ const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
-  const { org, pins } = useApp()
+  const { pins } = useApp()
   const inbox = useList('inbox')
+  const queues = useQueues()
   const items = useList('items')
   const links = useList('links')
   const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
   const track = useRef(null)
-  const inboxInput = useRef(null)
+  const [focusAdd, setFocusAdd] = useState(0) // goes up each time + Add to inbox is pressed
 
   // Keep the panel in view in step with the dots, whether moved by arrows, dots, keys or a swipe.
   const go = (i, smooth = true) => {
@@ -42,9 +44,13 @@ export default function Dashboard() {
   }
 
   const rows = inbox.rows || []
-  const open = (b) => rows.filter((i) => !i.done && i.bucket === b).length
+  const open = (b) => rows.filter((i) => !i.done && !i.queue_id && i.bucket === b).length
+  const needsYou = rowsIn(rows, queues, 'inbox')
+  const mine = queues.queues.filter((q) => !q.bucket && !q.hidden)
+  const heads = mine.map((q) => ({ q, list: rowsIn(rows, queues, q.id) })).filter((x) => x.list.length)
   const stats = [
-    ['Needs you', open('attention'), 'major items only'],
+    ['Needs you', needsYou.length, 'in your inbox'],
+    ...(mine.length ? [['In queues', heads.reduce((n, x) => n + x.list.length, 0), 'your own queues']] : []),
     ['Waiting on others', open('waiting'), 'blocked or stalled'],
     ['Money to sort', open('money'), 'in and out'],
     ['Done', rows.filter((i) => i.done).length, 'ticked off'],
@@ -68,7 +74,7 @@ export default function Dashboard() {
           </div>
           <p className="sub">{today}</p>
         </div>
-        <button className="btn primary" type="button" onClick={() => { go(1); setTimeout(() => inboxInput.current?.focus({ preventScroll: true }), 350) }}>+ Add to inbox</button>
+        <button className="btn primary" type="button" onClick={() => { go(1); setFocusAdd((n) => n + 1) }}>+ Add to inbox</button>
       </div>
 
       <div className="slides" ref={track} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Dashboard panels: swipe, or use the arrows">
@@ -79,13 +85,16 @@ export default function Dashboard() {
           <section className="card">
             <h2>Next up</h2>
             <List empty="Nothing needs you right now.">
-              {rows.filter((i) => !i.done && i.bucket === 'attention').slice(0, 3).map((i) => <InboxRow key={i.id} item={i} compact />)}
+              {[
+                ...needsYou.slice(0, 3).map((i) => <NextRow key={i.id} item={i} />),
+                ...heads.slice(0, 4).map(({ q, list }) => <NextRow key={list[0].id} item={list[0]} queue={q} />),
+              ]}
             </List>
           </section>
         </section>
 
-        <section className="slide card" aria-label="Inbox">
-          <Inbox list={inbox} inputRef={inboxInput} defaultOrg={org} />
+        <section className="slide" aria-label="Inbox">
+          <InboxQueues list={inbox} queues={queues} focusAdd={focusAdd} />
         </section>
 
         <section className="slide card" aria-label="Schedule">
@@ -140,58 +149,14 @@ function PinnedRow({ link }) {
   )
 }
 
-function InboxRow({ item, compact, onToggle, onRemove }) {
+// A row in Next up. `queue` is set when it's the first in one of your queues.
+function NextRow({ item, queue }) {
   const { orgById } = useApp()
   const o = orgById(item.org_id)
   return (
-    <div className={`li${item.done ? ' done' : ''}`}>
-      {!compact && (
-        <button type="button" className="tick" aria-pressed={item.done} aria-label={`${item.done ? 'Mark not done' : 'Mark done'}: ${item.title}`} onClick={onToggle}>
-          {item.done ? '✓' : ''}
-        </button>
-      )}
-      <div className="t"><b>{item.title}</b><small><OrgDot org={o} />{o?.name}{item.note ? ` · ${item.note}` : ''}</small></div>
+    <div className="li">
+      <div className="t"><b>{item.title}</b><small><OrgDot org={o} />{o?.name}{queue ? ` · next in ${queue.name}` : item.note ? ` · ${item.note}` : ''}</small></div>
       {item.due && <span className="due">{item.due}</span>}
-      {!compact && <button type="button" className="x" aria-label={`Remove ${item.title}`} onClick={onRemove}>×</button>}
     </div>
-  )
-}
-
-function Inbox({ list, inputRef, defaultOrg }) {
-  const [tab, setTab] = useState('attention')
-  const [title, setTitle] = useState('')
-  const [due, setDue] = useState('')
-  const [orgId, setOrgId] = useState('')
-  const rows = list.rows || []
-  const shown = rows.filter((i) => (tab === 'done' ? i.done : !i.done && i.bucket === tab))
-  const tabs = [...BUCKETS, { id: 'done', label: 'Done' }]
-  const count = (id) => rows.filter((i) => (id === 'done' ? i.done : !i.done && i.bucket === id)).length
-
-  async function add(e) {
-    e.preventDefault()
-    try {
-      await list.add({ title, due, org_id: defaultOrg || orgId, bucket: tab === 'done' ? 'attention' : tab })
-      setTitle(''); setDue('')
-      if (tab === 'done') setTab('attention')
-    } catch { /* shown as a toast */ }
-  }
-
-  return (
-    <>
-      <div className="chips" style={{ marginBottom: 12 }} role="group" aria-label="Inbox view">
-        {tabs.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tab} onClick={() => setTab(t.id)}>{t.label} · {count(t.id)}</button>)}
-      </div>
-      <List empty={list.rows ? 'Nothing here. Nice.' : 'Loading…'}>
-        {shown.map((i) => (
-          <InboxRow key={i.id} item={i} onToggle={() => list.update(i.id, { done: !i.done })} onRemove={() => list.remove(i.id)} />
-        ))}
-      </List>
-      <form className="addrow" onSubmit={add}>
-        <input ref={inputRef} className="input grow" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Something that needs doing" aria-label="New inbox item" />
-        <OrgSelect value={orgId} onChange={setOrgId} className="field inline" />
-        <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />
-        <button className="btn primary">Add</button>
-      </form>
-    </>
   )
 }

@@ -16,7 +16,7 @@ let HIDDEN = [] // hidden organisations, left out of "All organisations"
 
 // The columns each table accepts from the app.
 const FIELDS = {
-  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done'],
+  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position'],
   items: ['org_id', 'title', 'type', 'status'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
@@ -34,6 +34,15 @@ function check({ data, error }) {
 function checkFeatures(res) {
   if (['42P01', 'PGRST205'].includes(res.error?.code)) throw new Error('Features isn\'t switched on yet. Run supabase/migrations/20261224000000_features.sql in Supabase, then reload this page.')
   return check(res)
+}
+// Queues. Until the queues SQL has been run, the app shows the two built-in ones and can't add more.
+const BUILT_IN = [{ name: 'Waiting', bucket: 'waiting', position: 1 }, { name: 'Money', bucket: 'money', position: 2 }]
+const queuePatch = (patch) => {
+  const out = {}
+  for (const k of ['id', 'name', 'org_id', 'hidden', 'position']) if (k in patch) out[k] = patch[k]
+  if ('name' in out && !out.name?.trim()) throw new Error('Give the queue a name first.')
+  if (out.name) out.name = out.name.trim().slice(0, 60)
+  return out
 }
 // Only the organisation details being changed are sent.
 const orgPatch = (patch) => {
@@ -92,6 +101,23 @@ const remote = {
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
+  // Dashboard queues. They belong to you, not to an organisation.
+  async listQueues() {
+    const get = () => supabase.from('queues').select('*').order('position')
+    const res = await get()
+    if (['42P01', 'PGRST205'].includes(res.error?.code)) return { ready: false, queues: BUILT_IN.map((q) => ({ ...q, id: q.bucket })) }
+    let queues = check(res)
+    const missing = BUILT_IN.filter((b) => !queues.some((q) => q.bucket === b.bucket))
+    if (missing.length) {
+      check(await supabase.from('queues').upsert(missing, { onConflict: 'user_id,bucket', ignoreDuplicates: true }))
+      queues = check(await get())
+    }
+    return { ready: true, queues }
+  },
+  async addQueue(q) { return check(await supabase.from('queues').insert(queuePatch(q)).select().single()) },
+  async updateQueue(id, patch) { check(await supabase.from('queues').update(queuePatch(patch)).eq('id', id)) },
+  async deleteQueue(id) { check(await supabase.from('queues').delete().eq('id', id)) },
+
   // More → Features. Requests, ratings and notes belong to you, not to an organisation.
   async listFeatures() { return checkFeatures(await supabase.from('feature_requests').select('*').order('created_at', { ascending: false })) },
   async addFeature({ title, details }) { return checkFeatures(await supabase.from('feature_requests').insert({ title, details }).select().single()) },
@@ -115,9 +141,18 @@ function seed() {
   const orgs = [o('Easy Repair', '#b86e08'), o('Zensite', '#2f6fd6'), o('Dialbase', '#7a4fc9'), o('Endometer', '#3a3a40'), o('Personal', '#c2416f')]
   const by = Object.fromEntries(orgs.map((x) => [x.name, x.id]))
   const row = (table, org, fields) => ({ id: uid(), org_id: by[org], created_at: now(), updated_at: now(), ...fields })
+  const queue = (name, org, position) => ({ id: uid(), name, org_id: org ? by[org] : null, bucket: null, hidden: false, position })
+  const calls = queue('Calls to return', 'Easy Repair', 3), jobs = queue('Repair jobs', 'Easy Repair', 4)
+  const queued = (q, position, title, note, due) => row('inbox', 'Easy Repair', { title, note, due, bucket: 'attention', done: false, queue_id: q.id, position })
   return {
     orgs,
+    queues: [...BUILT_IN.map((q) => ({ ...q, id: uid(), org_id: null, hidden: false })), calls, jobs],
     inbox: [
+      queued(calls, 1, 'Customer asking about a quote', 'second time calling', 'Today'),
+      queued(calls, 2, 'Supplier about a parts delivery', null, 'Today'),
+      queued(calls, 3, 'Customer moving their appointment', null, 'Tomorrow'),
+      queued(jobs, 1, 'Order the part for the open job', null, 'Today'),
+      queued(jobs, 2, 'Confirm the next visit time', null, 'Mon'),
       row('inbox', 'Easy Repair', { title: 'Reply to quote request', note: 'new lead', due: 'Today', bucket: 'attention', done: false }),
       row('inbox', 'Zensite', { title: 'Send first website proposal', note: 'deadline', due: 'Wed', bucket: 'attention', done: false }),
       row('inbox', 'Personal', { title: 'Book travel north', note: 'trip coming up', due: 'Fri', bucket: 'attention', done: false }),
@@ -151,6 +186,7 @@ const db = () => {
   if (!mem) { try { mem = JSON.parse(localStorage.getItem(LS)) || seed() } catch { mem = seed() } }
   // Demo data saved before a table existed starts that table empty.
   for (const t of Object.keys(FIELDS)) if (!Array.isArray(mem[t])) mem[t] = []
+  for (const r of mem.inbox) r.position ??= new Date(r.created_at).getTime() / 1000
   return mem
 }
 const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
@@ -183,7 +219,7 @@ const local = {
   async add(table, row) {
     const r = pick(table, row); needTitle(r); needOrg(r)
     const defaults = {
-      inbox: { bucket: 'attention', done: false },
+      inbox: { bucket: 'attention', done: false, queue_id: null, position: Date.now() / 1000 },
       items: { type: 'todo', status: 'backlog' },
       links: { status: 'experiment', pinned: false },
       launches: { kind: 'page', repeat: 'once', live: false },
@@ -197,6 +233,23 @@ const local = {
     Object.assign(x, r, { updated_at: now() }); commit(); return later(x)
   },
   async remove(table, id) { mem[table] = db()[table].filter((r) => r.id !== id); commit() },
+
+  async listQueues() {
+    const list = (db().queues ||= [])
+    for (const b of BUILT_IN) if (!list.some((q) => q.bucket === b.bucket)) list.push({ ...b, id: uid(), org_id: null, hidden: false })
+    commit()
+    return later({ ready: true, queues: list })
+  },
+  async addQueue(q) {
+    const x = { id: uid(), org_id: null, bucket: null, hidden: false, position: Date.now() / 1000, ...queuePatch(q) }
+    db().queues.push(x); commit(); return later(x)
+  },
+  async updateQueue(id, patch) { Object.assign(db().queues.find((q) => q.id === id), queuePatch(patch)); commit() },
+  async deleteQueue(id) {
+    mem.queues = db().queues.filter((q) => q.id !== id)
+    for (const r of mem.inbox) if (r.queue_id === id) r.queue_id = null
+    commit()
+  },
 
   async listFeatures() { return later([...(db().features || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
   async addFeature({ title, details }) {

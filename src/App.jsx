@@ -27,7 +27,7 @@ export default function App() {
   const [allOrgs, setAllOrgs] = useState(null) // every organisation, hidden ones included
   const [org, setOrg] = useState(null) // null = All organisations
   const [theme, setThemeState] = useState(() => store.get(THEME_KEY) || 'day')
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState(null) // { msg, undo }
   const [pins, setPins] = useState(NO_PINS)
   const pinsRef = useRef(NO_PINS) // the latest pins, so quick taps don't undo each other
   const [error, setError] = useState('')
@@ -79,10 +79,11 @@ export default function App() {
     if (hidden && api.org === id) switchOrg(null)
   }, [updateOrg, switchOrg])
 
-  const notify = useCallback((msg) => {
-    setToast(msg)
+  // Pass `undo` to offer an Undo button, which keeps the message up for longer.
+  const notify = useCallback((msg, undo) => {
+    setToast({ msg, undo })
     clearTimeout(window.__emToast)
-    window.__emToast = setTimeout(() => setToast(''), 2600)
+    window.__emToast = setTimeout(() => setToast(null), undo ? 7000 : 2600)
   }, [])
 
   // Pinned apps belong to the person, not the organisation, so they load once per sign-in.
@@ -163,7 +164,11 @@ export default function App() {
           {[...nav, ...appLinks].map(navLink)}
         </nav>
       </div>
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && (
+        <div className={`toast${toast.undo ? ' has-undo' : ''}`} role="status">{toast.msg}
+          {toast.undo && <button type="button" onClick={() => { setToast(null); toast.undo() }}>Undo</button>}
+        </div>
+      )}
     </Ctx.Provider>
   )
 }

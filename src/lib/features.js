@@ -3,7 +3,10 @@
 export const FEATURE_GROUPS = [
   { name: 'Dashboard', to: '/', features: [
     { id: 'dash-overview', name: 'Today overview', desc: 'Counts of what needs you, what\'s waiting, money to sort, done and in progress, with the next three things that need you.' },
-    { id: 'dash-inbox', name: 'Inbox', desc: 'The major things that need doing, in Needs you, Waiting, Money and Done. Tick to finish, and add new ones with a due note.' },
+    { id: 'dash-inbox', name: 'Inbox', desc: 'The main place things land. Tick to finish, add new ones with a due note, or move them to a queue.' },
+    { id: 'dash-queues', name: 'Queues', desc: 'Your own ordered lists beside the inbox, worked from the top. Add, rename, hide, reorder or delete them, for one organisation or all.' },
+    { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
+    { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
     { id: 'dash-schedule', name: 'Schedule', desc: 'Your day at a glance. Shows a sample day until Outlook is connected.' },
     { id: 'dash-pinned', name: 'Pinned panel', desc: 'The apps and artifacts you\'ve pinned, ready to open.' },
     { id: 'dash-panels', name: 'Swipe between panels', desc: 'Move between panels with the arrows, dots, a swipe or the arrow keys. It remembers the last one.' },

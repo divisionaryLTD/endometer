@@ -1,6 +1,10 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '24 December 2026', items: [
+    'Queues: add your own ordered lists beside the inbox, with the next one up highlighted',
+    'Two views of the inbox and queues: Tabs and Side by side',
+    'Move things between the inbox and queues by dragging or with the Move menu, with Undo',
+    'Waiting and Money are now queues, and Today shows what\'s next in each of your own queues',
     'Features section in More: everything Endometer does, with a 0 to 5 star rating and notes for each',
     'Feature requests: note down ideas and mark them New, Planned or Done',
     'Test update to confirm changes reach the live site',
