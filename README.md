@@ -7,7 +7,7 @@ React (Vite) on Vercel, with Supabase for sign-in and data. Same stack as Dialba
 
 **Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one. Everything you add belongs to an organisation, and each has its own colour. Manage them in More → Settings (or **Manage organisations** in the selector): add, rename, recolour, upload an icon, or hide one. Hidden organisations leave the selector, lists and dashboard, but keep all their data.
 
-The navigation has three sections, the same on desktop (sidebar) and mobile (bottom bar, with the hexagon logo).
+The navigation has three sections, the same on desktop (sidebar) and mobile (bottom bar, with the E logo).
 
 **Dashboard.** The title is Today, with the date. The arrows and dots switch between four panels (swiping and the left/right arrow keys work too, and it remembers the last one):
 - **Overview:** needs you, waiting on others, money to sort, done, items in progress, and the next three things that need you.
@@ -27,7 +27,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
 - Analytics, Agents & automations, Integrations, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
 
-**Day and Night.** The moon/sun button in the sidebar (top bar on mobile). In Night mode the hexagon logo turns white.
+**Day and Night.** The moon/sun button in the sidebar (top bar on mobile).
 
 Without Supabase keys the app runs in **demo mode**: sample data, kept in that browser only.
 
@@ -71,7 +71,7 @@ npm run dev
 
 ### 4. On your phone
 
-Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → Install app** (Android). It opens full screen with the hexagon icon.
+Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → Install app** (Android). It opens full screen with the E icon.
 
 ## Data model
 
@@ -95,7 +95,7 @@ The three Features tables and your queues belong to you, and only you can see th
 - `src/lib/useQueues.js`: your queues, and which one each inbox row is in.
 - `src/App.jsx`: sign-in, organisations, theme, and the sidebar/bottom bar.
 - `src/pages/`: Dashboard, Admin, More, and `more/` for each section.
-- `public/`: logo, favicon (switches to the white hexagon in dark mode), app icons and web manifest.
+- `public/`: logo, favicon (the E from the wordmark), app icons and web manifest.
 
 ## Next steps
 

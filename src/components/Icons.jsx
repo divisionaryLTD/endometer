@@ -31,17 +31,16 @@ export const SectionIcons = {
   changelog: S('M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2'),
 }
 
-// The rounded "E" in the hexagon. The hexagon is black in Day mode and white in Night mode.
+// The short logo: the "E" from the ENDOMETER wordmark, filling the full height.
 export function Hex({ size = 36 }) {
   return (
-    <svg className="hexlogo" role="img" aria-label="Endometer" width={size} height={size} viewBox="0 0 100 100">
+    <svg role="img" aria-label="Endometer" width={size} height={size} viewBox="-9 4.2 87 87">
       <defs>
-        <linearGradient id="hexE" gradientUnits="userSpaceOnUse" x1="0" y1="27" x2="0" y2="73">
+        <linearGradient id="hexE" gradientUnits="userSpaceOnUse" x1="0" y1="0.7" x2="0" y2="94.7">
           <stop offset="0" stopColor="#2bff3a" /><stop offset="0.28" stopColor="#2bff3a" /><stop offset="0.36" stopColor="#00c8ff" /><stop offset="0.64" stopColor="#1e7bff" /><stop offset="0.72" stopColor="#ff2050" /><stop offset="1" stopColor="#ff0a2a" />
         </linearGradient>
       </defs>
-      <polygon points="50,6 89,28.5 89,71.5 50,94 11,71.5 11,28.5" strokeWidth="10" strokeLinejoin="round" />
-      <path d="M37 30H64V34H42.5V48H61V52H42.5V66H64V70H37Z" fill="url(#hexE)" stroke="url(#hexE)" strokeWidth="6" strokeLinejoin="round" />
+      <path d="M11 4.2H58A8 8 0 0 1 66 12.2V15.3A8 8 0 0 1 58 23.3H30.5A4 4 0 0 0 26.5 27.3V34.4A4 4 0 0 0 30.5 38.4H55A8 8 0 0 1 63 46.4V49.4A8 8 0 0 1 55 57.4H30.5A4 4 0 0 0 26.5 61.4V68.3A4 4 0 0 0 30.5 72.3H58A8 8 0 0 1 66 80.3V83.2A8 8 0 0 1 58 91.2H11A8 8 0 0 1 3 83.2V12.2A8 8 0 0 1 11 4.2Z" fill="url(#hexE)" />
     </svg>
   )
 }

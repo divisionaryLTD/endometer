@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '24 December 2026', items: [
+    'New short logo: just the E from Endometer, larger and without the hexagon',
     'Money on the dashboard: what\'s free to spend, bills, subscriptions, money owed to you and account balances',
     'Money shows this month\'s inflow and outflow, and whether you\'re heading for a surplus or a shortfall',
     'Show or hide what\'s still due in and out this month, one by one',
