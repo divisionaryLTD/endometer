@@ -19,7 +19,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 
 **More.** A hub of sections:
 - **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
-- **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on phones, after More in the bottom bar, which fits two), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
+- **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on a computer only; the phone bottom bar always has three sections), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
 - **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
 - **Settings:** organisations (add, rename, colour, icon, hide), Day/Night, your account, and resetting demo data.

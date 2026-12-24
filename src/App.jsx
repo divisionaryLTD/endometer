@@ -116,7 +116,7 @@ export default function App() {
 
   const appLinks = pinnedApps(pins.nav).map((a) => {
     const Icon = SectionIcons[a.icon]
-    return { to: a.to, label: a.name, icon: <Icon />, app: true, match: (p) => p === a.to }
+    return { to: a.to, label: a.name, icon: <Icon />, match: (p) => p === a.to }
   })
   const inApp = appLinks.some((a) => a.match(path)) // light up the app itself, not More as well
   const nav = [
@@ -125,7 +125,7 @@ export default function App() {
     { to: '/more', label: 'More', icon: <IconMore />, match: (p) => p.startsWith('/more') && !inApp },
   ]
   const navLink = (n) => (
-    <Link key={n.to} to={n.to} className={n.app ? 'tab-app' : undefined} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
+    <Link key={n.to} to={n.to} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
   )
 
   return (
@@ -161,7 +161,8 @@ export default function App() {
         </div>
         <nav className="tabbar" aria-label="Main">
           <span className="tab-hex"><Hex /></span>
-          {[...nav, ...appLinks].map(navLink)}
+          {/* Always three sections on phones. Pinned apps aren't shown here, so More lights up for them instead. */}
+          {nav.map((n) => navLink(n.to === '/more' ? { ...n, match: (p) => p.startsWith('/more') } : n))}
         </nav>
       </div>
       {toast && (

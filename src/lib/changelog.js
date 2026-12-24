@@ -1,6 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '24 December 2026', items: [
+    'The phone bottom bar always has three sections: Dashboard, Admin and More. Pinned apps no longer show there',
+    'On a computer, every page now uses the full width of the screen',
     'New short logo: just the E from Endometer, larger and without the hexagon',
     'Money on the dashboard: what\'s free to spend, bills, subscriptions, money owed to you and account balances',
     'Money shows this month\'s inflow and outflow, and whether you\'re heading for a surplus or a shortfall',

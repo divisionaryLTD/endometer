@@ -22,7 +22,7 @@ export const FEATURE_GROUPS = [
   ] },
   { name: 'Apps', to: '/more/apps', features: [
     { id: 'apps-launcher', name: 'Apps launcher', desc: 'Every app inside Endometer in one place.' },
-    { id: 'apps-pins', name: 'Pin apps', desc: 'Pin an app to the menu, the phone bottom bar or the dashboard. Pins follow you to every device.' },
+    { id: 'apps-pins', name: 'Pin apps', desc: 'Pin an app to the side menu on a computer, or to the dashboard. Pins follow you to every device.' },
     { id: 'launch-plan', name: 'Launch', to: '/more/apps/launch', desc: 'Plan and track sites, pages and content going live, with go-live dates and what\'s overdue.' },
     { id: 'launch-repeat', name: 'Repeating launches', to: '/more/apps/launch', desc: 'Set a launch to repeat weekly or monthly. Pressing Go live books the next one in.' },
   ] },

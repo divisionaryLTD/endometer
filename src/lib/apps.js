@@ -6,7 +6,7 @@ export const APPS = [
   { id: 'artifacts', name: 'Artifacts', to: '/more/artifacts', icon: 'artifacts', color: '#2f6fd6', text: 'Saved links and experiments' },
 ]
 
-// Where an app can be pinned: nav is the side menu and phone bottom bar, dash is the dashboard's Pinned panel.
+// Where an app can be pinned: nav is the side menu (computer only; the phone bottom bar stays at three sections), dash is the dashboard's Pinned panel.
 export const NO_PINS = { nav: [], dash: [] }
 export const cleanPins = (p) => ({
   nav: Array.isArray(p?.nav) ? p.nav : [],
