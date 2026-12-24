@@ -8,6 +8,7 @@ import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import Money from '../components/Money.jsx'
+import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
 import { activity, buildTracking } from '../lib/tracking.js'
@@ -18,7 +19,7 @@ const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
-const SECTIONS = ['Money', 'Tracking', 'Performance', 'Apps', 'Artifacts']
+const SECTIONS = ['Money', 'Status', 'Tracking', 'Performance', 'Apps', 'Artifacts']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -133,6 +134,7 @@ export default function Dashboard() {
             <Money list={money} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
               onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
           )}
+          {section === 'Status' && <Status />}
           {section === 'Tracking' && <Tracking tracking={tracking} trackers={trackers} logs={logs} day={logDay} onDay={setLogDay} />}
           {section === 'Performance' && (
             <Performance tracking={tracking} trackers={trackers} logs={logs} done={done} onLog={(d) => { setLogDay(d); setSection('Tracking') }} />

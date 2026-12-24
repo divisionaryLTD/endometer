@@ -14,6 +14,13 @@ export const STATUSES = [
   { id: 'hold', label: 'On hold', color: '#d08a1c' },
   { id: 'done', label: 'Done', color: '#17784a' },
 ]
+export const COMPONENT_STATUSES = [
+  { id: 'active', label: 'Active' },
+  { id: 'planned', label: 'Planned' },
+  { id: 'hold', label: 'On hold' },
+  { id: 'done', label: 'Done' },
+]
+export const LANES = [{ id: 'now', label: 'Now' }, { id: 'next', label: 'Next' }, { id: 'later', label: 'Later' }]
 export const ORG_COLORS = ['#b86e08', '#2f6fd6', '#7a4fc9', '#3a3a40', '#c2416f', '#17784a', '#0e7490', '#9e2b26']
 export const SUGGESTED_ORGS = [
   { name: 'Personal', color: '#c2416f' },

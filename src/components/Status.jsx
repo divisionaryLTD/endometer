@@ -1,0 +1,226 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useApp } from '../App.jsx'
+import { useList } from '../lib/useList.js'
+import { COMPONENT_STATUSES as STATUSES, LANES } from '../lib/constants.js'
+import { IconEdit, IconLeft, IconRight, IconTrash } from './Icons.jsx'
+import { OrgDot } from './OrgTile.jsx'
+import OrgSelect from './OrgSelect.jsx'
+
+const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0]
+const rank = (c) => STATUSES.findIndex((s) => s.id === c.status)
+const PER_PAGE = 10
+const PROGRESS_HELP = 'How far along each one is. Open a component to change it.'
+const quiet = () => {} // failures are already shown as a toast
+const when = (s) => new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+// The dashboard's Status section: each organisation's components, how far along they are, and what's left to do.
+export default function Status() {
+  const { org, orgById } = useApp()
+  const list = useList('components')
+  const tasks = useList('component_tasks')
+  const activity = useList('component_activity')
+  const [sort, setSort] = useState(null) // null = numbered order, then 'down' or 'up' by status
+  const [chosen, setChosen] = useState([])
+  const [page, setPage] = useState(1)
+  const [open, setOpen] = useState(null) // { id, tab }; no id = adding a new one
+
+  const error = list.error || tasks.error || activity.error
+  if (error) return <p className="notice" style={{ margin: 0 }}>{error}</p>
+  if (!list.rows || !tasks.rows || !activity.rows) return <div className="card"><p className="empty">Loading…</p></div>
+
+  const rows = [...list.rows].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c, i) => ({ ...c, n: i + 1 }))
+  if (sort) rows.sort((a, b) => (sort === 'down' ? 1 : -1) * (rank(a) - rank(b)) || a.n - b.n)
+  const picked = rows.filter((c) => chosen.includes(c.id))
+  const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE)), at = Math.min(page, pages)
+  const shown = rows.slice((at - 1) * PER_PAGE, at * PER_PAGE)
+  const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - at) <= 1)
+  const overall = rows.length ? Math.round(rows.reduce((n, c) => n + c.progress, 0) / rows.length) : 0
+
+  const log = (c, title) => activity.add({ component_id: c.id, org_id: c.org_id, title }).catch(quiet)
+  const save = async (c, patch) => {
+    if (!(await list.update(c.id, patch))) return false
+    if (patch.status && patch.status !== c.status) log(c, `Status changed to ${statusOf(patch.status).label}`)
+    if ('progress' in patch && patch.progress !== c.progress) log(c, `Progress moved from ${c.progress}% to ${patch.progress}%`)
+    return true
+  }
+  const remove = (cs) => {
+    if (!window.confirm(`Delete ${cs.length === 1 ? cs[0].title : `${cs.length} components`}? The tasks and activity inside go too.`)) return
+    cs.forEach((c) => list.remove(c.id))
+    setChosen((l) => l.filter((id) => !cs.some((c) => c.id === id)))
+  }
+  const toggle = (id) => setChosen((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
+  const current = open?.id && rows.find((c) => c.id === open.id)
+
+  return (
+    <div className="stack">
+      <h2 className="s-org">{org ? orgById(org)?.name : 'All organisations'}</h2>
+      <div className="s-overall">
+        <div className="s-bar rainbow" role="progressbar" aria-label="Overall progress" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${overall}%` }} /></div>
+        <span>{overall}% overall</span>
+      </div>
+
+      <section className="card s-card" aria-label="Components">
+        <div className="s-tools">
+          {picked.length > 0 && <>
+            <span className="small">{picked.length} selected</span>
+            <select className="input sm" aria-label="Set status of selected" value="" onChange={(e) => { const status = e.target.value; picked.forEach((c) => save(c, { status })); setChosen([]) }}>
+              <option value="" disabled>Set status…</option>
+              {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            </select>
+            <button type="button" className="s-ico" aria-label="Delete selected" onClick={() => remove(picked)}><IconTrash /></button>
+          </>}
+          <button type="button" className="btn primary push" onClick={() => setOpen({ tab: 'component' })}>Add Component</button>
+        </div>
+        <div className="s-head">
+          <label className="s-check"><input type="checkbox" aria-label="Select all components" disabled={!rows.length} checked={rows.length > 0 && picked.length === rows.length} onChange={() => setChosen(picked.length === rows.length ? [] : rows.map((c) => c.id))} /></label>
+          <span>Name</span>
+          <button type="button" aria-label={`Sort by status${sort ? `, sorted ${sort}` : ''}`} onClick={() => setSort(sort === 'down' ? 'up' : 'down')}>Status {sort === 'up' ? '↑' : '↓'}</button>
+          <span className="s-ph">Progress <span className="s-help" role="img" aria-label={PROGRESS_HELP} title={PROGRESS_HELP}>?</span></span>
+        </div>
+        {shown.map((c) => {
+          const o = orgById(c.org_id)
+          return (
+            <div key={c.id} className="s-row" onClick={(e) => { if (!e.target.closest('button, label, input')) setOpen({ id: c.id, tab: 'component' }) }}>
+              <label className="s-check"><input type="checkbox" aria-label={`Select ${c.title}`} checked={chosen.includes(c.id)} onChange={() => toggle(c.id)} /></label>
+              <div className="s-name">
+                <button type="button" onClick={() => setOpen({ id: c.id, tab: 'component' })}>#{c.n} {c.title}</button>
+                {!org && <small><OrgDot org={o} />{o?.name}</small>}
+              </div>
+              <span className={`s-pill ${c.status}`}>{statusOf(c.status).label}</span>
+              <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.progress} aria-valuemin={0} aria-valuemax={100} title={`${c.progress}%`}><span style={{ width: `${c.progress}%` }} /></div>
+              <div className="s-acts">
+                <button type="button" className="s-ico" aria-label={`Delete ${c.title}`} onClick={() => remove([c])}><IconTrash /></button>
+                <button type="button" className="s-ico" aria-label={`Edit ${c.title}`} onClick={() => setOpen({ id: c.id, tab: 'component' })}><IconEdit /></button>
+              </div>
+            </div>
+          )
+        })}
+        {!rows.length && <p className="empty s-none">No components yet. Add the parts you want to keep track of, like a website or portal.</p>}
+        {rows.length > 0 && (
+          <nav className="s-pages" aria-label="Pages of components">
+            <button type="button" className="btn ghost sm" disabled={at === 1} onClick={() => setPage(at - 1)}><IconLeft /> Previous</button>
+            <div>{numbers.map((n, i) => (
+              <span key={n}>{i > 0 && n - numbers[i - 1] > 1 && '…'}<button type="button" aria-label={`Page ${n}`} aria-current={n === at ? 'page' : undefined} onClick={() => setPage(n)}>{n}</button></span>
+            ))}</div>
+            <button type="button" className="btn ghost sm" disabled={at === pages} onClick={() => setPage(at + 1)}>Next <IconRight /></button>
+          </nav>
+        )}
+      </section>
+
+      {open && (!open.id || current) && (
+        <Popup key={open.id || 'new'} c={current || null} tab={open.tab} onTab={(tab) => setOpen({ ...open, tab })} onClose={() => setOpen(null)}
+          onSave={async (f) => {
+            if (current) return save(current, f)
+            const c = await list.add(f)
+            log(c, 'Component added')
+            setOpen({ id: c.id, tab: 'component' })
+            return true
+          }}
+          tasks={tasks} activity={activity} log={log} />
+      )}
+    </div>
+  )
+}
+
+function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
+  const box = useRef(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const from = document.activeElement
+    if (!box.current.contains(from)) box.current.focus()
+    const key = (e) => { if (e.key === 'Escape') close.current() }
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('keydown', key); if (from?.isConnected) from.focus() }
+  }, [])
+  // Drawn on the page itself, so the swiping panels can't clip or move it.
+  return createPortal(
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={`modal s-modal${c ? ' wide' : ''}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="s-title">
+        <div className="s-top">
+        <h2 id="s-title">{c ? c.title : 'New component'}</h2>
+        <div className="s-tabs">
+          <button type="button" aria-pressed={tab === 'component'} onClick={() => onTab('component')}>Component</button>
+          {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
+          <button type="button" className="s-x" aria-label="Close" onClick={onClose}>×</button>
+        </div>
+        </div>
+        {tab === 'nnl' && c
+          ? <div className="s-cols">{LANES.map((l) => <Lane key={l.id} lane={l} c={c} tasks={tasks} log={log} />)}</div>
+          : <div className="s-cols two"><Details c={c} onSave={onSave} />{c && <Activity c={c} activity={activity} log={log} />}</div>}
+      </div>
+    </div>, document.body)
+}
+
+function Lane({ lane, c, tasks, log }) {
+  const [title, setTitle] = useState('')
+  const busy = useRef(false)
+  const mine = tasks.rows.filter((t) => t.component_id === c.id && t.lane === lane.id)
+    .sort((a, b) => a.done - b.done || a.created_at.localeCompare(b.created_at))
+  async function add(e) {
+    e.preventDefault()
+    if (busy.current || !title.trim()) return
+    busy.current = true
+    try { await tasks.add({ component_id: c.id, org_id: c.org_id, title, lane: lane.id }); setTitle('') } catch { /* shown as a toast */ }
+    busy.current = false
+  }
+  const tick = async (t) => { if (await tasks.update(t.id, { done: !t.done })) log(c, `${t.done ? 'Reopened' : 'Finished'}: ${t.title}`) }
+  return (
+    <section className="s-lane" aria-label={lane.label}>
+      <h3>{lane.label} <span>{mine.filter((t) => !t.done).length}</span></h3>
+      {mine.map((t) => (
+        <div key={t.id} className={`s-task${t.done ? ' done' : ''}`}>
+          <label><input type="checkbox" checked={t.done} onChange={() => tick(t)} /><span>{t.title}</span></label>
+          <div className="row between">
+            <select className="input sm" aria-label={`Move ${t.title}`} value={t.lane} onChange={(e) => tasks.update(t.id, { lane: e.target.value })}>
+              {LANES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            </select>
+            <button type="button" className="s-ico" aria-label={`Delete ${t.title}`} onClick={() => tasks.remove(t.id)}><IconTrash /></button>
+          </div>
+        </div>
+      ))}
+      <form onSubmit={add}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ Add a task, then Enter" aria-label={`Add a task to ${lane.label}`} enterKeyHint="done" /></form>
+    </section>
+  )
+}
+
+function Details({ c, onSave }) {
+  const { org, notify } = useApp()
+  const [f, setF] = useState({ title: c?.title || '', status: c?.status || 'active', progress: c?.progress || 0, details: c?.details || '' })
+  const [orgId, setOrgId] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setF({ ...f, [k]: k === 'progress' ? Number(e.target.value) : e.target.value })
+  async function submit(e) {
+    e.preventDefault()
+    if (busy) return
+    setBusy(true)
+    try { if (await onSave(c ? f : { ...f, org_id: org || orgId })) notify(c ? 'Saved' : 'Component added') } catch { /* shown as a toast */ }
+    setBusy(false)
+  }
+  return (
+    <form className="s-form" onSubmit={submit}>
+      <label className="field"><span>Name</span><input className="input" autoFocus={!c} required value={f.title} onChange={set('title')} placeholder="e.g. Website" /></label>
+      {!c && <OrgSelect value={orgId} onChange={setOrgId} />}
+      <label className="field"><span>Status</span>
+        <select className="input" value={f.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+      </label>
+      <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
+      <label className="field"><span>Notes</span><textarea className="input" value={f.details} onChange={set('details')} placeholder="What it is and what finished looks like" /></label>
+      <button className="btn primary" disabled={busy || !f.title.trim()}>{c ? 'Save' : 'Add Component'}</button>
+    </form>
+  )
+}
+
+function Activity({ c, activity, log }) {
+  const [text, setText] = useState('')
+  const mine = activity.rows.filter((a) => a.component_id === c.id).sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const add = async (e) => { e.preventDefault(); if (text.trim() && (await log(c, text))) setText('') }
+  return (
+    <section className="s-lane" aria-label="Activity">
+      <h3>Activity</h3>
+      <form onSubmit={add}><input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="+ Add an update, then Enter" aria-label="Add an update" enterKeyHint="done" /></form>
+      {mine.map((a) => <div key={a.id} className="s-act"><span>{a.title}</span><small>{when(a.created_at)}</small></div>)}
+    </section>
+  )
+}
