@@ -16,6 +16,7 @@ export const STATUSES = [
 ]
 export const COMPONENT_STATUSES = [
   { id: 'active', label: 'Active' },
+  { id: 'progress', label: 'In progress' },
   { id: 'planned', label: 'Planned' },
   { id: 'hold', label: 'On hold' },
   { id: 'done', label: 'Done' },

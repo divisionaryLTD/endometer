@@ -44,6 +44,7 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if (table === 'components' && res.error?.code === '23514' && res.error.message?.includes('status')) throw new Error('In progress isn\'t switched on yet. Run supabase/migrations/20261225100000_component_in_progress.sql in Endometer\'s Supabase project, then try again.')
   if (table.startsWith('component') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Status isn\'t switched on yet. Run supabase/migrations/20261224210000_components.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('tracker') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Tracking and Performance aren\'t switched on yet. Run supabase/migrations/20261224200000_tracking.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')

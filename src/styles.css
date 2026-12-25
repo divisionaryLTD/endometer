@@ -527,8 +527,10 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-pill { justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 3px 11px; border-radius: 99px; background: var(--hl); color: var(--text2); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .s-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .s-pill.active { background: #e2f1e8; color: #17693f; }
+.s-pill.progress { background: #e3edfb; color: #1f55a8; }
 .s-pill.hold { background: #fbeed6; color: #7d4e05; }
 [data-theme='night'] .s-pill.active { background: #12301f; color: #6fdca6; }
+[data-theme='night'] .s-pill.progress { background: #14263f; color: #8ab8f5; }
 [data-theme='night'] .s-pill.hold { background: #38290f; color: #f0c274; }
 .s-acts { display: flex; justify-content: flex-end; }
 .s-ico { width: 44px; height: 44px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text3); cursor: pointer; }

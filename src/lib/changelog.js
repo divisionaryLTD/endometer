@@ -1,5 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '25 December 2026', items: [
+    'Components on the dashboard can now be marked In progress',
+  ] },
   { date: '24 December 2026', items: [
     'Status on the dashboard: track the components of each organisation, with a status, progress and an overall bar',
     'Open a component to plan its tasks as Now, Next and Later, and see its activity',
