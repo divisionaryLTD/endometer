@@ -11,11 +11,11 @@ import OrgSelect from './OrgSelect.jsx'
 const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0]
 const rank = (c) => STATUSES.indexOf(statusOf(c.status))
 const PER_PAGE = 10
-const PROGRESS_HELP = 'How many of its cards are done. Open a component to give the % yourself instead.'
-// Progress is the share of a component's cards that are done, unless its % is given by hand.
+const PROGRESS_HELP = 'How many of its cards are done, leaving out its backlog. Open a component to give the % yourself instead.'
+// Progress is the share of a component's cards that are done, unless its % is given by hand. Cards waiting in its backlog don't count.
 // A % given before that choice existed is kept when there are no cards to work it out from.
 function progressOf(c, tasks) {
-  const cards = tasks.filter((t) => t.component_id === c.id), done = cards.filter((t) => t.done).length
+  const cards = tasks.filter((t) => t.component_id === c.id && (t.done || t.lane !== 'backlog')), done = cards.filter((t) => t.done).length
   const auto = cards.length ? Math.round((done / cards.length) * 100) : 0
   const manual = c.manual_progress ?? (c.progress > 0 && !cards.length)
   return { cards: cards.length, done, auto, manual, pct: manual ? c.progress : auto }
@@ -165,7 +165,7 @@ function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log })
             <button type="button" className="s-x" aria-label="Next component" title="Next component" onClick={() => go(1)}><IconChevron /></button>
           </>}
           <button type="button" aria-pressed={tab === 'component'} onClick={() => onTab('component')}>Component</button>
-          {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
+          {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Backlog, Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
           <button type="button" className="s-x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         {c && <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={`${c.pct}%`}><span style={{ width: `${c.pct}%` }} /></div>}
@@ -274,7 +274,7 @@ function Details({ c, onSave, onClose, unsaved }) {
         {manual
           ? <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
           : <div className="field"><span>Progress: {c?.auto || 0}%</span><div className="s-bar" aria-hidden="true"><span style={{ width: `${c?.auto || 0}%` }} /></div>
-            <small>{c?.cards ? `${c.done} of ${c.cards} cards done` : 'Worked out from its cards once you add some in NNL'}</small></div>}
+            <small>{c?.cards ? `${c.done} of ${c.cards} cards done` : 'Worked out from its cards once you add some to Now, Next or Later'}</small></div>}
         <label className="q-check"><input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />Manually give %</label>
       </div>
       <label className="field"><span>Notes</span><textarea className="input" value={f.details} onChange={set('details')} placeholder="What it is and what finished looks like" /></label>
