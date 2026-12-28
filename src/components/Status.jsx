@@ -157,7 +157,7 @@ function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log })
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal s-modal${c ? ' wide' : ''}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="s-title">
-        <div className="s-top">
+        <div className={`s-top${c ? ' has-bar' : ''}`}>
         <h2 id="s-title">{c ? c.title : 'New component'}</h2>
         <div className="s-tabs">
           {c && onStep && <>
@@ -168,6 +168,7 @@ function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log })
           {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
           <button type="button" className="s-x" aria-label="Close" onClick={onClose}>×</button>
         </div>
+        {c && <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={`${c.pct}%`}><span style={{ width: `${c.pct}%` }} /></div>}
         </div>
         {tab === 'nnl' && c
           ? <Lanes key={c.id} c={c} tasks={tasks} log={log} />
