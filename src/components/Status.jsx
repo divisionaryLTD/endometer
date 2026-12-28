@@ -67,7 +67,7 @@ export default function Status() {
     <div className="stack">
       <h2 className="s-org">{org ? orgById(org)?.name : 'All organisations'}</h2>
       <div className="s-overall">
-        <div className="s-bar rainbow" role="progressbar" aria-label="Overall progress" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${overall}%` }} /></div>
+        <div className="s-bar overall" role="progressbar" aria-label="Overall progress" aria-valuenow={overall} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${overall}%` }} /></div>
         <span>{overall}% overall</span>
       </div>
 

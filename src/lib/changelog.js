@@ -5,6 +5,7 @@ export const CHANGELOG = [
     'Components on the dashboard can now be marked Warning (orange) or Issue, and Done has been taken off',
     'Now, Next and Later has a Done column: ticked tasks go there, and you can drag tasks between columns',
     'A component\'s progress is worked out from its cards. Tick Manually give % to set it yourself',
+    'The overall bar in Status is now all green',
   ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',
