@@ -246,7 +246,7 @@ function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop
     busy.current = false
   }
   return (
-    <section className={`s-lane${over ? ' over' : ''}`} aria-label={lane.label} {...drop}>
+    <section className={`s-lane in-${lane.id}${over ? ' over' : ''}`} aria-label={lane.label} {...drop}>
       <h3>{lane.label} <span>{rows.length}</span></h3>
       {rows.map((t) => (
         <div key={t.id} className={`s-task${t.done ? ' done' : ''}${dragging === t.id ? ' fading' : ''}`} draggable onDragEnd={onStop}
