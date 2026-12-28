@@ -10,6 +10,7 @@ export const CHANGELOG = [
     'Up and down arrows in an open component move to the one before or after it',
     'The line under an open component\'s name is now its progress bar',
     'Each component has a Backlog column before Now. Cards in it don\'t count towards the progress',
+    'Click an open component\'s name to show or hide a list of them all, with each one\'s status and % done',
   ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',

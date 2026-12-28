@@ -537,10 +537,28 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-ico { width: 44px; height: 44px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text3); cursor: pointer; }
 .s-ico:hover { background: var(--hl); }
 .s-none { padding: 18px; border-top: 1px solid var(--line); }
-.s-modal { max-width: 480px; outline: none; }
+.s-modal { flex-direction: row; gap: 0; max-width: 480px; padding: 0; overflow: hidden; outline: none; }
+.s-main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px; overflow: auto; container-type: inline-size; }
+.s-side { flex: none; width: 260px; padding: 14px 10px; overflow: auto; border-right: 1px solid var(--line); }
+.s-side button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 14px; text-align: left; cursor: pointer; }
+.s-side button:last-child { border-bottom: 0; }
+.s-side button:hover { background: var(--bg); }
+.s-side button[aria-current] { border-radius: 10px; border-color: transparent; background: var(--hl); }
+.s-side b { font-weight: 600; overflow-wrap: anywhere; }
+.s-pc { font-size: 13px; font-weight: 600; line-height: 21px; }
+.s-st { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.s-st::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.s-st.active::before { background: #2bff3a; }
+.s-st.progress::before { background: #1e7bff; }
+.s-st.warning::before { background: #ff8a00; }
+.s-st.issue::before { background: #ff1640; }
+.s-st.planned::before { background: var(--text2); }
 .s-modal.wide { max-width: 1440px; height: min(780px, calc(100dvh - 32px)); }
 .s-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
 .s-top h2 { overflow-wrap: anywhere; }
+.s-top h2 button { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; font-weight: 600; text-align: left; cursor: pointer; }
+.s-top h2 button:hover { background: var(--hl); }
+.s-top h2 svg { flex: none; color: var(--muted); }
 .s-top.has-bar { position: relative; padding-bottom: 22px; border-bottom: 0; }
 .s-top .s-bar { position: absolute; inset: auto 0 0; height: 8px; }
 .s-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
@@ -579,7 +597,9 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-act { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; font-size: 14px; }
 .s-act span { overflow-wrap: anywhere; }
 .s-act small { flex: none; font-size: 12px; line-height: 21px; color: var(--muted); }
-@media (max-width: 1100px) { .s-cols.lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* By the room left beside the list, not the whole screen. */
+@container (max-width: 940px) { .s-cols.lanes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 560px) { .s-cols.lanes { grid-template-columns: minmax(0, 1fr); } .lanes .s-lane { min-height: 0; } }
 @media (max-width: 760px) {
   .s-head, .s-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding-right: 12px; column-gap: 4px; }
   .s-head > button { grid-column: 3; }
@@ -588,8 +608,9 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
   .s-top h2 { display: flex; align-items: center; min-height: 44px; margin: 0; padding-right: 52px; }
   .s-tabs { flex-wrap: wrap; }
   .s-tabs .s-x:last-child { position: absolute; top: 0; right: 0; }
-  .s-cols, .s-cols.lanes { grid-template-columns: minmax(0, 1fr); }
-  .lanes .s-lane { min-height: 0; }
+  .s-modal { flex-direction: column; }
+  .s-main { min-height: 0; }
+  .s-side { width: auto; max-height: 38%; border-right: 0; border-bottom: 1px solid var(--line); }
   .s-pages { padding: 12px; }
   .s-pages .btn { padding: 0 8px; gap: 2px; }
   .s-row .s-pill { grid-area: 1 / 3; justify-self: end; }

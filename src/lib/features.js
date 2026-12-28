@@ -12,7 +12,7 @@ export const FEATURE_GROUPS = [
     { id: 'money-flow', name: 'In and out this month', desc: 'Money in and out so far and still to come, and the surplus or shortfall it leaves. Switch on Show due to list what\'s still due in and out.' },
     { id: 'money-transactions', name: 'Transactions', desc: 'Everything paid and received, month by month. Filter by in, out or subscriptions, or add one by hand.' },
     { id: 'money-budget', name: 'Budgets', desc: 'Set a monthly limit for things like food or fuel, and see what\'s spent, still due and left. Sort anything that isn\'t in a budget yet.' },
-    { id: 'dash-status', name: 'Status', desc: 'The components of each organisation, like a website or portal, with a status, progress worked out from its cards (or given by hand) and how far along everything is overall.' },
+    { id: 'dash-status', name: 'Status', desc: 'The components of each organisation, like a website or portal, with a status, progress worked out from its cards (or given by hand) and how far along everything is overall. Click an open component\'s name for a list to jump between them.' },
     { id: 'status-nnl', name: 'Now, Next, Later', desc: 'Each component has its own tasks, sorted into backlog, now, next, later and done, and a log of its activity. Drag a task to move it, or tick it to finish it.' },
     { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox things finished, items finished, launches or money received, and Endometer keeps the count.' },

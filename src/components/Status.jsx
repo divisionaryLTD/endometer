@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { COMPONENT_STATUSES as STATUSES, LANES } from '../lib/constants.js'
-import { IconChevron, IconEdit, IconLeft, IconRight, IconTrash } from './Icons.jsx'
+import { IconChevron, IconEdit, IconLeft, IconRight, IconSide, IconTrash } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 
@@ -62,9 +62,8 @@ export default function Status() {
   }
   const toggle = (id) => setChosen((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
   const current = open?.id && rows.find((c) => c.id === open.id)
-  // Steps the popup through the list in the order shown, going round at the ends. The page behind keeps up.
-  const step = (by) => {
-    const i = (rows.indexOf(current) + by + rows.length) % rows.length
+  // Moves the popup to another component. The page behind keeps up.
+  const show = (i) => {
     setPage(Math.floor(i / PER_PAGE) + 1)
     setOpen({ ...open, id: rows[i].id })
   }
@@ -126,7 +125,7 @@ export default function Status() {
       </section>
 
       {open && (!open.id || current) && (
-        <Popup key={open.id ? 'edit' : 'new'} c={current || null} onStep={rows.length > 1 ? step : null} tab={open.tab} onTab={(tab) => setOpen({ ...open, tab })} onClose={() => setOpen(null)}
+        <Popup key={open.id ? 'edit' : 'new'} c={current || null} rows={rows} onShow={show} tab={open.tab} onTab={(tab) => setOpen({ ...open, tab })} onClose={() => setOpen(null)}
           onSave={async (f) => {
             if (current) return save(current, f)
             const c = await list.add(f)
@@ -140,7 +139,13 @@ export default function Status() {
   )
 }
 
-function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log }) {
+const SIDE_KEY = 'endometer-status-side'
+// Left as you last had it. The first time, it starts open where there's room.
+const sideSaved = () => { try { const v = localStorage.getItem(SIDE_KEY); if (v) return v === 'open' } catch { /* storage off */ } return window.innerWidth > 1000 }
+
+function Popup({ c, rows, tab, onTab, onShow, onClose, onSave, tasks, activity, log }) {
+  const [side, setSideState] = useState(sideSaved)
+  const setSide = (v) => { setSideState(v); try { localStorage.setItem(SIDE_KEY, v ? 'open' : 'closed') } catch { /* storage off */ } }
   const box = useRef(null)
   const unsaved = useRef(false)
   const close = useRef(onClose)
@@ -152,17 +157,23 @@ function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log })
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); if (from?.isConnected) from.focus() }
   }, [])
-  const go = (by) => { if (!unsaved.current || window.confirm(`Leave ${c.title} without saving your changes?`)) onStep(by) }
+  const at = rows.findIndex((r) => r.id === c?.id)
+  const go = (i) => { if (i !== at && (!unsaved.current || window.confirm(`Leave ${c.title} without saving your changes?`))) onShow(i) }
+  const step = (by) => go((at + by + rows.length) % rows.length) // in the order shown, going round at the ends
   // Drawn on the page itself, so the swiping panels can't clip or move it.
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`modal s-modal${c ? ' wide' : ''}`} ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="s-title">
+        {c && side && <Side rows={rows} at={at} onPick={go} />}
+        <div className="s-main">
         <div className={`s-top${c ? ' has-bar' : ''}`}>
-        <h2 id="s-title">{c ? c.title : 'New component'}</h2>
+        <h2 id="s-title">{c
+          ? <button type="button" aria-expanded={side} aria-label={c.title} title={side ? 'Hide the list of components' : 'Show the list of components'} onClick={() => setSide(!side)}><IconSide /><span>{c.title}</span></button>
+          : 'New component'}</h2>
         <div className="s-tabs">
-          {c && onStep && <>
-            <button type="button" className="s-x up" aria-label="Previous component" title="Previous component" onClick={() => go(-1)}><IconChevron /></button>
-            <button type="button" className="s-x" aria-label="Next component" title="Next component" onClick={() => go(1)}><IconChevron /></button>
+          {c && rows.length > 1 && <>
+            <button type="button" className="s-x up" aria-label="Previous component" title="Previous component" onClick={() => step(-1)}><IconChevron /></button>
+            <button type="button" className="s-x" aria-label="Next component" title="Next component" onClick={() => step(1)}><IconChevron /></button>
           </>}
           <button type="button" aria-pressed={tab === 'component'} onClick={() => onTab('component')}>Component</button>
           {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Backlog, Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
@@ -173,8 +184,25 @@ function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log })
         {tab === 'nnl' && c
           ? <Lanes key={c.id} c={c} tasks={tasks} log={log} />
           : <div className="s-cols two"><Details key={c?.id} c={c} onSave={onSave} onClose={onClose} unsaved={unsaved} />{c && <Activity key={`log-${c.id}`} c={c} activity={activity} log={log} />}</div>}
+        </div>
       </div>
     </div>, document.body)
+}
+
+// The list down the side of an open component: every component with its status and how much is done.
+function Side({ rows, at, onPick }) {
+  const list = useRef(null)
+  useEffect(() => { list.current.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' }) }, [at])
+  return (
+    <nav className="s-side" aria-label="Components" ref={list}>
+      {rows.map((r, i) => (
+        <button key={r.id} type="button" aria-current={i === at ? 'true' : undefined} onClick={() => onPick(i)}>
+          <b>#{r.n} {r.title}</b><span className="s-pc">{r.pct}%</span>
+          <span className={`s-st ${statusOf(r.status).id}`}>{statusOf(r.status).label}</span>
+        </button>
+      ))}
+    </nav>
+  )
 }
 
 // Done isn't a lane of its own: it's every ticked task, and each one remembers the lane it came from.
@@ -234,7 +262,7 @@ function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop
       ))}
       {lane.id === 'done'
         ? !rows.length && <p className="s-hint">Tick a task or drag it here when it's finished.</p>
-        : <form onSubmit={add}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ Add a task, then Enter" aria-label={`Add a task to ${lane.label}`} enterKeyHint="done" /></form>}
+        : <form onSubmit={add}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ Add a task" aria-label={`Add a task to ${lane.label}`} enterKeyHint="done" /></form>}
     </section>
   )
 }
