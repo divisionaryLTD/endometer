@@ -13,7 +13,7 @@ export const FEATURE_GROUPS = [
     { id: 'money-transactions', name: 'Transactions', desc: 'Everything paid and received, month by month. Filter by in, out or subscriptions, or add one by hand.' },
     { id: 'money-budget', name: 'Budgets', desc: 'Set a monthly limit for things like food or fuel, and see what\'s spent, still due and left. Sort anything that isn\'t in a budget yet.' },
     { id: 'dash-status', name: 'Status', desc: 'The components of each organisation, like a website or portal, with a status, progress and how far along everything is overall.' },
-    { id: 'status-nnl', name: 'Now, Next, Later', desc: 'Each component has its own tasks, sorted into now, next and later, and a log of its activity.' },
+    { id: 'status-nnl', name: 'Now, Next, Later', desc: 'Each component has its own tasks, sorted into now, next, later and done, and a log of its activity. Drag a task to move it, or tick it to finish it.' },
     { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox things finished, items finished, launches or money received, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },

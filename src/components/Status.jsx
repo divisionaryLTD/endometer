@@ -148,17 +148,45 @@ function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
         </div>
         </div>
         {tab === 'nnl' && c
-          ? <div className="s-cols">{LANES.map((l) => <Lane key={l.id} lane={l} c={c} tasks={tasks} log={log} />)}</div>
+          ? <Lanes c={c} tasks={tasks} log={log} />
           : <div className="s-cols two"><Details c={c} onSave={onSave} />{c && <Activity c={c} activity={activity} log={log} />}</div>}
       </div>
     </div>, document.body)
 }
 
-function Lane({ lane, c, tasks, log }) {
+// Done isn't a lane of its own: it's every ticked task, and each one remembers the lane it came from.
+const COLUMNS = [...LANES, { id: 'done', label: 'Done' }]
+const columnOf = (t) => (t.done ? 'done' : t.lane)
+
+function Lanes({ c, tasks, log }) {
+  const [drag, setDrag] = useState(null) // id of the task being dragged
+  const [over, setOver] = useState(null) // id of the column it's over
+  const mine = tasks.rows.filter((t) => t.component_id === c.id).sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const stop = () => { setDrag(null); setOver(null) }
+  const move = async (t, to) => {
+    if (!t || columnOf(t) === to) return
+    const done = to === 'done'
+    if ((await tasks.update(t.id, done ? { done } : { done, lane: to })) && done !== t.done) log(c, `${done ? 'Finished' : 'Reopened'}: ${t.title}`)
+  }
+  return (
+    <div className="s-cols lanes">
+      {COLUMNS.map((l) => (
+        <Lane key={l.id} lane={l} c={c} tasks={tasks} rows={mine.filter((t) => columnOf(t) === l.id)} move={move} dragging={drag}
+          over={over === l.id && columnOf(mine.find((t) => t.id === drag) || {}) !== l.id}
+          onDrag={setDrag} onStop={stop}
+          drop={{
+            onDragOver: (e) => { if (!drag) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== l.id) setOver(l.id) },
+            onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null) },
+            onDrop: (e) => { if (!drag) return; e.preventDefault(); const t = mine.find((x) => x.id === drag); stop(); move(t, l.id) },
+          }} />
+      ))}
+    </div>
+  )
+}
+
+function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop }) {
   const [title, setTitle] = useState('')
   const busy = useRef(false)
-  const mine = tasks.rows.filter((t) => t.component_id === c.id && t.lane === lane.id)
-    .sort((a, b) => a.done - b.done || a.created_at.localeCompare(b.created_at))
   async function add(e) {
     e.preventDefault()
     if (busy.current || !title.trim()) return
@@ -166,22 +194,24 @@ function Lane({ lane, c, tasks, log }) {
     try { await tasks.add({ component_id: c.id, org_id: c.org_id, title, lane: lane.id }); setTitle('') } catch { /* shown as a toast */ }
     busy.current = false
   }
-  const tick = async (t) => { if (await tasks.update(t.id, { done: !t.done })) log(c, `${t.done ? 'Reopened' : 'Finished'}: ${t.title}`) }
   return (
-    <section className="s-lane" aria-label={lane.label}>
-      <h3>{lane.label} <span>{mine.filter((t) => !t.done).length}</span></h3>
-      {mine.map((t) => (
-        <div key={t.id} className={`s-task${t.done ? ' done' : ''}`}>
-          <label><input type="checkbox" checked={t.done} onChange={() => tick(t)} /><span>{t.title}</span></label>
+    <section className={`s-lane${over ? ' over' : ''}`} aria-label={lane.label} {...drop}>
+      <h3>{lane.label} <span>{rows.length}</span></h3>
+      {rows.map((t) => (
+        <div key={t.id} className={`s-task${t.done ? ' done' : ''}${dragging === t.id ? ' fading' : ''}`} draggable onDragEnd={onStop}
+          onDragStart={(e) => { e.dataTransfer.setData('text/plain', t.title); e.dataTransfer.effectAllowed = 'move'; onDrag(t.id) }}>
+          <label><input type="checkbox" checked={t.done} onChange={() => move(t, t.done ? t.lane : 'done')} /><span>{t.title}</span></label>
           <div className="row between">
-            <select className="input sm" aria-label={`Move ${t.title}`} value={t.lane} onChange={(e) => tasks.update(t.id, { lane: e.target.value })}>
-              {LANES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+            <select className="input sm" aria-label={`Move ${t.title}`} value={lane.id} onChange={(e) => move(t, e.target.value)}>
+              {COLUMNS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
             <button type="button" className="s-ico" aria-label={`Delete ${t.title}`} onClick={() => tasks.remove(t.id)}><IconTrash /></button>
           </div>
         </div>
       ))}
-      <form onSubmit={add}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ Add a task, then Enter" aria-label={`Add a task to ${lane.label}`} enterKeyHint="done" /></form>
+      {lane.id === 'done'
+        ? !rows.length && <p className="s-hint">Tick a task or drag it here when it's finished.</p>
+        : <form onSubmit={add}><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="+ Add a task, then Enter" aria-label={`Add a task to ${lane.label}`} enterKeyHint="done" /></form>}
     </section>
   )
 }
