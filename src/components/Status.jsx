@@ -159,7 +159,7 @@ function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
         </div>
         {tab === 'nnl' && c
           ? <Lanes c={c} tasks={tasks} log={log} />
-          : <div className="s-cols two"><Details c={c} onSave={onSave} />{c && <Activity c={c} activity={activity} log={log} />}</div>}
+          : <div className="s-cols two"><Details c={c} onSave={onSave} onClose={onClose} />{c && <Activity c={c} activity={activity} log={log} />}</div>}
       </div>
     </div>, document.body)
 }
@@ -226,7 +226,7 @@ function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop
   )
 }
 
-function Details({ c, onSave }) {
+function Details({ c, onSave, onClose }) {
   const { org, notify } = useApp()
   const [f, setF] = useState({ title: c?.title || '', status: statusOf(c?.status).id, progress: (c?.manual ? c.progress : c?.auto) || 0, details: c?.details || '' })
   const [manual, setManual] = useState(!!c?.manual)
@@ -240,16 +240,18 @@ function Details({ c, onSave }) {
     const { progress, ...row } = f
     if (manual) row.progress = progress
     if (manual !== !!c?.manual) row.manual_progress = manual
-    try { if (await onSave(c ? row : { ...row, org_id: org || orgId })) notify(c ? 'Saved' : 'Component added') } catch { /* shown as a toast */ }
+    try { if (await onSave(c ? row : { ...row, org_id: org || orgId })) { notify(c ? 'Saved' : 'Component added'); if (c) return onClose() } } catch { /* shown as a toast */ }
     setBusy(false)
   }
   return (
     <form className="s-form" onSubmit={submit}>
       <label className="field"><span>Name</span><input className="input" autoFocus={!c} required value={f.title} onChange={set('title')} placeholder="e.g. Website" /></label>
       {!c && <OrgSelect value={orgId} onChange={setOrgId} />}
-      <label className="field"><span>Status</span>
-        <select className="input" value={f.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
-      </label>
+      <div className="field"><span id="s-status">Status</span>
+        <div className="s-pick" role="group" aria-labelledby="s-status">
+          {STATUSES.map((s) => <button key={s.id} type="button" className={`s-pill ${s.id}`} aria-pressed={f.status === s.id} onClick={() => setF({ ...f, status: s.id })}><span>{s.label}</span></button>)}
+        </div>
+      </div>
       <div className="s-prog">
         {manual
           ? <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
@@ -258,7 +260,7 @@ function Details({ c, onSave }) {
         <label className="q-check"><input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />Manually give %</label>
       </div>
       <label className="field"><span>Notes</span><textarea className="input" value={f.details} onChange={set('details')} placeholder="What it is and what finished looks like" /></label>
-      <button className="btn primary" disabled={busy || !f.title.trim()}>{c ? 'Save' : 'Add Component'}</button>
+      <button className="btn primary" disabled={busy || !f.title.trim()}>{c ? 'Save and close' : 'Add Component'}</button>
     </form>
   )
 }

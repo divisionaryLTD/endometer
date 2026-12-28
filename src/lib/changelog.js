@@ -6,6 +6,7 @@ export const CHANGELOG = [
     'Now, Next and Later has a Done column: ticked tasks go there, and you can drag tasks between columns',
     'A component\'s progress is worked out from its cards. Tick Manually give % to set it yourself',
     'The overall bar in Status is now all green',
+    'Pick a component\'s status with buttons, and Save and close does both at once',
   ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',

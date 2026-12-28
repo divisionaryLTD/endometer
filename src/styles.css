@@ -564,6 +564,12 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-task .input { width: auto; }
 .s-form { display: flex; flex-direction: column; gap: 14px; }
 .s-form input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--btn); }
+.s-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-pick .s-pill { min-height: 44px; padding: 0 14px; border: 0; font-size: 14px; cursor: pointer; }
+.s-pick .s-pill[aria-pressed='false'] { background: var(--card); box-shadow: inset 0 0 0 1px var(--border2); }
+.s-pick .s-pill[aria-pressed='false']:hover { background: var(--hl); }
+.s-pick .s-pill[aria-pressed='false'] span { color: var(--text2); font-weight: 500; }
+.s-pick .s-pill[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--text); }
 .s-prog .s-bar { flex: none; width: 100%; margin: 9px 0; }
 .s-prog small { font-size: 13px; color: var(--muted); }
 .s-act { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; font-size: 14px; }
