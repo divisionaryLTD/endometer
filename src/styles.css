@@ -503,7 +503,14 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-org { margin: 0; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
 .s-overall { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .s-bar { flex: 1; height: 10px; border-radius: 99px; background: var(--hl); overflow: hidden; }
-.s-bar span { display: block; height: 100%; border-radius: 99px; background: var(--btn); transition: width .2s; }
+/* One colour per status, for its label, dot and bars: the logo's green, blue and red, orange for Warning, greys for the rest. */
+:is(.s-bar, .s-prog, .s-pill, .s-st).active { --st: #2bff3a; }
+:is(.s-bar, .s-prog, .s-pill, .s-st).progress { --st: #1e7bff; }
+:is(.s-bar, .s-prog, .s-pill, .s-st).warning { --st: #ff8a00; }
+:is(.s-bar, .s-prog, .s-pill, .s-st).issue { --st: #ff1640; }
+:is(.s-bar, .s-prog, .s-pill, .s-st).planned { --st: var(--text2); }
+:is(.s-bar, .s-prog, .s-pill, .s-st).hold { --st: var(--muted); }
+.s-bar span { display: block; height: 100%; border-radius: 99px; background: var(--st, var(--btn)); transition: width .2s; }
 .s-bar.overall span { background: #2bff3a; }
 .s-card { padding: 0; overflow: hidden; }
 .s-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 18px; }
@@ -526,12 +533,8 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-name small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .s-pill { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 31px; padding: 0 12px; border-radius: 9px; background: var(--hl); color: var(--text2); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .s-pill::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
-/* The logo's green, blue and red, plus orange for Warning, each on a pale tint of itself. */
-.s-pill.active { color: #2bff3a; }
-.s-pill.progress { color: #1e7bff; }
-.s-pill.warning { color: #ff8a00; }
-.s-pill.issue { color: #ff1640; }
-.s-pill:is(.active, .progress, .warning, .issue) { background: color-mix(in srgb, currentColor 20%, var(--card)); }
+/* Each on a pale tint of itself. */
+.s-pill:is(.active, .progress, .warning, .issue) { color: var(--st); background: color-mix(in srgb, currentColor 20%, var(--card)); }
 .s-pill.hold { background: var(--card); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border2); }
 .s-acts { display: flex; justify-content: flex-end; }
 .s-ico { width: 44px; height: 44px; display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text3); cursor: pointer; }
@@ -547,12 +550,7 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-side b { font-weight: 600; overflow-wrap: anywhere; }
 .s-pc { font-size: 13px; font-weight: 600; line-height: 21px; }
 .s-st { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-.s-st::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-.s-st.active::before { background: #2bff3a; }
-.s-st.progress::before { background: #1e7bff; }
-.s-st.warning::before { background: #ff8a00; }
-.s-st.issue::before { background: #ff1640; }
-.s-st.planned::before { background: var(--text2); }
+.s-st::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--st); }
 .s-modal.wide { max-width: 1440px; height: min(780px, calc(100dvh - 32px)); }
 .s-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 2px solid var(--text); }
 .s-top h2 { overflow-wrap: anywhere; }
@@ -585,7 +583,7 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-task.done label span { text-decoration: line-through; color: var(--muted); }
 .s-task .input { width: auto; }
 .s-form { display: flex; flex-direction: column; gap: 14px; }
-.s-form input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--btn); }
+.s-form input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--st, var(--btn)); }
 .s-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .s-pick .s-pill { min-height: 44px; padding: 0 14px; border: 0; font-size: 14px; cursor: pointer; }
 .s-pick .s-pill[aria-pressed='false'] { background: var(--card); box-shadow: inset 0 0 0 1px var(--border2); }

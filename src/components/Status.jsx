@@ -104,7 +104,7 @@ export default function Status() {
                 {!org && <small><OrgDot org={o} />{o?.name}</small>}
               </div>
               <span className={`s-pill ${statusOf(c.status).id}`}>{statusOf(c.status).label}</span>
-              <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={c.manual ? `${c.pct}%, given by hand` : c.cards ? `${c.pct}%, ${c.done} of ${c.cards} cards done` : 'No cards yet'}><span style={{ width: `${c.pct}%` }} /></div>
+              <div className={`s-bar ${statusOf(c.status).id}`} role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={c.manual ? `${c.pct}%, given by hand` : c.cards ? `${c.pct}%, ${c.done} of ${c.cards} cards done` : 'No cards yet'}><span style={{ width: `${c.pct}%` }} /></div>
               <div className="s-acts">
                 <button type="button" className="s-ico" aria-label={`Delete ${c.title}`} onClick={() => remove([c])}><IconTrash /></button>
                 <button type="button" className="s-ico" aria-label={`Edit ${c.title}`} onClick={() => setOpen({ id: c.id, tab: 'component' })}><IconEdit /></button>
@@ -179,7 +179,7 @@ function Popup({ c, rows, tab, onTab, onShow, onClose, onSave, tasks, activity, 
           {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Backlog, Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
           <button type="button" className="s-x" aria-label="Close" onClick={onClose}>×</button>
         </div>
-        {c && <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={`${c.pct}%`}><span style={{ width: `${c.pct}%` }} /></div>}
+        {c && <div className={`s-bar ${statusOf(c.status).id}`} role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={`${c.pct}%`}><span style={{ width: `${c.pct}%` }} /></div>}
         </div>
         {tab === 'nnl' && c
           ? <Lanes key={c.id} c={c} tasks={tasks} log={log} />
@@ -298,7 +298,7 @@ function Details({ c, onSave, onClose, unsaved }) {
           {STATUSES.map((s) => <button key={s.id} type="button" className={`s-pill ${s.id}`} aria-pressed={f.status === s.id} onClick={() => setF({ ...f, status: s.id })}><span>{s.label}</span></button>)}
         </div>
       </div>
-      <div className="s-prog">
+      <div className={`s-prog ${statusOf(c ? c.status : f.status).id}`}>
         {manual
           ? <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
           : <div className="field"><span>Progress: {c?.auto || 0}%</span><div className="s-bar" aria-hidden="true"><span style={{ width: `${c?.auto || 0}%` }} /></div>
