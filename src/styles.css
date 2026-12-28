@@ -548,6 +548,8 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-tabs button { min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 10px; background: none; font-size: 14px; font-weight: 600; cursor: pointer; }
 .s-tabs button[aria-pressed='true'] { background: var(--btn); color: var(--btn-text); }
 .s-tabs .s-x { width: 44px; padding: 0; border-color: var(--border); font-size: 18px; font-weight: 400; }
+.s-tabs .s-x { display: grid; place-items: center; }
+.s-tabs .up svg { transform: rotate(180deg); }
 .s-lane { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--hl); }
 .s-lane.over { outline: 2px dashed var(--muted); outline-offset: -2px; }
 .lanes .s-lane { min-height: 240px; }
@@ -580,7 +582,10 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
   .s-head, .s-row { grid-template-columns: 44px minmax(0, 1fr) auto; padding-right: 12px; column-gap: 4px; }
   .s-head > button { grid-column: 3; }
   .s-ph { display: none; }
-  .s-top { flex-direction: column; align-items: flex-start; }
+  .s-top { position: relative; flex-direction: column; align-items: flex-start; }
+  .s-top h2 { display: flex; align-items: center; min-height: 44px; margin: 0; padding-right: 52px; }
+  .s-tabs { flex-wrap: wrap; }
+  .s-tabs .s-x:last-child { position: absolute; top: 0; right: 0; }
   .s-cols, .s-cols.lanes { grid-template-columns: minmax(0, 1fr); }
   .lanes .s-lane { min-height: 0; }
   .s-pages { padding: 12px; }

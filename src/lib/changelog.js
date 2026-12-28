@@ -7,6 +7,7 @@ export const CHANGELOG = [
     'A component\'s progress is worked out from its cards. Tick Manually give % to set it yourself',
     'The overall bar in Status is now all green',
     'Pick a component\'s status with buttons, and Save and close does both at once',
+    'Up and down arrows in an open component move to the one before or after it',
   ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',

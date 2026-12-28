@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { COMPONENT_STATUSES as STATUSES, LANES } from '../lib/constants.js'
-import { IconEdit, IconLeft, IconRight, IconTrash } from './Icons.jsx'
+import { IconChevron, IconEdit, IconLeft, IconRight, IconTrash } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 
@@ -62,6 +62,12 @@ export default function Status() {
   }
   const toggle = (id) => setChosen((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]))
   const current = open?.id && rows.find((c) => c.id === open.id)
+  // Steps the popup through the list in the order shown, going round at the ends. The page behind keeps up.
+  const step = (by) => {
+    const i = (rows.indexOf(current) + by + rows.length) % rows.length
+    setPage(Math.floor(i / PER_PAGE) + 1)
+    setOpen({ ...open, id: rows[i].id })
+  }
 
   return (
     <div className="stack">
@@ -120,7 +126,7 @@ export default function Status() {
       </section>
 
       {open && (!open.id || current) && (
-        <Popup key={open.id || 'new'} c={current || null} tab={open.tab} onTab={(tab) => setOpen({ ...open, tab })} onClose={() => setOpen(null)}
+        <Popup key={open.id ? 'edit' : 'new'} c={current || null} onStep={rows.length > 1 ? step : null} tab={open.tab} onTab={(tab) => setOpen({ ...open, tab })} onClose={() => setOpen(null)}
           onSave={async (f) => {
             if (current) return save(current, f)
             const c = await list.add(f)
@@ -134,8 +140,9 @@ export default function Status() {
   )
 }
 
-function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
+function Popup({ c, tab, onTab, onStep, onClose, onSave, tasks, activity, log }) {
   const box = useRef(null)
+  const unsaved = useRef(false)
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -145,6 +152,7 @@ function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); if (from?.isConnected) from.focus() }
   }, [])
+  const go = (by) => { if (!unsaved.current || window.confirm(`Leave ${c.title} without saving your changes?`)) onStep(by) }
   // Drawn on the page itself, so the swiping panels can't clip or move it.
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -152,14 +160,18 @@ function Popup({ c, tab, onTab, onClose, onSave, tasks, activity, log }) {
         <div className="s-top">
         <h2 id="s-title">{c ? c.title : 'New component'}</h2>
         <div className="s-tabs">
+          {c && onStep && <>
+            <button type="button" className="s-x up" aria-label="Previous component" title="Previous component" onClick={() => go(-1)}><IconChevron /></button>
+            <button type="button" className="s-x" aria-label="Next component" title="Next component" onClick={() => go(1)}><IconChevron /></button>
+          </>}
           <button type="button" aria-pressed={tab === 'component'} onClick={() => onTab('component')}>Component</button>
           {c && <button type="button" aria-pressed={tab === 'nnl'} aria-label="NNL: Now, Next, Later" onClick={() => onTab('nnl')}>NNL</button>}
           <button type="button" className="s-x" aria-label="Close" onClick={onClose}>×</button>
         </div>
         </div>
         {tab === 'nnl' && c
-          ? <Lanes c={c} tasks={tasks} log={log} />
-          : <div className="s-cols two"><Details c={c} onSave={onSave} onClose={onClose} />{c && <Activity c={c} activity={activity} log={log} />}</div>}
+          ? <Lanes key={c.id} c={c} tasks={tasks} log={log} />
+          : <div className="s-cols two"><Details key={c?.id} c={c} onSave={onSave} onClose={onClose} unsaved={unsaved} />{c && <Activity key={`log-${c.id}`} c={c} activity={activity} log={log} />}</div>}
       </div>
     </div>, document.body)
 }
@@ -226,12 +238,17 @@ function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop
   )
 }
 
-function Details({ c, onSave, onClose }) {
+function Details({ c, onSave, onClose, unsaved }) {
   const { org, notify } = useApp()
   const [f, setF] = useState({ title: c?.title || '', status: statusOf(c?.status).id, progress: (c?.manual ? c.progress : c?.auto) || 0, details: c?.details || '' })
   const [manual, setManual] = useState(!!c?.manual)
   const [orgId, setOrgId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [first] = useState({ f, manual })
+  useEffect(() => {
+    unsaved.current = manual !== first.manual || Object.keys(f).some((k) => f[k] !== first.f[k])
+    return () => { unsaved.current = false }
+  }, [f, manual, first, unsaved])
   const set = (k) => (e) => setF({ ...f, [k]: k === 'progress' ? Number(e.target.value) : e.target.value })
   async function submit(e) {
     e.preventDefault()
