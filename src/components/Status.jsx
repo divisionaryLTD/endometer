@@ -11,7 +11,15 @@ import OrgSelect from './OrgSelect.jsx'
 const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0]
 const rank = (c) => STATUSES.indexOf(statusOf(c.status))
 const PER_PAGE = 10
-const PROGRESS_HELP = 'How far along each one is. Open a component to change it.'
+const PROGRESS_HELP = 'How many of its cards are done. Open a component to give the % yourself instead.'
+// Progress is the share of a component's cards that are done, unless its % is given by hand.
+// A % given before that choice existed is kept when there are no cards to work it out from.
+function progressOf(c, tasks) {
+  const cards = tasks.filter((t) => t.component_id === c.id), done = cards.filter((t) => t.done).length
+  const auto = cards.length ? Math.round((done / cards.length) * 100) : 0
+  const manual = c.manual_progress ?? (c.progress > 0 && !cards.length)
+  return { cards: cards.length, done, auto, manual, pct: manual ? c.progress : auto }
+}
 const quiet = () => {} // failures are already shown as a toast
 const when = (s) => new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -30,19 +38,21 @@ export default function Status() {
   if (error) return <p className="notice" style={{ margin: 0 }}>{error}</p>
   if (!list.rows || !tasks.rows || !activity.rows) return <div className="card"><p className="empty">Loading…</p></div>
 
-  const rows = [...list.rows].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c, i) => ({ ...c, n: i + 1 }))
+  const rows = [...list.rows].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((c, i) => ({ ...c, n: i + 1, ...progressOf(c, tasks.rows) }))
   if (sort) rows.sort((a, b) => (sort === 'down' ? 1 : -1) * (rank(a) - rank(b)) || a.n - b.n)
   const picked = rows.filter((c) => chosen.includes(c.id))
   const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE)), at = Math.min(page, pages)
   const shown = rows.slice((at - 1) * PER_PAGE, at * PER_PAGE)
   const numbers = Array.from({ length: pages }, (_, i) => i + 1).filter((n) => n === 1 || n === pages || Math.abs(n - at) <= 1)
-  const overall = rows.length ? Math.round(rows.reduce((n, c) => n + c.progress, 0) / rows.length) : 0
+  const overall = rows.length ? Math.round(rows.reduce((n, c) => n + c.pct, 0) / rows.length) : 0
 
   const log = (c, title) => activity.add({ component_id: c.id, org_id: c.org_id, title }).catch(quiet)
   const save = async (c, patch) => {
     if (!(await list.update(c.id, patch))) return false
     if (patch.status && patch.status !== c.status) log(c, `Status changed to ${statusOf(patch.status).label}`)
-    if ('progress' in patch && patch.progress !== c.progress) log(c, `Progress moved from ${c.progress}% to ${patch.progress}%`)
+    const manual = patch.manual_progress ?? c.manual
+    if (manual !== c.manual) log(c, manual ? `Progress set by hand to ${patch.progress}%` : 'Progress now comes from the cards')
+    else if (manual && 'progress' in patch && patch.progress !== c.progress) log(c, `Progress moved from ${c.progress}% to ${patch.progress}%`)
     return true
   }
   const remove = (cs) => {
@@ -89,7 +99,7 @@ export default function Status() {
                 {!org && <small><OrgDot org={o} />{o?.name}</small>}
               </div>
               <span className={`s-pill ${statusOf(c.status).id}`}>{statusOf(c.status).label}</span>
-              <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.progress} aria-valuemin={0} aria-valuemax={100} title={`${c.progress}%`}><span style={{ width: `${c.progress}%` }} /></div>
+              <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.pct} aria-valuemin={0} aria-valuemax={100} title={c.manual ? `${c.pct}%, given by hand` : c.cards ? `${c.pct}%, ${c.done} of ${c.cards} cards done` : 'No cards yet'}><span style={{ width: `${c.pct}%` }} /></div>
               <div className="s-acts">
                 <button type="button" className="s-ico" aria-label={`Delete ${c.title}`} onClick={() => remove([c])}><IconTrash /></button>
                 <button type="button" className="s-ico" aria-label={`Edit ${c.title}`} onClick={() => setOpen({ id: c.id, tab: 'component' })}><IconEdit /></button>
@@ -218,7 +228,8 @@ function Lane({ lane, c, tasks, rows, move, dragging, over, onDrag, onStop, drop
 
 function Details({ c, onSave }) {
   const { org, notify } = useApp()
-  const [f, setF] = useState({ title: c?.title || '', status: statusOf(c?.status).id, progress: c?.progress || 0, details: c?.details || '' })
+  const [f, setF] = useState({ title: c?.title || '', status: statusOf(c?.status).id, progress: (c?.manual ? c.progress : c?.auto) || 0, details: c?.details || '' })
+  const [manual, setManual] = useState(!!c?.manual)
   const [orgId, setOrgId] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: k === 'progress' ? Number(e.target.value) : e.target.value })
@@ -226,7 +237,10 @@ function Details({ c, onSave }) {
     e.preventDefault()
     if (busy) return
     setBusy(true)
-    try { if (await onSave(c ? f : { ...f, org_id: org || orgId })) notify(c ? 'Saved' : 'Component added') } catch { /* shown as a toast */ }
+    const { progress, ...row } = f
+    if (manual) row.progress = progress
+    if (manual !== !!c?.manual) row.manual_progress = manual
+    try { if (await onSave(c ? row : { ...row, org_id: org || orgId })) notify(c ? 'Saved' : 'Component added') } catch { /* shown as a toast */ }
     setBusy(false)
   }
   return (
@@ -236,7 +250,13 @@ function Details({ c, onSave }) {
       <label className="field"><span>Status</span>
         <select className="input" value={f.status} onChange={set('status')}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
       </label>
-      <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
+      <div className="s-prog">
+        {manual
+          ? <label className="field"><span>Progress: {f.progress}%</span><input type="range" min="0" max="100" value={f.progress} onChange={set('progress')} /></label>
+          : <div className="field"><span>Progress: {c?.auto || 0}%</span><div className="s-bar" aria-hidden="true"><span style={{ width: `${c?.auto || 0}%` }} /></div>
+            <small>{c?.cards ? `${c.done} of ${c.cards} cards done` : 'Worked out from its cards once you add some in NNL'}</small></div>}
+        <label className="q-check"><input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />Manually give %</label>
+      </div>
       <label className="field"><span>Notes</span><textarea className="input" value={f.details} onChange={set('details')} placeholder="What it is and what finished looks like" /></label>
       <button className="btn primary" disabled={busy || !f.title.trim()}>{c ? 'Save' : 'Add Component'}</button>
     </form>

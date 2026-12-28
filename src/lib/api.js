@@ -24,7 +24,7 @@ const FIELDS = {
   money: ['org_id', 'kind', 'title', 'amount', 'due', 'repeat', 'done', 'done_on', 'subscription', 'budget_id'],
   trackers: ['org_id', 'title', 'kind', 'unit', 'target', 'period', 'days', 'history', 'start_on', 'ended_on'],
   tracker_logs: ['org_id', 'tracker_id', 'day', 'amount'],
-  components: ['org_id', 'title', 'status', 'progress', 'details'],
+  components: ['org_id', 'title', 'status', 'progress', 'manual_progress', 'details'],
   component_tasks: ['org_id', 'component_id', 'title', 'lane', 'done'],
   component_activity: ['org_id', 'component_id', 'title'],
 }
@@ -44,7 +44,8 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
-  if (table === 'components' && res.error?.code === '23514' && res.error.message?.includes('status')) throw new Error('That status isn\'t switched on yet. Run supabase/migrations/20261228220000_component_warning.sql in Endometer\'s Supabase project, then try again.')
+  if (table === 'components' && res.error?.code === '23514' && res.error.message?.includes('status')) throw new Error('That status isn\'t switched on yet. Run supabase/migrations/20261228230000_component_manual_progress.sql in Endometer\'s Supabase project, then try again.')
+  if (table === 'components' && res.error?.message?.includes('manual_progress')) throw new Error('Giving the % yourself isn\'t switched on yet. Run supabase/migrations/20261228230000_component_manual_progress.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('component') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Status isn\'t switched on yet. Run supabase/migrations/20261224210000_components.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('tracker') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Tracking and Performance aren\'t switched on yet. Run supabase/migrations/20261224200000_tracking.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')
@@ -283,7 +284,7 @@ const local = {
       money: { due: null, repeat: 'once', done: false, done_on: null, subscription: false, budget_id: null },
       trackers: { kind: 'check', unit: null, target: 1, period: 'day', days: [1, 2, 3, 4, 5, 6, 7], history: [], ended_on: null },
       tracker_logs: { amount: 1 },
-      components: { status: 'active', progress: 0, details: null },
+      components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }

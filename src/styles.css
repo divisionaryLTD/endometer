@@ -564,6 +564,8 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .s-task .input { width: auto; }
 .s-form { display: flex; flex-direction: column; gap: 14px; }
 .s-form input[type='range'] { width: 100%; height: 28px; margin: 0; accent-color: var(--btn); }
+.s-prog .s-bar { flex: none; width: 100%; margin: 9px 0; }
+.s-prog small { font-size: 13px; color: var(--muted); }
 .s-act { display: flex; justify-content: space-between; gap: 12px; padding: 4px 2px; font-size: 14px; }
 .s-act span { overflow-wrap: anywhere; }
 .s-act small { flex: none; font-size: 12px; line-height: 21px; color: var(--muted); }

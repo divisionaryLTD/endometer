@@ -4,6 +4,7 @@ export const CHANGELOG = [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',
     'Components on the dashboard can now be marked Warning (orange) or Issue, and Done has been taken off',
     'Now, Next and Later has a Done column: ticked tasks go there, and you can drag tasks between columns',
+    'A component\'s progress is worked out from its cards. Tick Manually give % to set it yourself',
   ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',
