@@ -1,5 +1,9 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '28 December 2026', items: [
+    'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',
+    'Components on the dashboard can now be marked Issue, and Done has been taken off',
+  ] },
   { date: '25 December 2026', items: [
     'Components on the dashboard can now be marked In progress',
   ] },

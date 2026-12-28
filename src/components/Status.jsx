@@ -7,8 +7,9 @@ import { IconEdit, IconLeft, IconRight, IconTrash } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 
+// Anything saved with a status that's since been taken off (Done) counts as the first one, Active.
 const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0]
-const rank = (c) => STATUSES.findIndex((s) => s.id === c.status)
+const rank = (c) => STATUSES.indexOf(statusOf(c.status))
 const PER_PAGE = 10
 const PROGRESS_HELP = 'How far along each one is. Open a component to change it.'
 const quiet = () => {} // failures are already shown as a toast
@@ -87,7 +88,7 @@ export default function Status() {
                 <button type="button" onClick={() => setOpen({ id: c.id, tab: 'component' })}>#{c.n} {c.title}</button>
                 {!org && <small><OrgDot org={o} />{o?.name}</small>}
               </div>
-              <span className={`s-pill ${c.status}`}>{statusOf(c.status).label}</span>
+              <span className={`s-pill ${statusOf(c.status).id}`}>{statusOf(c.status).label}</span>
               <div className="s-bar" role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={c.progress} aria-valuemin={0} aria-valuemax={100} title={`${c.progress}%`}><span style={{ width: `${c.progress}%` }} /></div>
               <div className="s-acts">
                 <button type="button" className="s-ico" aria-label={`Delete ${c.title}`} onClick={() => remove([c])}><IconTrash /></button>
@@ -187,7 +188,7 @@ function Lane({ lane, c, tasks, log }) {
 
 function Details({ c, onSave }) {
   const { org, notify } = useApp()
-  const [f, setF] = useState({ title: c?.title || '', status: c?.status || 'active', progress: c?.progress || 0, details: c?.details || '' })
+  const [f, setF] = useState({ title: c?.title || '', status: statusOf(c?.status).id, progress: c?.progress || 0, details: c?.details || '' })
   const [orgId, setOrgId] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: k === 'progress' ? Number(e.target.value) : e.target.value })
