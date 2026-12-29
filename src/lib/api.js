@@ -28,6 +28,8 @@ const FIELDS = {
   component_tasks: ['org_id', 'component_id', 'title', 'lane', 'done'],
   component_activity: ['org_id', 'component_id', 'title'],
   events: ['org_id', 'title', 'start_on', 'end_on', 'start_time', 'end_time', 'repeat', 'repeat_until', 'skips', 'missed', 'color', 'notes'],
+  routine: ['org_id', 'title', 'at_time', 'days', 'start_on', 'ended_on'],
+  schedule_ticks: [], // changed only by setTick
   process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position'],
   process_runs: [], // changed only by startProcess, stopRun and resumeRun
 }
@@ -47,6 +49,7 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if (['routine', 'schedule_ticks'].includes(table) && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Ticking off and your routine aren\'t switched on yet. Run supabase/migrations/20261229210000_routine.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'events' && res.error?.message?.includes('missed')) throw new Error('Didn\'t happen isn\'t switched on yet. Run supabase/migrations/20261229200000_events_missed.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'events' && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('The calendar isn\'t switched on yet. Run supabase/migrations/20261229190000_events.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('process') && ['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Processes aren\'t switched on yet. Run supabase/migrations/20261229110000_processes.sql in Endometer\'s Supabase project, then reload this page.')
@@ -136,6 +139,14 @@ const remote = {
   async stopRun(id) { checkTable('process', await supabase.rpc('stop_run', { run: id })) },
   async resumeRun(id) { checkTable('process', await supabase.rpc('resume_run', { run: id })) },
 
+  // What's ticked off on the Schedule, a day at a time.
+  async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
+  async setTick({ org_id, day, routine_id, event_id }, on) {
+    const [key, id] = routine_id ? ['routine_id', routine_id] : ['event_id', event_id], table = supabase.from('schedule_ticks')
+    // Ticking something already ticked, say on another device, changes nothing.
+    checkTable('schedule_ticks', on ? await table.upsert({ org_id, day, [key]: id }, { onConflict: `day,${key}`, ignoreDuplicates: true }) : await table.delete().eq('day', day).eq(key, id))
+  },
+
   // Whether tasks can be linked to projects yet, which needs a column from the project tasks SQL.
   async projectsReady() {
     const res = await supabase.from('inbox').select('project_id').limit(1)
@@ -217,6 +228,8 @@ function seed() {
   const stepRow = (n, done) => row('inbox', 'Personal', { title: steps[n - 1].title, note: null, due: null, bucket: steps[n - 1].bucket, done, run_id: run.id, step_no: n })
   return {
     orgs,
+    routine: [['Example: brush teeth', '07:00'], ['Example: check messages', '08:30'], ['Example: put a wash on', null]]
+      .map(([title, at_time]) => row('routine', 'Personal', { title, at_time, days: [1, 2, 3, 4, 5, 6, 7], start_on: plusDays(-7), ended_on: null })),
     events: [
       event('Personal', 'Example: trip away', 2, 5, { color: '#5b8a1f' }),
       event('Zensite', 'Example: weekly deadline', 1, 1, { repeat: 'weekly' }),
@@ -347,6 +360,7 @@ const local = {
       components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
       process_steps: { bucket: 'attention', queue_id: null },
+      routine: { at_time: null, days: [1, 2, 3, 4, 5, 6, 7], ended_on: null },
       events: { start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
@@ -367,11 +381,19 @@ const local = {
       for (const r of mem.inbox) { if (r.project_id === id) r.project_id = null; if (r.run_id && findRun(r.run_id)?.process_id === id) r.run_id = null }
       for (const t of ['process_steps', 'process_runs']) mem[t] = mem[t].filter((r) => r.process_id !== id)
     }
+    if (table === 'routine' || table === 'events') mem.schedule_ticks = mem.schedule_ticks.filter((t) => t.routine_id !== id && t.event_id !== id)
     if (table === 'trackers') mem.tracker_logs = mem.tracker_logs.filter((l) => l.tracker_id !== id)
     commit()
   },
 
   async projectsReady() { return true },
+
+  async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
+  async setTick({ org_id, day, routine_id = null, event_id = null }, on) {
+    mem.schedule_ticks = db().schedule_ticks.filter((t) => !(t.day === day && t.routine_id === routine_id && t.event_id === event_id))
+    if (on) mem.schedule_ticks.push({ id: uid(), org_id, day, routine_id, event_id, created_at: now() })
+    commit()
+  },
 
   async startProcess(id) {
     const p = db().items.find((i) => i.id === id), list = mem.process_steps.filter((s) => s.process_id === id).sort((a, b) => a.position - b.position)
