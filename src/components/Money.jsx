@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
-import { MONEY_REPEATS as REPEATS, fmtDate, nextDate, today } from '../lib/dates.js'
+import { MONEY_REPEATS as REPEATS, dayOf, fmtDate, nextDate, today } from '../lib/dates.js'
 import { budgets, flow, paidOn, pounds, summary, thisMonth, transactions } from '../lib/money.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
@@ -23,9 +24,39 @@ export default function Money(props) {
       <div className="tabs-line" role="group" aria-label="Money">
         {['Overview', 'Transactions', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
+      <BankCheck bank={props.bank} />
       {tab === 'Overview' ? <Overview {...props} onTransactions={() => setTab('Transactions')} />
-        : tab === 'Transactions' ? <Transactions list={props.list} /> : <Budget list={props.list} />}
+        : tab === 'Transactions' ? <Transactions list={props.list} bank={props.bank} /> : <Budget list={props.list} />}
     </div>
+  )
+}
+
+// Bank transactions that look like something already entered. They aren't counted until you say, so nothing counts twice.
+function BankCheck({ bank }) {
+  const { org, orgById } = useApp()
+  const list = bank.waiting.filter((t) => !org || t.org_id === org || t.might_be.some((m) => m.org_id === org))
+  if (!list.length) return null
+  return (
+    <section className="card" aria-label="Check these">
+      <h2>Already entered?</h2>
+      <p className="muted small" style={{ margin: 0 }}>These came from your bank and look like something in Money. They aren't counted until you choose.</p>
+      <div className="list">
+        {list.map((t) => (
+          <div key={t.id} className="li b-check">
+            <span className="m-date">{fmtDate(t.day)}</span>
+            <div className="t"><b>{t.title}</b><small>{t.account}</small></div>
+            <span className={`m-amount${t.amount > 0 ? ' m-in' : ''}`}>{t.amount > 0 ? '+' : '−'}{pounds(Math.abs(t.amount))}</span>
+            <div className="row wrap">
+              {t.might_be.slice(0, 3).map((m) => (
+                <button key={m.id} type="button" className="btn ghost sm" disabled={bank.busy} onClick={() => bank.match(t.id, m.id)}>
+                  <OrgDot org={orgById(m.org_id)} />It's {m.title}{m.day ? `, ${m.done ? '' : 'due '}${fmtDate(m.day)}` : ''}</button>
+              ))}
+              <button type="button" className="btn ghost sm" disabled={bank.busy} onClick={() => bank.keep(t.id)}>Something else</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -184,7 +215,7 @@ function Budget({ list }) {
   )
 }
 
-function Transactions({ list }) {
+function Transactions({ list, bank }) {
   const { org, orgById, notify } = useApp()
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [budgetId, setBudgetId] = useState('')
@@ -197,7 +228,12 @@ function Transactions({ list }) {
   const [accId, setAccId] = useState(null) // null = not chosen yet
   const busy = useRef(false)
   const rows = list.rows || []
-  const { accounts } = summary(rows)
+  const { bills, owed, accounts: every } = summary(rows)
+  const accounts = every.filter((a) => !a.from_bank) // the bank keeps connected ones right
+  const matchTo = (r, id) => {
+    const x = rows.find((y) => y.id === id)
+    if (window.confirm(`Is ${r.title} (${pounds(r.amount)}) the payment for ${x.title}? ${x.title} will be marked ${x.kind === 'bill' ? 'paid' : 'received'}.`)) bank.matchRow(r.id, id)
+  }
   const all = transactions(rows, month), f = flow(all)
   const shown = all.filter(FILTERS.find(([n]) => n === filter)[1])
   const inOrg = (id) => rows.some((r) => r.id === id && r.kind === 'budget' && r.org_id === (org || orgId))
@@ -236,7 +272,12 @@ function Transactions({ list }) {
             return (
               <div key={r.id} className="li">
                 <span className="m-date">{fmtDate(paidOn(r))}</span>
-                <div className="t"><b>{r.title}</b><small><OrgDot org={o} />{o?.name}{rows.find((x) => x.id === r.budget_id) && ` · ${rows.find((x) => x.id === r.budget_id).title}`}{r.subscription && <span className="rep">Subscription</span>}</small></div>
+                <div className="t"><b>{r.title}</b><small><OrgDot org={o} />{o?.name}{rows.find((x) => x.id === r.budget_id) && ` · ${rows.find((x) => x.id === r.budget_id).title}`}{r.subscription && <span className="rep">Subscription</span>}{r.from_bank && <span className="rep">Bank</span>}</small></div>
+                {r.from_bank === 'added' && (isIn ? owed : bills).length > 0 && (
+                  <select className="input sm b-match" aria-label={`Match ${r.title} to something you entered`} disabled={bank.busy} value="" onChange={(e) => matchTo(r, e.target.value)}>
+                    <option value="">{isIn ? 'Match to money owed…' : 'Match to a bill…'}</option>{(isIn ? owed : bills).map((x) => <option key={x.id} value={x.id}>{x.title}, {pounds(x.amount)}</option>)}
+                  </select>
+                )}
                 <span className={`m-amount${isIn ? ' m-in' : ''}`}>{isIn ? '+' : '−'}{pounds(r.amount)}</span>
                 <button type="button" className="x" aria-label={`Remove ${r.title}`} onClick={() => { list.remove(r.id); notify('Removed', () => list.add(r).catch(() => {})) }}>×</button>
               </div>
@@ -260,7 +301,7 @@ function Transactions({ list }) {
 }
 
 // Money at a glance: what's free to spend, how the month is going, and what's due.
-function Overview({ list, toSort, onOpenQueue, onTransactions }) {
+function Overview({ list, bank, toSort, onOpenQueue, onTransactions }) {
   const { org, orgById, notify } = useApp()
   const [kind, setKind] = useState('bill')
   const [title, setTitle] = useState('')
@@ -288,11 +329,11 @@ function Overview({ list, toSort, onOpenQueue, onTransactions }) {
   // Paid or received. A repeating one books the next in, and with a single account its balance is kept in step.
   async function settle(r) {
     if (!(await list.update(r.id, { done: true, done_on: today() }))) return
-    const acc = m.accounts.length === 1 ? m.accounts[0] : null
+    const acc = m.accounts.length === 1 && !m.accounts[0].from_bank ? m.accounts[0] : null
     let next = null
     if (r.repeat !== 'once') try { next = await list.add({ org_id: r.org_id, kind: r.kind, title: r.title, amount: r.amount, subscription: !!r.subscription, ...(r.budget_id ? { budget_id: r.budget_id } : {}), repeat: r.repeat, due: nextDate(r.due, r.repeat) }) } catch { /* toast */ }
     if (acc) await list.update(acc.id, { amount: Math.round((Number(acc.amount) + (r.kind === 'bill' ? -r.amount : Number(r.amount))) * 100) / 100 })
-    notify(`${r.kind === 'bill' ? 'Paid' : 'Received'}${acc ? ` · ${acc.title} updated` : none ? '' : ' · update your balance to match'}`, async () => {
+    notify(`${r.kind === 'bill' ? 'Paid' : 'Received'}${acc ? ` · ${acc.title} updated` : none || m.accounts.every((a) => a.from_bank) ? '' : ' · update your balance to match'}`, async () => {
       await list.update(r.id, { done: false, done_on: null })
       if (next) await list.remove(next.id)
       if (acc) await list.update(acc.id, { amount: acc.amount })
@@ -353,9 +394,17 @@ function Overview({ list, toSort, onOpenQueue, onTransactions }) {
           {m.owed.map((r) => row(r, 'Received'))}
           {!m.owed.length && <p className="empty">{list.rows ? 'Nothing owed to you.' : 'Loading…'}</p>}
         </div></section>
-        <section className="card"><h2>Accounts</h2><div className="list">
+        <section className="card"><div className="row between"><h2>Accounts</h2>{bank.accounts.length > 0 && <button type="button" className="btn ghost sm" disabled={bank.busy} onClick={bank.update}>{bank.busy ? 'Updating…' : 'Update'}</button>}</div><div className="list">
           {m.accounts.map((a) => {
-            const o = orgById(a.org_id)
+            const o = orgById(a.org_id), feed = bank.accounts.find((b) => b.money_id === a.id)
+            if (feed) return (
+              <div key={a.id} className="li">
+                <div className="t"><b>{a.title}</b><small><OrgDot org={o} />{o?.name}<span className="rep">Bank</span>{feed.synced_at ? `updated ${fmtDate(dayOf(feed.synced_at))}, ${new Date(feed.synced_at).toTimeString().slice(0, 5)}` : 'not updated yet'}</small>
+                  {feed.problem && <small className="m-late">{feed.problem}</small>}</div>
+                <span className="m-amount">{pounds(a.amount)}</span>
+                <Link className="chip-link" to="/more/integrations" aria-label={`Manage ${a.title}`}>Manage</Link>
+              </div>
+            )
             return (
               <div key={a.id} className="li">
                 <div className="t"><b>{a.title}</b><small><OrgDot org={o} />{o?.name} · updated {fmtDate(a.updated_at?.slice(0, 10))}</small></div>
