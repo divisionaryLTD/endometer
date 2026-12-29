@@ -58,7 +58,10 @@ h1.h2 { font-size: 22px; }
 
 /* ------------------------------------------------ organisation picker */
 .org { position: relative; }
-.org-btn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; text-align: left; font-size: 15px; font-weight: 600; }
+.org-field { display: flex; align-items: center; }
+.org-step { flex: none; display: grid; place-items: center; width: 32px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.org-step:hover { background: var(--hl); color: var(--text); }
+.org-btn { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; text-align: left; font-size: 15px; font-weight: 600; }
 .org-btn:hover { background: var(--hl); }
 .org-btn svg { flex: none; color: var(--muted); }
 .org-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -205,7 +208,8 @@ h1.h2 { font-size: 22px; }
 @media (max-width: 760px) {
   .side { display: none; }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; }
-  .topbar .org { flex: 1; max-width: 280px; }
+  .topbar .org { flex: 1; max-width: 320px; }
+  .org-step { width: 44px; }
   .demo-banner { margin: 12px 16px 0; }
   .page { padding: 16px 16px 110px; }
   .board { grid-template-columns: minmax(0, 1fr); }
@@ -847,3 +851,5 @@ button.rm-row:hover { background: var(--bg); }
   .rm-shade { display: block; position: fixed; inset: 0; z-index: 65; border: 0; background: rgba(0, 0, 0, .35); }
   .rm-filter { position: fixed; top: 0; right: 0; bottom: 0; z-index: 66; width: min(310px, 86vw); border-radius: 16px 0 0 16px; overflow-y: auto; box-shadow: var(--shadow); }
 }
+.side .org-step { width: 26px; }
+.side .org-btn { gap: 8px; padding-right: 2px; font-size: 14px; }
