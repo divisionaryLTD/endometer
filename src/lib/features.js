@@ -49,7 +49,7 @@ export const FEATURE_GROUPS = [
     { id: 'art-status', name: 'Keep or Experiment', desc: 'Mark each link as one to keep or an experiment, and pin the ones you use most.' },
   ] },
   { name: 'Organisations', to: '/more/settings', features: [
-    { id: 'org-switch', name: 'Organisation picker', desc: 'See everything together, or focus on one business or part of life.' },
+    { id: 'org-switch', name: 'Organisation picker', desc: 'See everything together, or focus on one business or part of life. Use the arrows to switch quickly, or press the name for the list.' },
     { id: 'org-look', name: 'Names, colours and icons', desc: 'Give each organisation its own name, colour and uploaded icon.' },
     { id: 'org-hide', name: 'Hide organisations', desc: 'Take one out of the picker, lists and dashboard without deleting anything.' },
   ] },
