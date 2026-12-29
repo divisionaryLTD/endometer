@@ -27,7 +27,7 @@ const FIELDS = {
   components: ['org_id', 'title', 'status', 'progress', 'manual_progress', 'details'],
   component_tasks: ['org_id', 'component_id', 'title', 'lane', 'done'],
   component_activity: ['org_id', 'component_id', 'title'],
-  events: ['org_id', 'title', 'start_on', 'end_on', 'start_time', 'end_time', 'repeat', 'repeat_until', 'skips', 'color', 'notes'],
+  events: ['org_id', 'title', 'start_on', 'end_on', 'start_time', 'end_time', 'repeat', 'repeat_until', 'skips', 'missed', 'color', 'notes'],
   process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position'],
   process_runs: [], // changed only by startProcess, stopRun and resumeRun
 }
@@ -47,6 +47,7 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if (table === 'events' && res.error?.message?.includes('missed')) throw new Error('Didn\'t happen isn\'t switched on yet. Run supabase/migrations/20261229200000_events_missed.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'events' && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('The calendar isn\'t switched on yet. Run supabase/migrations/20261229190000_events.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('process') && ['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Processes aren\'t switched on yet. Run supabase/migrations/20261229110000_processes.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'inbox' && res.error?.message?.includes('project_id')) throw new Error('Adding tasks to projects isn\'t switched on yet. Run supabase/migrations/20261229100000_project_tasks.sql in Endometer\'s Supabase project, then reload this page.')
@@ -208,7 +209,7 @@ function seed() {
   const portal = parts7[1]
   const task = (c, lane, title) => row('component_tasks', 'Dialbase', { component_id: c.id, title, lane, done: false })
   const pricing = row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress' })
-  const event = (org, title, from, to, fields) => row('events', org, { title, start_on: plusDays(from), end_on: plusDays(to), start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], color: null, notes: null, ...fields })
+  const event = (org, title, from, to, fields) => row('events', org, { title, start_on: plusDays(from), end_on: plusDays(to), start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null, ...fields })
   const check = row('items', 'Personal', { title: 'Weekly money check', type: 'process', status: 'progress' })
   const steps = [['Update account balances', 'money'], ['Chase anything owed', 'money'], ['Pay the bills due this week', 'money'], ['Look over the budget', 'attention']]
     .map(([title, bucket], i) => row('process_steps', 'Personal', { process_id: check.id, title, bucket, queue_id: null, position: i + 1 }))
@@ -346,7 +347,7 @@ const local = {
       components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
       process_steps: { bucket: 'attention', queue_id: null },
-      events: { start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], color: null, notes: null },
+      events: { start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
     db()[table].push(x); commit(); return later(x)

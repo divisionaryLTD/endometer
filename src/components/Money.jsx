@@ -5,6 +5,7 @@ import { budgets, flow, paidOn, pounds, summary, thisMonth, transactions } from 
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const KINDS = [
   { id: 'bill', label: 'Bill', ph: 'e.g. Van insurance', done: 'Paid' },
@@ -15,7 +16,7 @@ const KINDS = [
 
 // The dashboard's Money section. Overview is always first.
 export default function Money(props) {
-  const [tab, setTab] = useState('Overview')
+  const [tab, setTab] = useKept('money-tab', 'Overview')
   if (props.list.error) return <p className="notice" style={{ margin: 0 }}>{props.list.error}</p>
   return (
     <div className="stack">

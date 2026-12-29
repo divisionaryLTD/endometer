@@ -10,6 +10,7 @@ import { OrgDot } from '../../components/OrgTile.jsx'
 import { ProcessView } from '../../components/Processes.jsx'
 import { ProjectView } from '../../components/Projects.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
+import { useKept } from '../../lib/useKept.js'
 
 export default function Items() {
   const { org, orgById } = useApp()
@@ -23,7 +24,7 @@ export default function Items() {
   const [type, setType] = useState('todo')
   const [status, setStatus] = useState('backlog')
   const [orgId, setOrgId] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useKept('items-filter', 'all')
   const rows = (items.rows || []).filter((i) => filter === 'all' || i.type === filter)
   const typeLabel = (id) => TYPES.find((t) => t.id === id)?.label || id
 

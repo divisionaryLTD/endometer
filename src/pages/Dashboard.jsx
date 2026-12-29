@@ -21,6 +21,7 @@ import Performance from '../components/Performance.jsx'
 import { activity, buildTracking } from '../lib/tracking.js'
 import { today as todayIs } from '../lib/dates.js'
 import InboxQueues from '../components/InboxQueues.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
@@ -37,20 +38,20 @@ export default function Dashboard() {
   const items = useList('items')
   const projects = useProjects(items, inbox)
   const processes = useProcesses(items, inbox, queues)
-  const [openProcess, setOpenProcess] = useState(null)
-  const [openProject, setOpenProject] = useState(null)
+  const [openProcess, setOpenProcess] = useKept('dash-process', null)
+  const [openProject, setOpenProject] = useKept('dash-project', null)
   const events = useList('events')
-  const [when, setWhen] = useState(SCHEDULE[0])
+  const [when, setWhen] = useKept('dash-when', SCHEDULE[0])
   const links = useList('links')
   const money = useList('money')
   const launches = useList('launches')
   const trackers = useList('trackers')
   const logs = useList('tracker_logs')
-  const [logDay, setLogDay] = useState(todayIs)
+  const [logDay, setLogDay] = useKept('dash-log-day', todayIs)
   const now = todayIs()
   const done = useMemo(() => activity({ inbox: inbox.rows, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, items.rows, launches.rows, money.rows])
   const tracking = useMemo(() => buildTracking(trackers.rows || [], logs.rows || [], done), [trackers.rows, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [section, setSection] = useState(SECTIONS[0])
+  const [section, setSection] = useKept('dash-section', SECTIONS[0])
   const [showQueue, setShowQueue] = useState(null)
   const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
   const track = useRef(null)
@@ -136,7 +137,7 @@ export default function Dashboard() {
           <div className="q-tabs" role="group" aria-label="Schedule sections">
             {SCHEDULE.map((x) => <button key={x} type="button" aria-pressed={x === when} onClick={() => setWhen(x)}>{x}</button>)}
           </div>
-          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} />}
+          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} inbox={inbox} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">

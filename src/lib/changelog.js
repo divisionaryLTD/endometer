@@ -11,6 +11,9 @@ export const CHANGELOG = [
     'The Schedule panel has two tabs: Schedule for today, and Calendar',
     'Calendar shows a month at a time. Press a day to add an event, or an event to change it',
     'Events can last several days, have a time, repeat, and use their own colour',
+    'Switching organisation keeps you on the same tab instead of going back to the first one',
+    'Past events fade in the calendar. Mark one as Didn\'t happen to cross it out and keep the record',
+    'Add to inbox turns a calendar event into a task, for rearranging or following up',
   ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',

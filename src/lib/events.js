@@ -15,7 +15,7 @@ function nth(start, repeat, n) {
   return new Date(Date.UTC(y, m, day)).toISOString().slice(0, 10)
 }
 
-// Every time an event happens between two dates, repeats included: { key, event, from, to }, in the order to show them.
+// Every time an event happens between two dates, repeats included: { key, event, from, to, missed }, in the order to show them.
 export function occurrences(events, from, to) {
   const out = []
   for (const event of events) {
@@ -25,7 +25,7 @@ export function occurrences(events, from, to) {
       const start = n ? nth(event.start_on, event.repeat, n) : event.start_on
       if (start > (n ? last : to)) break
       const end = shiftDay(start, length)
-      if (end >= from && !event.skips?.includes(start)) out.push({ key: `${event.id}:${start}`, event, from: start, to: end })
+      if (end >= from && !event.skips?.includes(start)) out.push({ key: `${event.id}:${start}`, event, from: start, to: end, missed: !!event.missed?.includes(start) })
       if (!event.repeat || event.repeat === 'once') break
     }
   }
@@ -36,4 +36,6 @@ export function occurrences(events, from, to) {
 
 // '13:00:00' as 1pm, '09:45' as 9:45am
 export const clock = (t) => { const h = +t.slice(0, 2), m = t.slice(3, 5); return `${h % 12 || 12}${m === '00' ? '' : `:${m}`}${h < 12 ? 'am' : 'pm'}` }
+// Whether it's over: its last day has gone, or it ended earlier today.
+export const isPast = (x, day, time) => x.to < day || (x.to === day && !!x.event.start_time && !!x.event.end_time && x.event.end_time.slice(0, 5) <= time)
 export const timesOf = (e) => (e.start_time ? clock(e.start_time) + (e.end_time ? ` to ${clock(e.end_time)}` : '') : 'All day')

@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { ORG_COLORS } from '../lib/constants.js'
-import { fmtDate, monthEnd, monthStart, shiftDay, today as todayIs, weekday } from '../lib/dates.js'
-import { clock, daysBetween, EVENT_REPEATS, occurrences, timesOf } from '../lib/events.js'
+import { fmtDate, monthEnd, monthStart, shiftDay, timeNow, today as todayIs, weekday } from '../lib/dates.js'
+import { clock, daysBetween, EVENT_REPEATS, isPast, occurrences, timesOf } from '../lib/events.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LANES = 3 // events shown on a day before "more"
@@ -28,10 +29,11 @@ function layWeek(all, start) {
 }
 
 // The Schedule panel's Calendar: a month of events. Press a day to add one, or an event to change it.
-export default function Calendar({ events }) {
+export default function Calendar({ events, inbox }) {
   const { orgById } = useApp()
-  const now = todayIs()
-  const [month, setMonth] = useState(() => monthStart(now))
+  const now = todayIs(), time = timeNow()
+  const stateOf = (x) => (x.missed ? ' missed' : isPast(x, now, time) ? ' past' : '')
+  const [month, setMonth] = useKept('calendar-month', () => monthStart(now))
   const [edit, setEdit] = useState(null) // { day } for a new event, or { x } for one that's there
   const [day, setDay] = useState(null) // the day listed in full
   const first = shiftDay(month, -(weekday(month) % 7)) // weeks start on Sunday
@@ -68,8 +70,8 @@ export default function Calendar({ events }) {
               )
             })}
             {shown.map(({ x, a, b, lane, before, after }) => (
-              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event) }}
-                title={`${x.event.title}, ${timesOf(x.event)}`} aria-label={`${x.event.title}, ${long(x.from)}${x.to !== x.from ? ` to ${long(x.to)}` : ''}, ${timesOf(x.event)}`} onClick={() => setEdit({ x })}>
+              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}${stateOf(x)}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event) }}
+                title={`${x.event.title}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}`} aria-label={`${x.event.title}, ${long(x.from)}${x.to !== x.from ? ` to ${long(x.to)}` : ''}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}`} onClick={() => setEdit({ x })}>
                 {x.event.start_time && <em>{clock(x.event.start_time)}</em>}<span>{x.event.title}</span>
               </button>
             ))}
@@ -81,9 +83,9 @@ export default function Calendar({ events }) {
         <Popup title={long(day)} onClose={() => setDay(null)}>
           <div className="list">
             {onDay(day).map((x) => (
-              <button key={x.key} type="button" className="cal-li" onClick={() => setEdit({ x })}>
+              <button key={x.key} type="button" className={`cal-li${stateOf(x)}`} onClick={() => setEdit({ x })}>
                 <span className="cal-dot" style={{ background: colorOf(x.event) }} />
-                <span><b>{x.event.title}</b><small>{timesOf(x.event)} · {orgById(x.event.org_id)?.name}</small></span>
+                <span><b>{x.event.title}</b><small>{x.missed && 'Didn\'t happen · '}{timesOf(x.event)} · {orgById(x.event.org_id)?.name}</small></span>
               </button>
             ))}
             {!onDay(day).length && <p className="empty">Nothing on this day.</p>}
@@ -91,7 +93,7 @@ export default function Calendar({ events }) {
           <button type="button" className="btn primary" onClick={() => setEdit({ day })}>+ Add event</button>
         </Popup>
       )}
-      {edit && <EventForm key={edit.x?.key || edit.day} x={edit.x} day={edit.day} events={events} onClose={() => setEdit(null)} />}
+      {edit && <EventForm key={edit.x?.key || edit.day} x={edit.x} day={edit.day} events={events} inbox={inbox} onClose={() => setEdit(null)} />}
     </section>
   )
 }
@@ -116,7 +118,7 @@ function Popup({ title, onClose, children }) {
     </div>, document.body)
 }
 
-function EventForm({ x, day, events, onClose }) {
+function EventForm({ x, day, events, inbox, onClose }) {
   const { org, orgById, notify } = useApp()
   const e = x?.event, series = e && e.repeat !== 'once'
   const [f, setF] = useState({
@@ -138,6 +140,7 @@ function EventForm({ x, day, events, onClose }) {
     if (e) row.org_id = orgId
     // Days taken out belong to the old pattern, so a new one starts afresh.
     if (series && (row.start_on !== e.start_on || row.repeat !== e.repeat)) row.skips = []
+    if (e?.missed?.length && (row.start_on !== e.start_on || row.repeat !== e.repeat)) row.missed = []
     setBusy(true)
     const ok = e ? await events.update(e.id, row) : await events.add(row).catch(() => null) // failures are shown as a toast
     setBusy(false)
@@ -152,8 +155,29 @@ function EventForm({ x, day, events, onClose }) {
     if (await events.update(e.id, { skips: [...(e.skips || []), x.from] })) notify(`Deleted for ${fmtDate(x.from)} only`, () => events.update(e.id, { skips: e.skips || [] }))
   }
 
+  // Makes a task from the event, so it can be rearranged or followed up.
+  async function toInbox() {
+    onClose()
+    const task = await inbox.add({ title: e.title, org_id: e.org_id, note: `from the calendar, ${fmtDate(x.from)}`, bucket: 'attention' }).catch(() => null)
+    if (task) notify('Added to your inbox', () => inbox.remove(task.id))
+  }
+  // Only this date is marked. The rest of a repeating event carries on.
+  async function mark(missed) {
+    onClose()
+    const before = e.missed || []
+    if (!(await events.update(e.id, { missed: missed ? [...before, x.from] : before.filter((d) => d !== x.from) }))) return
+    notify(missed ? `Marked as didn't happen` : 'Mark taken off', () => events.update(e.id, { missed: before }), missed ? { label: 'Add to inbox', run: toInbox } : null)
+  }
+
   return (
     <Popup title={e ? 'Edit event' : 'New event'} onClose={onClose}>
+      {e && <div className="cal-mark">
+        <span className="small">{long(x.from)}{x.missed && <b>Didn't happen</b>}</span>
+        <div className="row wrap">
+          {(x.missed || x.from <= todayIs()) && <button type="button" className="btn ghost sm" onClick={() => mark(!x.missed)}>{x.missed ? 'It did happen' : 'Didn\'t happen'}</button>}
+          <button type="button" className="btn ghost sm" onClick={toInbox}>Add to inbox</button>
+        </div>
+      </div>}
       <form className="cal-form" onSubmit={submit}>
         {series && <p className="notice" style={{ margin: 0 }}>This repeats, so saving changes every one. The dates are for the first.</p>}
         <label className="field"><span>Title</span><input className="input" autoFocus={!e} required value={f.title} onChange={set('title')} placeholder="What's happening?" /></label>

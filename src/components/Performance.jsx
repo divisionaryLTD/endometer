@@ -6,6 +6,7 @@ import { pounds } from '../lib/money.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import { Bar } from './Tracking.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const VIEWS = ['Day', 'Week', 'Month', 'Year']
 const VIEW_KEY = 'endometer-performance'
@@ -24,7 +25,7 @@ const status = (x) => (x.future ? 'To come' : x.verdict ? VERDICTS[x.verdict].la
 // The dashboard's Performance section: how each day, week, month and year went against your targets.
 export default function Performance({ tracking, trackers, logs, done, onLog }) {
   const [view, setViewState] = useState(() => { try { const v = localStorage.getItem(VIEW_KEY); return VIEWS.includes(v) ? v : 'Month' } catch { return 'Month' } })
-  const [at, setAt] = useState(today)
+  const [at, setAt] = useKept('performance-at', today)
   const setView = (v) => { setViewState(v); try { localStorage.setItem(VIEW_KEY, v) } catch { /* storage off */ } }
   const error = trackers.error || logs.error
   if (error) return <p className="notice" style={{ margin: 0 }}>{error}</p>
