@@ -5,7 +5,7 @@ export const SECTIONS = [
   { id: 'items', title: 'Items', live: true, text: 'Todos, projects and processes, tracked from backlog to done' },
   { id: 'analytics', title: 'Analytics', text: 'Time across each business, money in and out, tasks done over time, weekly review' },
   { id: 'agents', title: 'Agents & automations', text: 'Background assistants, morning brief, trigger rules, activity log' },
-  { id: 'integrations', title: 'Integrations', text: 'Outlook mail and calendar, bank feeds, GitHub, website admin panels' },
+  { id: 'integrations', title: 'Integrations', live: true, text: 'Your bank feed, with Outlook, GitHub and website admin panels to come' },
   { id: 'calendar', title: 'Calendar & travel', text: 'Outlook calendar, trips between Chichester and Saltburn, time with the kids' },
   { id: 'documents', title: 'Documents', text: 'Contracts, invoices, receipts and important paperwork in one place' },
   { id: 'notes', title: 'Notes & ideas', text: 'Quick capture, business ideas, brain dumps and journal' },

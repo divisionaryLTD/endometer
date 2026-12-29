@@ -404,6 +404,19 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .m-loose .small { flex: 0 1 auto; }
 @media (max-width: 600px) { .m-loose { flex-wrap: wrap; } .m-loose .t { flex: 1 1 60%; } .m-loose .input { flex: 1 1 100%; } }
 
+/* Bank feed */
+.b-check { flex-wrap: wrap; }
+.b-check .t { flex-basis: 40%; }
+.b-check > .row { flex: 1 1 100%; }
+.b-check .btn { white-space: normal; text-align: left; }
+.input.b-match { flex: 0 1 180px; width: auto; }
+.b-row { flex-wrap: wrap; }
+.b-row .t { flex: 1 1 180px; }
+.b-row > .input { flex: 0 1 200px; width: auto; }
+.b-new { align-items: flex-end; }
+.b-new .field { flex: 0 1 180px; }
+@media (max-width: 600px) { .li:has(> .b-match) { flex-wrap: wrap; } .li:has(> .b-match) .t { flex-basis: 30%; } .input.b-match { order: 1; flex: 0 1 170px; margin: -4px 0 0 64px; } .b-new .field { flex: 1 1 100%; } }
+
 /* ------------------------------------------------ Tracking and Performance */
 :root { --good: #17784a; --good-text: #fff; --okay: #f3cf7a; --okay-text: #3d2c00; --off: #fbe3df; --off-text: #8a1c12; }
 [data-theme='night'] { --good: #2f9d68; --good-text: #04140c; --okay: #6b5316; --okay-text: #ffe9b5; --off: #3a1512; --off-text: #ffb4a8; }

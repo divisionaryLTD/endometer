@@ -23,6 +23,7 @@ import Performance from '../components/Performance.jsx'
 import { activity, buildTracking } from '../lib/tracking.js'
 import { today as todayIs } from '../lib/dates.js'
 import InboxQueues from '../components/InboxQueues.jsx'
+import { useBank } from '../lib/bank.js'
 import { useKept } from '../lib/useKept.js'
 
 const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
@@ -50,6 +51,7 @@ export default function Dashboard() {
   const [when, setWhen] = useKept('dash-when', SCHEDULE[0])
   const links = useList('links')
   const money = useList('money')
+  const bank = useBank(money)
   const launches = useList('launches')
   const trackers = useList('trackers')
   const logs = useList('tracker_logs')
@@ -160,7 +162,7 @@ export default function Dashboard() {
             {SECTIONS.map((x) => <button key={x} type="button" aria-pressed={x === section} onClick={() => setSection(x)}>{x}</button>)}
           </div>
           {section === 'Money' && (
-            <Money list={money} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
+            <Money list={money} bank={bank} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
               onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
           )}
           {section === 'Status' && <Status />}

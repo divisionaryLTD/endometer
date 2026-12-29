@@ -1,6 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '29 December 2026', items: [
+    'Bank feed: connect your bank through Lunch Flow in More, Integrations, for your real balance and transactions in Money',
+    'Bank transactions that look like something you already entered wait for you to match them, so nothing counts twice',
     'Projects hold tasks: link anything in the inbox or a queue to a project, or leave it without one',
     'Projects on the dashboard, after Status: every project with how many of its tasks are done. Open one to see and add its tasks',
     'Show one project\'s tasks across the inbox and queues, or just those with no project',
