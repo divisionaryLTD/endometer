@@ -678,3 +678,57 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
   .pr-run-t { flex-basis: 100%; }
   .pr-run .pj-bar { flex: 1 1 120px; }
 }
+
+/* Calendar */
+.sched b { font-weight: inherit; overflow-wrap: anywhere; }
+.sched small { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.sched small .dot { width: 8px; }
+.cal { padding: 0; overflow: hidden; }
+.cal-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 16px; }
+.cal-top h2 { flex: 1; margin: 0 0 0 8px; font-size: 20px; }
+.cal-days, .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-days span { padding: 8px 0; text-align: center; font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+.cal-week { grid-template-rows: 34px repeat(3, 25px) 26px; border-top: 1px solid var(--line); }
+.cal-day { grid-row: 1 / -1; display: flex; justify-content: center; align-items: flex-start; padding: 5px 0 0; border: 0; border-left: 1px solid var(--line); background: none; font: inherit; font-size: 13px; color: var(--text2); cursor: pointer; }
+.cal-day:first-child { border-left: 0; }
+.cal-day:hover { background: var(--bg); }
+.cal-day:focus-visible { outline-offset: -3px; }
+.cal-day.out { color: var(--muted); opacity: .75; }
+.cal-day span { min-width: 25px; padding: 3px 6px; border-radius: 99px; line-height: 19px; text-align: center; }
+.cal-day i { font-style: normal; }
+.cal-day.now span { background: var(--btn); color: var(--btn-text); font-weight: 700; }
+.cal-ev { z-index: 1; display: flex; align-items: center; gap: 5px; min-width: 0; height: 22px; margin: 0 4px; padding: 0 7px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.cal-ev::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ev); }
+.cal-ev:hover { background: var(--hl); }
+.cal-ev span { overflow: hidden; text-overflow: ellipsis; }
+.cal-ev em { flex: none; font-style: normal; }
+.cal-ev.bar { background: var(--ev); color: #fff; font-weight: 600; }
+.cal-ev.bar::before { content: none; }
+.cal-ev.bar:hover { filter: brightness(.9); }
+.cal-ev.before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-ev.after { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.cal-more { z-index: 1; grid-row: 5; justify-self: start; height: 22px; margin: 0 4px; padding: 0 7px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--text2); cursor: pointer; }
+.cal-more:hover { background: var(--hl); }
+.cal-li { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 4px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cal-li:hover { background: var(--hl); }
+.cal-li b, .cal-li small { display: block; overflow-wrap: anywhere; }
+.cal-li b { font-size: 15px; font-weight: 600; }
+.cal-li small { font-size: 13px; color: var(--muted); }
+.cal-dot { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+.cal-pop:focus { outline: none; }
+.cal-form { display: flex; flex-direction: column; gap: 14px; }
+.cal-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cal-two .input { min-width: 0; width: 100%; }
+.cal-form .btn[aria-pressed='true'] { border-color: var(--text); color: var(--text); font-weight: 600; }
+@media (max-width: 760px) {
+  .cal-top { padding: 12px; }
+  .cal-top h2 { order: -1; flex: 1 1 100%; margin: 0; }
+  .cal-top .btn.primary { margin-left: auto; }
+  .cal-day i, .cal-ev em, .cal-ev:not(.bar)::before { display: none; }
+  .cal-ev { margin: 0 1px; padding: 0 3px; font-size: 11px; border-radius: 4px; }
+  .cal-ev:not(.bar) { box-shadow: inset 3px 0 0 var(--ev); padding-left: 6px; }
+  .cal-ev span { text-overflow: clip; }
+  .cal-more { justify-self: center; margin: 0; padding: 0 4px; }
+  .cal-more::before { content: '+'; }
+  .cal-more span { display: none; }
+}

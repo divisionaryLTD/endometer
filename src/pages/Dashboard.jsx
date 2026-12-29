@@ -5,14 +5,16 @@ import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
 import { useProjects } from '../lib/useProjects.js'
 import { useProcesses } from '../lib/useProcesses.js'
-import { SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
+import { safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import Money from '../components/Money.jsx'
+import Calendar from '../components/Calendar.jsx'
 import Processes from '../components/Processes.jsx'
 import ProcessTag from '../components/ProcessTag.jsx'
 import Projects from '../components/Projects.jsx'
+import Schedule from '../components/Schedule.jsx'
 import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
@@ -25,6 +27,7 @@ const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
 const SECTIONS = ['Money', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
+const SCHEDULE = ['Schedule', 'Calendar']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -36,6 +39,8 @@ export default function Dashboard() {
   const processes = useProcesses(items, inbox, queues)
   const [openProcess, setOpenProcess] = useState(null)
   const [openProject, setOpenProject] = useState(null)
+  const events = useList('events')
+  const [when, setWhen] = useState(SCHEDULE[0])
   const links = useList('links')
   const money = useList('money')
   const launches = useList('launches')
@@ -91,7 +96,7 @@ export default function Dashboard() {
       <div className="top">
         <div>
           <div className="dh">
-            <h1 aria-live="polite">{cur === PANELS.length - 1 ? section : TITLES[cur]}</h1>
+            <h1 aria-live="polite">{cur === PANELS.length - 1 ? section : PANELS[cur] === 'Schedule' ? when : TITLES[cur]}</h1>
             <div className="pager">
               <button type="button" className="arr" onClick={() => go(cur - 1)} disabled={cur === 0} aria-label="Previous panel"><IconLeft /></button>
               <button type="button" className="arr" onClick={() => go(cur + 1)} disabled={cur === PANELS.length - 1} aria-label="Next panel"><IconRight /></button>
@@ -127,14 +132,11 @@ export default function Dashboard() {
             onOpenProcess={(id) => { setOpenProcess(id); setSection('Processes'); go(PANELS.length - 1) }} />
         </section>
 
-        <section className="slide card" aria-label="Schedule">
-          <div className="sched">
-            {SAMPLE_SCHEDULE.map(([t, w], k) => {
-              const h = +t.slice(0, 2), next = SAMPLE_SCHEDULE[k + 1] ? +SAMPLE_SCHEDULE[k + 1][0].slice(0, 2) : 24, hr = new Date().getHours()
-              return <div key={t} className={hr >= h && hr < next ? 'now' : ''}><span>{t}</span>{w}</div>
-            })}
+        <section className="slide stack" aria-label="Schedule">
+          <div className="q-tabs" role="group" aria-label="Schedule sections">
+            {SCHEDULE.map((x) => <button key={x} type="button" aria-pressed={x === when} onClick={() => setWhen(x)}>{x}</button>)}
           </div>
-          <p className="note">Sample day. Your Outlook calendar fills this once connected.</p>
+          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">

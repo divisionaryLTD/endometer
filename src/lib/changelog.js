@@ -8,6 +8,9 @@ export const CHANGELOG = [
     'Processes are blueprints: list the steps once and choose where each lands, then press Run each time you do it',
     'Each run is numbered, and its steps arrive in your inbox or queues one at a time as you finish the one before',
     'Steps are labelled with their process, run number and place, like Step 3 of 4, so they stand out from tasks',
+    'The Schedule panel has two tabs: Schedule for today, and Calendar',
+    'Calendar shows a month at a time. Press a day to add an event, or an event to change it',
+    'Events can last several days, have a time, repeat, and use their own colour',
   ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',
