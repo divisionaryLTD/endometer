@@ -50,7 +50,7 @@ export const FEATURE_GROUPS = [
   ] },
   { name: 'Organisations', to: '/more/settings', features: [
     { id: 'org-switch', name: 'Organisation picker', desc: 'See everything together, or focus on one business or part of life. Use the arrows to switch quickly, or press the name for the list.' },
-    { id: 'org-look', name: 'Names, colours and icons', desc: 'Give each organisation its own name, colour and uploaded icon.' },
+    { id: 'org-look', name: 'Names, colours and icons', desc: 'Give each organisation its own name, colour (any hex code) and uploaded icon.' },
     { id: 'org-hide', name: 'Hide organisations', desc: 'Take one out of the picker, lists and dashboard without deleting anything.' },
   ] },
   { name: 'Chrome extension', features: [

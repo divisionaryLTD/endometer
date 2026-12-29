@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { ORG_COLORS } from '../lib/constants.js'
 import { makeIcon } from '../lib/icon.js'
+import ColorPicker from './ColorPicker.jsx'
 import OrgTile from './OrgTile.jsx'
 
 // Adds an organisation, or edits one when given `org`.
@@ -55,7 +56,7 @@ export default function OrgModal({ org, onClose }) {
         <label className="field"><span>Name</span><input className="input" autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Easy Repair" /></label>
         <div className="field"><span>Icon</span>
           <div className="row wrap">
-            <OrgTile large org={{ name: name || org?.name || '?', color, icon }} />
+            <OrgTile large org={{ name: name || org?.name || '?', color: color || org?.color, icon }} />
             <button type="button" className="btn ghost sm" disabled={busy} onClick={() => file.current.click()}>{icon ? 'Change icon' : 'Upload icon'}</button>
             {icon && <button type="button" className="btn ghost sm" disabled={busy} onClick={() => setIcon(null)}>Remove</button>}
             <input ref={file} type="file" accept="image/*" hidden onChange={choose} aria-label="Icon file" />
@@ -66,20 +67,9 @@ export default function OrgModal({ org, onClose }) {
         {error && <div className="error" role="alert">{error}</div>}
         <div className="row end">
           <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
-          <button className="btn primary" disabled={busy || !name.trim()}>{org ? 'Save' : 'Create'}</button>
+          <button className="btn primary" disabled={busy || !name.trim() || !color}>{org ? 'Save' : 'Create'}</button>
         </div>
       </form>
     </div>
-  )
-}
-
-function ColorPicker({ value, onChange }) {
-  return (
-    <fieldset className="colors">
-      <legend>Colour</legend>
-      {ORG_COLORS.map((c) => (
-        <button key={c} type="button" className="swatch" style={{ background: c }} aria-label={`Colour ${c}`} aria-pressed={c === value} onClick={() => onChange(c)} />
-      ))}
-    </fieldset>
   )
 }

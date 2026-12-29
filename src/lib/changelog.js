@@ -22,6 +22,7 @@ export const CHANGELOG = [
     'Filter the roadmap to add your projects, launches and long calendar events to it',
     'Projects have start and finish dates',
     'Arrows beside the organisation name switch to the one before or after. Press the name or icon for the full list',
+    'Give an organisation, calendar event or roadmap item any colour with its hex code',
   ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',
