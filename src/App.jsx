@@ -90,10 +90,11 @@ export default function App() {
   }, [updateOrg, switchOrg])
 
   // Pass `undo` to offer an Undo button, which keeps the message up for longer.
-  const notify = useCallback((msg, undo) => {
-    setToast({ msg, undo })
+  // `also` adds a second button: { label, run }.
+  const notify = useCallback((msg, undo, also) => {
+    setToast({ msg, undo, also })
     clearTimeout(window.__emToast)
-    window.__emToast = setTimeout(() => setToast(null), undo ? 7000 : 2600)
+    window.__emToast = setTimeout(() => setToast(null), also ? 10000 : undo ? 7000 : 2600)
   }, [])
 
   // Pinned apps belong to the person, not the organisation, so they load once per sign-in.
@@ -178,6 +179,7 @@ export default function App() {
       {toast && (
         <div className={`toast${toast.undo ? ' has-undo' : ''}`} role="status">{toast.msg}
           {toast.undo && <button type="button" onClick={() => { setToast(null); toast.undo() }}>Undo</button>}
+          {toast.also && <button type="button" onClick={() => { setToast(null); toast.also.run() }}>{toast.also.label}</button>}
         </div>
       )}
     </Ctx.Provider>

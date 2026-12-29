@@ -24,7 +24,7 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
 - **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on a computer only; the phone bottom bar always has three sections), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.
-- **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done.
+- **Items:** todos, projects and processes on a board from Backlog to In progress, On hold and Done. Open a project to see its tasks: they live in the inbox and queues, and each can be linked to one project or none.
 - **Settings:** organisations (add, rename, colour, icon, hide), Day/Night, your account, and resetting demo data.
 - **Features:** everything Endometer does (the list lives in `src/lib/features.js`), with your 0 to 5 star ratings and notes. A second tab holds your feature requests, marked New, Planned or Done. Requests can also start a Claude Code chat once that's set up: see `docs/claude-chats.md`.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
@@ -48,7 +48,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money), then `supabase/migrations/20261224200000_tracking.sql` (Tracking and Performance), then `supabase/migrations/20261224210000_components.sql` (Status), then `supabase/migrations/20261225100000_component_in_progress.sql` (the In progress status), then `supabase/migrations/20261228210000_component_issue.sql` (the Issue status), then `supabase/migrations/20261228220000_component_warning.sql` (the Warning status), then `supabase/migrations/20261228230000_component_manual_progress.sql` (progress from cards, or given by hand), then `supabase/migrations/20261228240000_component_backlog.sql` (the Backlog column).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money), then `supabase/migrations/20261224200000_tracking.sql` (Tracking and Performance), then `supabase/migrations/20261224210000_components.sql` (Status), then `supabase/migrations/20261225100000_component_in_progress.sql` (the In progress status), then `supabase/migrations/20261228210000_component_issue.sql` (the Issue status), then `supabase/migrations/20261228220000_component_warning.sql` (the Warning status), then `supabase/migrations/20261228230000_component_manual_progress.sql` (progress from cards, or given by hand), then `supabase/migrations/20261228240000_component_backlog.sql` (the Backlog column), then `supabase/migrations/20261229100000_project_tasks.sql` (tasks in projects), then `supabase/migrations/20261229110000_processes.sql` (processes).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -79,9 +79,11 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 ## Data model
 
 - `organisations` (name, colour, icon as a small PNG data URL, hidden) and `org_members` (owner, admin or member). New organisations are created with `create_organisation()`, which makes you the owner.
-- `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done, queue_id (empty = the inbox, or Waiting/Money by its bucket), position.
+- `inbox`: title, note, due (free text), bucket (`attention`, `waiting`, `money`), done, queue_id (empty = the inbox, or Waiting/Money by its bucket), position, project_id (the `items` row of type `project` it's for, in the same organisation; empty = no project), run_id and step_no (set on a step of a process run).
 - `queues`: name, org_id (empty = all organisations), bucket (only on the built-in Waiting and Money), hidden, position. They belong to you.
 - `items`: title, type (`todo`, `project`, `process`), status (`backlog`, `progress`, `hold`, `done`).
+- `process_steps`: process_id (an `items` row of type `process`), title, queue_id and bucket (where it lands), position.
+- `process_runs`: process_id, number, steps (its own copy, so changing the blueprint never changes a run already going), step (the one it has reached), status (`running`, `done`, `stopped`). Started with `start_process()`. A trigger on `inbox` brings in the next step when one is finished.
 - `links`: title, url, status (`keep`, `experiment`), pinned.
 - `launches`: title, kind (`site`, `page`, `content`), url, go_live (date), repeat (`once`, `weekly`, `monthly`), live, live_on (date).
 - `money`: kind (`account`, `bill`, `owed`, `budget`), title, amount (pounds), due, repeat (`once`, `weekly`, `monthly`, `yearly`), subscription, done, done_on, budget_id (the `budget` row a bill counts towards; a budget's amount is its monthly limit). A `bill` or `owed` row that's done is a transaction.
@@ -98,6 +100,8 @@ The three Features tables and your queues belong to you, and only you can see th
 - `src/lib/api.js`: all data access (Supabase, or demo mode in the browser).
 - `src/lib/useList.js`: loads a table for the chosen organisation, with add, update and remove.
 - `src/lib/useQueues.js`: your queues, and which one each inbox row is in.
+- `src/lib/useProjects.js`: projects, and linking tasks to them.
+- `src/lib/useProcesses.js`: processes, their steps and runs.
 - `src/App.jsx`: sign-in, organisations, theme, and the sidebar/bottom bar.
 - `src/pages/`: Dashboard, Admin, More, and `more/` for each section.
 - `public/`: logo, favicon (the E from the wordmark), app icons and web manifest.

@@ -3,11 +3,16 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
+import { useProjects } from '../lib/useProjects.js'
+import { useProcesses } from '../lib/useProcesses.js'
 import { SAMPLE_SCHEDULE, safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
 import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import Money from '../components/Money.jsx'
+import Processes from '../components/Processes.jsx'
+import ProcessTag from '../components/ProcessTag.jsx'
+import Projects from '../components/Projects.jsx'
 import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
@@ -19,7 +24,7 @@ const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
-const SECTIONS = ['Money', 'Status', 'Tracking', 'Performance', 'Apps', 'Artifacts']
+const SECTIONS = ['Money', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -27,6 +32,10 @@ export default function Dashboard() {
   const inbox = useList('inbox')
   const queues = useQueues()
   const items = useList('items')
+  const projects = useProjects(items, inbox)
+  const processes = useProcesses(items, inbox, queues)
+  const [openProcess, setOpenProcess] = useState(null)
+  const [openProject, setOpenProject] = useState(null)
   const links = useList('links')
   const money = useList('money')
   const launches = useList('launches')
@@ -105,15 +114,17 @@ export default function Dashboard() {
             <h2>Next up</h2>
             <List empty="Nothing needs you right now.">
               {[
-                ...needsYou.slice(0, 3).map((i) => <NextRow key={i.id} item={i} />),
-                ...heads.slice(0, 4).map(({ q, list }) => <NextRow key={list[0].id} item={list[0]} queue={q} />),
+                ...needsYou.slice(0, 3).map((i) => <NextRow key={i.id} item={i} step={processes.stepInfo(i)} />),
+                ...heads.slice(0, 4).map(({ q, list }) => <NextRow key={list[0].id} item={list[0]} queue={q} step={processes.stepInfo(list[0])} />),
               ]}
             </List>
           </section>
         </section>
 
         <section className="slide" aria-label="Inbox">
-          <InboxQueues list={inbox} queues={queues} focusAdd={focusAdd} show={showQueue} />
+          <InboxQueues list={inbox} queues={queues} projects={projects} processes={processes} focusAdd={focusAdd} show={showQueue}
+            onOpenProject={(id) => { setOpenProject(id); setSection('Projects'); go(PANELS.length - 1) }}
+            onOpenProcess={(id) => { setOpenProcess(id); setSection('Processes'); go(PANELS.length - 1) }} />
         </section>
 
         <section className="slide card" aria-label="Schedule">
@@ -135,6 +146,8 @@ export default function Dashboard() {
               onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
           )}
           {section === 'Status' && <Status />}
+          {section === 'Projects' && <Projects projects={projects} items={items} inbox={inbox} queues={queues} openId={openProject} onOpen={setOpenProject} />}
+          {section === 'Processes' && <Processes processes={processes} items={items} queues={queues} openId={openProcess} onOpen={setOpenProcess} />}
           {section === 'Tracking' && <Tracking tracking={tracking} trackers={trackers} logs={logs} day={logDay} onDay={setLogDay} />}
           {section === 'Performance' && (
             <Performance tracking={tracking} trackers={trackers} logs={logs} done={done} onLog={(d) => { setLogDay(d); setSection('Tracking') }} />
@@ -186,12 +199,12 @@ function PinnedRow({ link }) {
 }
 
 // A row in Next up. `queue` is set when it's the first in one of your queues.
-function NextRow({ item, queue }) {
+function NextRow({ item, queue, step }) {
   const { orgById } = useApp()
   const o = orgById(item.org_id)
   return (
     <div className="li">
-      <div className="t"><b>{item.title}</b><small><OrgDot org={o} />{o?.name}{queue ? ` · next in ${queue.name}` : item.note ? ` · ${item.note}` : ''}</small></div>
+      <div className="t"><b>{item.title}</b>{step && <ProcessTag step={step} />}<small><OrgDot org={o} />{o?.name}{queue ? ` · next in ${queue.name}` : item.note ? ` · ${item.note}` : ''}</small></div>
       {item.due && <span className="due">{item.due}</span>}
     </div>
   )

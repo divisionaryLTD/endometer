@@ -17,7 +17,7 @@ let HIDDEN = [] // hidden organisations, left out of "All organisations"
 
 // The columns each table accepts from the app.
 const FIELDS = {
-  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position'],
+  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position', 'project_id', 'run_id', 'step_no'],
   items: ['org_id', 'title', 'type', 'status'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
@@ -27,6 +27,8 @@ const FIELDS = {
   components: ['org_id', 'title', 'status', 'progress', 'manual_progress', 'details'],
   component_tasks: ['org_id', 'component_id', 'title', 'lane', 'done'],
   component_activity: ['org_id', 'component_id', 'title'],
+  process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position'],
+  process_runs: [], // changed only by startProcess, stopRun and resumeRun
 }
 function pick(table, obj) {
   const out = {}
@@ -44,6 +46,8 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if (table.startsWith('process') && ['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Processes aren\'t switched on yet. Run supabase/migrations/20261229110000_processes.sql in Endometer\'s Supabase project, then reload this page.')
+  if (table === 'inbox' && res.error?.message?.includes('project_id')) throw new Error('Adding tasks to projects isn\'t switched on yet. Run supabase/migrations/20261229100000_project_tasks.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'components' && res.error?.code === '23514' && res.error.message?.includes('status')) throw new Error('That status isn\'t switched on yet. Run supabase/migrations/20261228230000_component_manual_progress.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'components' && res.error?.message?.includes('manual_progress')) throw new Error('Giving the % yourself isn\'t switched on yet. Run supabase/migrations/20261228230000_component_manual_progress.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'component_tasks' && res.error?.code === '23514' && res.error.message?.includes('lane')) throw new Error('Backlog isn\'t switched on yet. Run supabase/migrations/20261228240000_component_backlog.sql in Endometer\'s Supabase project, then try again.')
@@ -124,6 +128,19 @@ const remote = {
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
+  // Processes. Finishing a step brings in the next in the database: see step_ticked() in the processes SQL.
+  async startProcess(id) { return checkTable('process', await supabase.rpc('start_process', { process: id })) },
+  async stopRun(id) { checkTable('process', await supabase.rpc('stop_run', { run: id })) },
+  async resumeRun(id) { checkTable('process', await supabase.rpc('resume_run', { run: id })) },
+
+  // Whether tasks can be linked to projects yet, which needs a column from the project tasks SQL.
+  async projectsReady() {
+    const res = await supabase.from('inbox').select('project_id').limit(1)
+    if (res.error?.code === '42703') return false
+    check(res)
+    return true
+  },
+
   // Dashboard queues. They belong to you, not to an organisation.
   async listQueues() {
     const get = () => supabase.from('queues').select('*').order('position')
@@ -188,8 +205,16 @@ function seed() {
     .map((title, i) => component('Dialbase', title, { progress: 14, created_at: new Date(Date.now() + i).toISOString() }))
   const portal = parts7[1]
   const task = (c, lane, title) => row('component_tasks', 'Dialbase', { component_id: c.id, title, lane, done: false })
+  const pricing = row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress' })
+  const check = row('items', 'Personal', { title: 'Weekly money check', type: 'process', status: 'progress' })
+  const steps = [['Update account balances', 'money'], ['Chase anything owed', 'money'], ['Pay the bills due this week', 'money'], ['Look over the budget', 'attention']]
+    .map(([title, bucket], i) => row('process_steps', 'Personal', { process_id: check.id, title, bucket, queue_id: null, position: i + 1 }))
+  const run = row('process_runs', 'Personal', { process_id: check.id, number: 1, steps: steps.map(({ title, bucket }) => ({ title, bucket, queue_id: null })), step: 2, status: 'running' })
+  const stepRow = (n, done) => row('inbox', 'Personal', { title: steps[n - 1].title, note: null, due: null, bucket: steps[n - 1].bucket, done, run_id: run.id, step_no: n })
   return {
     orgs,
+    process_steps: steps,
+    process_runs: [run],
     components: parts7,
     component_tasks: [task(portal, 'now', 'Now example task'), task(portal, 'next', 'Next example task'), task(portal, 'later', 'Later example task')],
     component_activity: [],
@@ -197,6 +222,7 @@ function seed() {
     tracker_logs: logs,
     queues: [...BUILT_IN.map((q) => ({ ...q, id: uid(), org_id: null, hidden: false })), calls, jobs],
     inbox: [
+      stepRow(1, true), stepRow(2, false),
       queued(calls, 1, 'Customer asking about a quote', 'second time calling', 'Today'),
       queued(calls, 2, 'Supplier about a parts delivery', null, 'Today'),
       queued(calls, 3, 'Customer moving their appointment', null, 'Tomorrow'),
@@ -204,6 +230,8 @@ function seed() {
       queued(jobs, 2, 'Confirm the next visit time', null, 'Mon'),
       row('inbox', 'Easy Repair', { title: 'Reply to quote request', note: 'new lead', due: 'Today', bucket: 'attention', done: false }),
       row('inbox', 'Zensite', { title: 'Send first website proposal', note: 'deadline', due: 'Wed', bucket: 'attention', done: false }),
+      row('inbox', 'Zensite', { title: 'Write the pricing page copy', note: null, due: 'Thu', bucket: 'attention', done: false, project_id: pricing.id }),
+      row('inbox', 'Zensite', { title: 'Agree the three price plans', note: null, due: null, bucket: 'attention', done: true, project_id: pricing.id }),
       row('inbox', 'Personal', { title: 'Book travel north', note: 'trip coming up', due: 'Fri', bucket: 'attention', done: false }),
       row('inbox', 'Easy Repair', { title: 'Chase unpaid invoice', note: 'owed to you', due: 'Overdue', bucket: 'money', done: false }),
       row('inbox', 'Endometer', { title: 'Renew Endometer domain', note: 'bill due', due: 'Next week', bucket: 'money', done: false }),
@@ -211,8 +239,8 @@ function seed() {
       row('inbox', 'Easy Repair', { title: 'Waiting on partner sign-off', note: 'waiting', due: '3 days', bucket: 'waiting', done: false }),
     ],
     items: [
-      row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress' }),
-      row('items', 'Personal', { title: 'Weekly money check', type: 'process', status: 'progress' }),
+      pricing,
+      check,
       row('items', 'Easy Repair', { title: 'Town-level pages for Easy Repair', type: 'project', status: 'backlog' }),
       row('items', 'Dialbase', { title: 'Choose Dialbase hosting', type: 'todo', status: 'hold' }),
       row('items', 'Endometer', { title: 'Connect Outlook to Endometer', type: 'todo', status: 'backlog' }),
@@ -249,6 +277,28 @@ const db = () => {
   return mem
 }
 const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
+
+// The demo's copy of the functions in the processes SQL.
+const findRun = (id) => db().process_runs.find((r) => r.id === id)
+function landStep(run, n) {
+  Object.assign(run, { step: n, updated_at: now() })
+  const s = run.steps[n - 1]
+  if (!s || mem.inbox.some((r) => r.run_id === run.id && r.step_no === n)) return
+  const queue_id = mem.queues.some((q) => q.id === s.queue_id) ? s.queue_id : null
+  mem.inbox.push({ id: uid(), org_id: run.org_id, title: s.title, note: null, due: null, bucket: s.bucket, queue_id, run_id: run.id, step_no: n, done: false, position: Date.now() / 1000, created_at: now(), updated_at: now() })
+}
+function stepTicked(row) {
+  const run = findRun(row.run_id)
+  if (!run || run.status === 'stopped') return
+  if (row.done && row.step_no === run.step) {
+    if (run.step < run.steps.length) landStep(run, run.step + 1)
+    else Object.assign(run, { status: 'done', updated_at: now() })
+  } else if (!row.done && row.step_no === run.step && run.status === 'done') Object.assign(run, { status: 'running', updated_at: now() })
+  else if (!row.done && row.step_no === run.step - 1 && run.status === 'running') {
+    mem.inbox = mem.inbox.filter((r) => !(r.run_id === run.id && r.step_no === run.step && !r.done))
+    run.step = row.step_no
+  }
+}
 
 const local = {
   async session() { return sessionStorage.getItem('endometer-demo-in') ? { user: { email: 'demo@endometer.com' } } : null },
@@ -287,6 +337,7 @@ const local = {
       tracker_logs: { amount: 1 },
       components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
+      process_steps: { bucket: 'attention', queue_id: null },
     }[table]
     const x = { id: uid(), created_at: now(), updated_at: now(), ...defaults, ...r }
     db()[table].push(x); commit(); return later(x)
@@ -294,12 +345,39 @@ const local = {
   async update(table, id, patch) {
     const r = pick(table, patch); needTitle(r)
     const x = db()[table].find((y) => y.id === id)
-    Object.assign(x, r, { updated_at: now() }); commit(); return later(x)
+    const ticked = table === 'inbox' && x.run_id && 'done' in r && r.done !== x.done
+    Object.assign(x, r, { updated_at: now() })
+    if (ticked) stepTicked(x)
+    commit(); return later(x)
   },
   async remove(table, id) {
     mem[table] = db()[table].filter((r) => r.id !== id)
     if (table === 'components') for (const t of ['component_tasks', 'component_activity']) mem[t] = mem[t].filter((r) => r.component_id !== id)
+    if (table === 'items') {
+      for (const r of mem.inbox) { if (r.project_id === id) r.project_id = null; if (r.run_id && findRun(r.run_id)?.process_id === id) r.run_id = null }
+      for (const t of ['process_steps', 'process_runs']) mem[t] = mem[t].filter((r) => r.process_id !== id)
+    }
     if (table === 'trackers') mem.tracker_logs = mem.tracker_logs.filter((l) => l.tracker_id !== id)
+    commit()
+  },
+
+  async projectsReady() { return true },
+
+  async startProcess(id) {
+    const p = db().items.find((i) => i.id === id), list = mem.process_steps.filter((s) => s.process_id === id).sort((a, b) => a.position - b.position)
+    if (!list.length) throw new Error('Add a step to the process first.')
+    const number = Math.max(0, ...mem.process_runs.filter((r) => r.process_id === id).map((r) => r.number)) + 1
+    const run = { id: uid(), org_id: p.org_id, process_id: id, number, steps: list.map(({ title, queue_id, bucket }) => ({ title, queue_id, bucket })), step: 1, status: 'running', created_at: now(), updated_at: now() }
+    mem.process_runs.push(run); landStep(run, 1); commit(); return later(run)
+  },
+  async stopRun(id) {
+    Object.assign(findRun(id), { status: 'stopped', updated_at: now() })
+    mem.inbox = mem.inbox.filter((r) => r.run_id !== id || r.done); commit()
+  },
+  async resumeRun(id) {
+    const run = findRun(id)
+    run.status = 'running'
+    if (!mem.inbox.some((r) => r.run_id === id && !r.done)) landStep(run, run.step)
     commit()
   },
 

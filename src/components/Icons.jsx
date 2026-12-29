@@ -15,6 +15,7 @@ export const IconGrip = () => <svg className="grip" aria-hidden="true" width="12
 export const IconMoon = () => <I size={18} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
 export const IconSun = () => <I size={18}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></I>
 export const IconTrash = () => <I size={18} sw={1.8} d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
+export const IconRepeat = () => <I size={14} d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3" />
 export const IconEdit = () => <I size={18} sw={1.8} d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" />
 const S = (d) => () => <I sw={1.8} d={d} />
 export const SectionIcons = {
