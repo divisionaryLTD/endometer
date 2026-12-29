@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
+import { fmtDate } from '../lib/dates.js'
 import { INBOX, rowsIn } from '../lib/useQueues.js'
 import { STATUSES } from '../lib/constants.js'
 import { IconLeft, IconTrash } from './Icons.jsx'
@@ -70,7 +71,7 @@ export default function Projects({ projects, items, inbox, queues, openId, onOpe
 
 // One project: its progress and its tasks, whichever queue each is waiting in.
 export function ProjectView({ p, projects, items, inbox, queues, onBack }) {
-  const { orgById } = useApp()
+  const { orgById, notify } = useApp()
   const [to, setTo] = useState('inbox')
   const o = orgById(p.org_id), tasks = projects.tasksOf(p.id), n = count(tasks)
   const all = [INBOX, ...queues.queues]
@@ -78,6 +79,15 @@ export function ProjectView({ p, projects, items, inbox, queues, onBack }) {
   const finished = tasks.filter((t) => t.done).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   const choices = all.filter((q) => !q.hidden && (!q.org_id || q.org_id === p.org_id))
   const q = choices.find((x) => x.id === to) || INBOX
+  // Saved on leaving the box, not while a date is half typed.
+  const setDate = (k) => (e) => {
+    const v = e.target.value || null
+    if (v === (p[k] || null)) return
+    const patch = { [k]: v }
+    if (k === 'start_on' && v && p.end_on && p.end_on < v) patch.end_on = v
+    if (k === 'end_on' && v && p.start_on && v < p.start_on) { e.target.value = p.end_on || ''; return notify(`That's before it starts, on ${fmtDate(p.start_on)}.`) }
+    items.update(p.id, patch)
+  }
   const removeTask = (r) => projects.link(r, null)
 
   return (
@@ -95,6 +105,10 @@ export function ProjectView({ p, projects, items, inbox, queues, onBack }) {
           <button type="button" className="s-ico" aria-label={`Delete ${p.title}`} title="Delete project. Its tasks are kept." onClick={async () => { if (await projects.remove(p)) onBack() }}><IconTrash /></button>
         </div>
         <span className="tagname"><OrgDot org={o} />{o?.name}</span>
+        <div className="pj-dates">
+          <label className="field"><span>Starts</span><input key={`s${p.start_on}`} className="input" type="date" defaultValue={p.start_on || ''} onBlur={setDate('start_on')} /></label>
+          <label className="field"><span>Finishes</span><input key={`e${p.end_on}`} className="input" type="date" defaultValue={p.end_on || ''} onBlur={setDate('end_on')} /></label>
+        </div>
         {projects.ready && <div className="pj-prog wide"><Bar title={p.title} n={n} /><small>{n.total ? `${n.done} of ${n.total} done` : 'No tasks yet'}</small></div>}
         {n.total > 0 && n.done === n.total && p.status !== 'done' && (
           <div className="notice row between wrap"><span>Every task is done.</span><button type="button" className="btn primary sm" onClick={() => projects.setStatus(p.id, 'done')}>Mark project done</button></div>

@@ -18,6 +18,9 @@ export const CHANGELOG = [
     'Schedule is now a list you tick off, one row for each thing, with how many are done. Look back or ahead with the arrows',
     'Add your own routine to Schedule, like brushing teeth: every day, weekdays, chosen days or just once. It stays out of the calendar',
     'Events ticked off in Schedule show a tick and fade in Calendar too',
+    'Roadmap, after Calendar: plan goals and milestones on a timeline, in Now, Next and Later, or month by month',
+    'Filter the roadmap to add your projects, launches and long calendar events to it',
+    'Projects have start and finish dates',
   ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',

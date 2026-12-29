@@ -16,6 +16,7 @@ import Processes from '../components/Processes.jsx'
 import ProcessTag from '../components/ProcessTag.jsx'
 import Projects from '../components/Projects.jsx'
 import Schedule from '../components/Schedule.jsx'
+import Roadmap from '../components/Roadmap.jsx'
 import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
@@ -29,7 +30,7 @@ const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
 const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
 const SECTIONS = ['Money', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
-const SCHEDULE = ['Schedule', 'Calendar']
+const SCHEDULE = ['Schedule', 'Calendar', 'Roadmap']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
@@ -43,6 +44,7 @@ export default function Dashboard() {
   const [openProject, setOpenProject] = useKept('dash-project', null)
   const events = useList('events')
   const routine = useList('routine')
+  const roadmap = useList('roadmap')
   const [counting, setCounting] = useCountdownSetting()
   const [showSettings, setShowSettings] = useState(false)
   const [when, setWhen] = useKept('dash-when', SCHEDULE[0])
@@ -140,15 +142,17 @@ export default function Dashboard() {
         <section className="slide stack" aria-label="Schedule">
           <div className="q-tabs" role="group" aria-label="Schedule sections">
             {SCHEDULE.map((x) => <button key={x} type="button" aria-pressed={x === when} onClick={() => setWhen(x)}>{x}</button>)}
-            <button type="button" className="set-pill" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}><IconSliders />Settings</button>
+            {when !== 'Roadmap' && <button type="button" className="set-pill" aria-label="Settings" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}><IconSliders /><span>Settings</span></button>}
           </div>
-          {showSettings && (
+          {showSettings && when !== 'Roadmap' && (
             <section className="card set-row" aria-label="Schedule settings">
               <div><b>Countdown</b><small>Show how long until each event, in Schedule and Calendar.</small></div>
               <button type="button" className="switch" role="switch" aria-checked={counting} aria-label="Countdown" onClick={() => setCounting(!counting)}>{counting ? 'On' : 'Off'}<span /></button>
             </section>
           )}
-          {when === 'Schedule' ? <Schedule events={events} inbox={inbox} routine={routine} counting={counting} /> : <Calendar events={events} inbox={inbox} routine={routine} counting={counting} />}
+          {when === 'Schedule' ? <Schedule events={events} inbox={inbox} routine={routine} counting={counting} /> : when === 'Roadmap' ? (
+            <Roadmap roadmap={roadmap} projects={projects} launches={launches} events={events} inbox={inbox} onOpenProject={(id) => { setOpenProject(id); setSection('Projects'); go(PANELS.length - 1) }} />
+          ) : <Calendar events={events} inbox={inbox} routine={routine} counting={counting} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">

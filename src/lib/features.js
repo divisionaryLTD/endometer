@@ -12,6 +12,7 @@ export const FEATURE_GROUPS = [
     { id: 'dash-calendar', name: 'Calendar', desc: 'A month of events beside Schedule. Add them for a day or several, with a time, a colour, and weekly, two-weekly, monthly or yearly repeats.' },
     { id: 'calendar-missed', name: 'Didn\'t happen', desc: 'Events fade once they\'re over. Mark one that didn\'t happen to cross it out, or add it to your inbox to rearrange it.' },
     { id: 'event-countdown', name: 'Countdown', desc: 'See how long until each event, in Schedule and Calendar. Switch it on or off in Settings beside the two tabs.' },
+    { id: 'dash-roadmap', name: 'Roadmap', desc: 'Goals and milestones for the months ahead, as a timeline, in Now, Next and Later, or by month. Filter it to show projects, launches and long calendar events too.' },
     { id: 'dash-money', name: 'Money', desc: 'What\'s free to spend after the next 30 days of bills, with bills, subscriptions, money owed to you and account balances. Repeating ones book the next in.' },
     { id: 'money-flow', name: 'In and out this month', desc: 'Money in and out so far and still to come, and the surplus or shortfall it leaves. Switch on Show due to list what\'s still due in and out.' },
     { id: 'money-transactions', name: 'Transactions', desc: 'Everything paid and received, month by month. Filter by in, out or subscriptions, or add one by hand.' },

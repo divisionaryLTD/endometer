@@ -18,7 +18,7 @@ let HIDDEN = [] // hidden organisations, left out of "All organisations"
 // The columns each table accepts from the app.
 const FIELDS = {
   inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position', 'project_id', 'run_id', 'step_no'],
-  items: ['org_id', 'title', 'type', 'status'],
+  items: ['org_id', 'title', 'type', 'status', 'start_on', 'end_on'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
   money: ['org_id', 'kind', 'title', 'amount', 'due', 'repeat', 'done', 'done_on', 'subscription', 'budget_id'],
@@ -28,6 +28,7 @@ const FIELDS = {
   component_tasks: ['org_id', 'component_id', 'title', 'lane', 'done'],
   component_activity: ['org_id', 'component_id', 'title'],
   events: ['org_id', 'title', 'start_on', 'end_on', 'start_time', 'end_time', 'repeat', 'repeat_until', 'skips', 'missed', 'color', 'notes'],
+  roadmap: ['org_id', 'title', 'start_on', 'end_on', 'lane', 'done', 'color', 'notes'],
   routine: ['org_id', 'title', 'at_time', 'days', 'start_on', 'ended_on'],
   schedule_ticks: [], // changed only by setTick
   process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position'],
@@ -49,6 +50,7 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if ((table === 'roadmap' && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) || (table === 'items' && /start_on|end_on/.test(res.error?.message || ''))) throw new Error('The roadmap and project dates aren\'t switched on yet. Run supabase/migrations/20261229220000_roadmap.sql in Endometer\'s Supabase project, then reload this page.')
   if (['routine', 'schedule_ticks'].includes(table) && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Ticking off and your routine aren\'t switched on yet. Run supabase/migrations/20261229210000_routine.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'events' && res.error?.message?.includes('missed')) throw new Error('Didn\'t happen isn\'t switched on yet. Run supabase/migrations/20261229200000_events_missed.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'events' && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('The calendar isn\'t switched on yet. Run supabase/migrations/20261229190000_events.sql in Endometer\'s Supabase project, then reload this page.')
@@ -220,7 +222,7 @@ function seed() {
     .map((title, i) => component('Dialbase', title, { progress: 14, created_at: new Date(Date.now() + i).toISOString() }))
   const portal = parts7[1]
   const task = (c, lane, title) => row('component_tasks', 'Dialbase', { component_id: c.id, title, lane, done: false })
-  const pricing = row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress' })
+  const pricing = row('items', 'Zensite', { title: 'Launch Zensite pricing page', type: 'project', status: 'progress', start_on: plusDays(-10), end_on: plusDays(35) })
   const event = (org, title, from, to, fields) => row('events', org, { title, start_on: plusDays(from), end_on: plusDays(to), start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null, ...fields })
   const check = row('items', 'Personal', { title: 'Weekly money check', type: 'process', status: 'progress' })
   const steps = [['Update account balances', 'money'], ['Chase anything owed', 'money'], ['Pay the bills due this week', 'money'], ['Look over the budget', 'attention']]
@@ -229,6 +231,11 @@ function seed() {
   const stepRow = (n, done) => row('inbox', 'Personal', { title: steps[n - 1].title, note: null, due: null, bucket: steps[n - 1].bucket, done, run_id: run.id, step_no: n })
   return {
     orgs,
+    roadmap: [
+      row('roadmap', 'Endometer', { title: 'Example: first version finished', start_on: plusDays(20), end_on: null, lane: null, done: false, color: null, notes: null }),
+      row('roadmap', 'Easy Repair', { title: 'Example: cover two more towns', start_on: plusDays(10), end_on: plusDays(100), lane: null, done: false, color: null, notes: null }),
+      row('roadmap', 'Personal', { title: 'Example: something for one day', start_on: null, end_on: null, lane: null, done: false, color: null, notes: null }),
+    ],
     routine: [['Example: brush teeth', '07:00'], ['Example: check messages', '08:30'], ['Example: put a wash on', null]]
       .map(([title, at_time]) => row('routine', 'Personal', { title, at_time, days: [1, 2, 3, 4, 5, 6, 7], start_on: plusDays(-7), ended_on: null })),
     events: [
@@ -361,6 +368,7 @@ const local = {
       components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
       process_steps: { bucket: 'attention', queue_id: null },
+      roadmap: { start_on: null, end_on: null, lane: null, done: false, color: null, notes: null },
       routine: { at_time: null, days: [1, 2, 3, 4, 5, 6, 7], ended_on: null },
       events: { start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null },
     }[table]
