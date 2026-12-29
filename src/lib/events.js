@@ -39,3 +39,18 @@ export const clock = (t) => { const h = +t.slice(0, 2), m = t.slice(3, 5); retur
 // Whether it's over: its last day has gone, or it ended earlier today.
 export const isPast = (x, day, time) => x.to < day || (x.to === day && !!x.event.start_time && !!x.event.end_time && x.event.end_time.slice(0, 5) <= time)
 export const timesOf = (e) => (e.start_time ? clock(e.start_time) + (e.end_time ? ` to ${clock(e.end_time)}` : '') : 'All day')
+
+// How long until an event starts, or that it's on now: { short: '2h', long: 'in 2h 15m', now }. Null once it's over.
+export function countdown(x, day, time) {
+  if (x.missed || isPast(x, day, time)) return null
+  const days = daysBetween(day, x.from), start = x.event.start_time?.slice(0, 5), end = x.event.end_time?.slice(0, 5)
+  const mins = (t) => +t.slice(0, 2) * 60 + +t.slice(3, 5)
+  const text = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`)
+  const left = start ? days * 1440 + mins(start) - mins(time) : null
+  if (start && left > 0 && left < 1440) return { short: left < 60 ? `${left}m` : `${Math.floor(left / 60)}h`, long: `in ${text(left)}` }
+  if (days > 0) return { short: `${days}d`, long: days === 1 ? 'tomorrow' : `in ${days} days` }
+  if (!start) return x.from === x.to ? { short: 'today', long: 'today', now: true } : { short: 'now', long: 'on now', now: true }
+  // Started already. With no end time there's no telling whether it's still going.
+  if (x.to > day) return { short: 'now', long: 'on now', now: true }
+  return end ? { short: 'now', long: `on now, ${text(mins(end) - mins(time))} left`, now: true } : null
+}

@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
 import { ORG_COLORS } from '../lib/constants.js'
-import { fmtDate, monthEnd, monthStart, shiftDay, timeNow, today as todayIs, weekday } from '../lib/dates.js'
-import { clock, daysBetween, EVENT_REPEATS, isPast, occurrences, timesOf } from '../lib/events.js'
+import { fmtDate, monthEnd, monthStart, shiftDay, today as todayIs, weekday } from '../lib/dates.js'
+import { useNow } from '../lib/useCountdown.js'
+import { clock, countdown, daysBetween, EVENT_REPEATS, isPast, occurrences, timesOf } from '../lib/events.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
@@ -29,9 +30,10 @@ function layWeek(all, start) {
 }
 
 // The Schedule panel's Calendar: a month of events. Press a day to add one, or an event to change it.
-export default function Calendar({ events, inbox }) {
+export default function Calendar({ events, inbox, counting }) {
   const { orgById } = useApp()
-  const now = todayIs(), time = timeNow()
+  const { day: now, time } = useNow()
+  const countOf = (x) => (counting ? countdown(x, now, time) : null)
   const stateOf = (x) => (x.missed ? ' missed' : isPast(x, now, time) ? ' past' : '')
   const [month, setMonth] = useKept('calendar-month', () => monthStart(now))
   const [edit, setEdit] = useState(null) // { day } for a new event, or { x } for one that's there
@@ -69,12 +71,16 @@ export default function Calendar({ events, inbox }) {
                 </button>
               )
             })}
-            {shown.map(({ x, a, b, lane, before, after }) => (
-              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}${stateOf(x)}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event) }}
-                title={`${x.event.title}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}`} aria-label={`${x.event.title}, ${long(x.from)}${x.to !== x.from ? ` to ${long(x.to)}` : ''}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}`} onClick={() => setEdit({ x })}>
-                {x.event.start_time && <em>{clock(x.event.start_time)}</em>}<span>{x.event.title}</span>
+            {shown.map(({ x, a, b, lane, before, after }) => {
+              // An event over several weeks shows it once: on its first week, or this one if it's on now.
+              const count = countOf(x), here = count && (count.now ? start <= now && now <= shiftDay(start, 6) : !before)
+              return (
+              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}${b > a ? ' wide' : ''}${stateOf(x)}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event) }}
+                title={`${x.event.title}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}${count ? `, ${count.long}` : ''}`} aria-label={`${x.event.title}, ${long(x.from)}${x.to !== x.from ? ` to ${long(x.to)}` : ''}, ${timesOf(x.event)}${x.missed ? ', didn\'t happen' : ''}${count ? `, ${count.long}` : ''}`} onClick={() => setEdit({ x })}>
+                {x.event.start_time && <em>{clock(x.event.start_time)}</em>}<span>{x.event.title}</span>{here && <i className="cal-count">{b > a ? count.long : count.short}</i>}
               </button>
-            ))}
+              )
+            })}
             {hidden.map((n, i) => n > 0 && <button key={i} type="button" className="cal-more" style={{ gridColumn: i + 1 }} aria-label={`${n} more on ${long(shiftDay(start, i))}`} onClick={() => setDay(shiftDay(start, i))}>{n}<span> more</span></button>)}
           </div>
         )
@@ -86,6 +92,7 @@ export default function Calendar({ events, inbox }) {
               <button key={x.key} type="button" className={`cal-li${stateOf(x)}`} onClick={() => setEdit({ x })}>
                 <span className="cal-dot" style={{ background: colorOf(x.event) }} />
                 <span><b>{x.event.title}</b><small>{x.missed && 'Didn\'t happen · '}{timesOf(x.event)} · {orgById(x.event.org_id)?.name}</small></span>
+                {countOf(x) && <i className={`count${countOf(x).now ? ' on' : ''}`}>{countOf(x).long}</i>}
               </button>
             ))}
             {!onDay(day).length && <p className="empty">Nothing on this day.</p>}

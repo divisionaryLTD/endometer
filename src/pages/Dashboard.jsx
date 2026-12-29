@@ -7,7 +7,8 @@ import { useProjects } from '../lib/useProjects.js'
 import { useProcesses } from '../lib/useProcesses.js'
 import { safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
-import { IconLeft, IconRight, SectionIcons } from '../components/Icons.jsx'
+import { useCountdownSetting } from '../lib/useCountdown.js'
+import { IconLeft, IconRight, IconSliders, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
 import Money from '../components/Money.jsx'
 import Calendar from '../components/Calendar.jsx'
@@ -41,6 +42,8 @@ export default function Dashboard() {
   const [openProcess, setOpenProcess] = useKept('dash-process', null)
   const [openProject, setOpenProject] = useKept('dash-project', null)
   const events = useList('events')
+  const [counting, setCounting] = useCountdownSetting()
+  const [showSettings, setShowSettings] = useState(false)
   const [when, setWhen] = useKept('dash-when', SCHEDULE[0])
   const links = useList('links')
   const money = useList('money')
@@ -136,8 +139,15 @@ export default function Dashboard() {
         <section className="slide stack" aria-label="Schedule">
           <div className="q-tabs" role="group" aria-label="Schedule sections">
             {SCHEDULE.map((x) => <button key={x} type="button" aria-pressed={x === when} onClick={() => setWhen(x)}>{x}</button>)}
+            <button type="button" className="set-pill" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}><IconSliders />Settings</button>
           </div>
-          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} inbox={inbox} />}
+          {showSettings && (
+            <section className="card set-row" aria-label="Schedule settings">
+              <div><b>Countdown</b><small>Show how long until each event, in Schedule and Calendar.</small></div>
+              <button type="button" className="switch" role="switch" aria-checked={counting} aria-label="Countdown" onClick={() => setCounting(!counting)}>{counting ? 'On' : 'Off'}<span /></button>
+            </section>
+          )}
+          {when === 'Schedule' ? <Schedule events={events} counting={counting} /> : <Calendar events={events} inbox={inbox} counting={counting} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">
