@@ -148,7 +148,7 @@ export default function Dashboard() {
               <button type="button" className="switch" role="switch" aria-checked={counting} aria-label="Countdown" onClick={() => setCounting(!counting)}>{counting ? 'On' : 'Off'}<span /></button>
             </section>
           )}
-          {when === 'Schedule' ? <Schedule events={events} inbox={inbox} routine={routine} counting={counting} /> : <Calendar events={events} inbox={inbox} counting={counting} />}
+          {when === 'Schedule' ? <Schedule events={events} inbox={inbox} routine={routine} counting={counting} /> : <Calendar events={events} inbox={inbox} routine={routine} counting={counting} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">
