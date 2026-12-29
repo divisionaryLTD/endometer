@@ -732,3 +732,10 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
   .cal-more::before { content: '+'; }
   .cal-more span { display: none; }
 }
+.sched .past, .cal-ev.past, .cal-li.past { opacity: .6; }
+.sched .missed, .cal-ev.missed, .cal-li.missed { color: var(--muted); }
+.sched .missed b, .cal-ev.missed span, .cal-li.missed b { text-decoration: line-through; }
+.cal-ev.bar.missed { background: var(--hl); font-weight: 500; }
+.cal-ev.missed::before { background: none; border: 1.5px solid var(--muted); }
+.cal-mark { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.cal-mark b { display: block; }

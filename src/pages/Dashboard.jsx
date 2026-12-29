@@ -137,7 +137,7 @@ export default function Dashboard() {
           <div className="q-tabs" role="group" aria-label="Schedule sections">
             {SCHEDULE.map((x) => <button key={x} type="button" aria-pressed={x === when} onClick={() => setWhen(x)}>{x}</button>)}
           </div>
-          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} />}
+          {when === 'Schedule' ? <Schedule events={events} /> : <Calendar events={events} inbox={inbox} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">

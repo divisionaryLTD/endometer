@@ -2,6 +2,7 @@
 export const REPEATS = [{ id: 'once', label: 'One-off' }, { id: 'weekly', label: 'Weekly' }, { id: 'monthly', label: 'Monthly' }]
 const iso = (d) => { const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}` }
 export const today = () => iso(new Date())
+export const timeNow = () => new Date().toTimeString().slice(0, 5) // '13:05'
 export const dayOf = (stamp) => iso(new Date(stamp)) // the day a timestamp fell on, where you are
 export const shiftDay = (s, n) => { const d = new Date(`${s}T12:00`); d.setDate(d.getDate() + n); return iso(d) }
 export const weekday = (s) => new Date(`${s}T12:00`).getDay() || 7 // Monday = 1
