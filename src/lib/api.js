@@ -141,6 +141,7 @@ const remote = {
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
+  async listEventTicks(from, to) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('day, event_id').not('event_id', 'is', null).gte('day', from).lte('day', to)) },
   async setTick({ org_id, day, routine_id, event_id }, on) {
     const [key, id] = routine_id ? ['routine_id', routine_id] : ['event_id', event_id], table = supabase.from('schedule_ticks')
     // Ticking something already ticked, say on another device, changes nothing.
@@ -389,6 +390,7 @@ const local = {
   async projectsReady() { return true },
 
   async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
+  async listEventTicks(from, to) { return later(db().schedule_ticks.filter((t) => t.event_id && t.day >= from && t.day <= to)) },
   async setTick({ org_id, day, routine_id = null, event_id = null }, on) {
     mem.schedule_ticks = db().schedule_ticks.filter((t) => !(t.day === day && t.routine_id === routine_id && t.event_id === event_id))
     if (on) mem.schedule_ticks.push({ id: uid(), org_id, day, routine_id, event_id, created_at: now() })

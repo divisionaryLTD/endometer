@@ -28,3 +28,19 @@ export function useTicks(day, ready) {
   }
   return { loaded: state.day === day, has: (id) => state.day === day && state.ids.includes(id), set }
 }
+
+// Which events were ticked off between two dates, for the Calendar: a check that takes an event's id and its day.
+export function useEventTicks(from, to, ready) {
+  const { notify } = useApp()
+  const [done, setDone] = useState(() => new Set())
+  useEffect(() => {
+    if (!ready) return
+    let on = true
+    const load = () => api.listEventTicks(from, to).then((rows) => { if (on) setDone(new Set(rows.map((t) => `${t.event_id}:${t.day}`))) }).catch((e) => { if (on) notify(e.message) })
+    load()
+    const back = () => { if (!document.hidden) load() }
+    document.addEventListener('visibilitychange', back)
+    return () => { on = false; document.removeEventListener('visibilitychange', back) }
+  }, [from, to, ready, notify])
+  return useCallback((id, day) => done.has(`${id}:${day}`), [done])
+}

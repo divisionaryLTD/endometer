@@ -68,12 +68,12 @@ export default function Schedule({ events, inbox, routine, counting }) {
             const on = ticks.has(a.id), o = orgById(a.org_id), missed = a.x?.missed
             const count = counting && a.x && !on && countdown(a.x, now, time)
             return (
-              <div key={a.id} className={`rt-row${a.x ? ' event' : ''}${on ? ' done' : ''}${missed ? ' missed' : ''}`}>
+              <div key={a.id} className={`rt-row${on ? ' done' : ''}${missed ? ' missed' : ''}`}>
                 <span className="rt-time">{a.at ? clock(a.at) : a.x ? 'All day' : 'Any time'}</span>
                 {a.plain || !ready ? <span className="rt-box" />
                   : <label className="rt-box"><input type="checkbox" checked={on} disabled={!ticks.loaded} aria-label={a.title} onChange={() => ticks.set({ ...a.ref, org_id: a.org_id }, !on)} /></label>}
                 <button type="button" className="rt-title" aria-label={`Edit ${a.title}`} onClick={() => setEdit(a)}>
-                  <b>{a.title}</b>{a.x && <span className="rt-cal" title="From your calendar"><IconCalendar /></span>}
+                  <span className="rt-name">{a.x && <span className="rt-cal" title="From your calendar"><IconCalendar /></span>}<b>{a.title}</b></span>
                   {count && <i className={`count${count.now ? ' on' : ''}`}>{count.long}</i>}{missed && <i className="count">Didn't happen</i>}
                 </button>
                 <span className="rt-org" title={o?.name}><OrgDot org={o} /><span>{o?.name}</span></span>
