@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-r
 import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
 import { Hex, IconAdmin, IconHome, IconMore, SectionIcons } from './components/Icons.jsx'
+import { clearKept } from './lib/useKept.js'
 import OrgSwitcher from './components/OrgSwitcher.jsx'
 import ThemeButton from './components/ThemeButton.jsx'
 import Login from './pages/Login.jsx'
@@ -32,6 +33,7 @@ export default function App() {
   const pinsRef = useRef(NO_PINS) // the latest pins, so quick taps don't undo each other
   const [error, setError] = useState('')
   const path = useLocation().pathname
+  useEffect(() => clearKept(), [path]) // a page you come back to later starts from the beginning
   const navigate = useNavigate()
 
   // Clicking a notification while the app is open goes to the page it's about.
@@ -160,7 +162,7 @@ export default function App() {
         <div className="main">
           <header className="topbar"><OrgSwitcher /><ThemeButton /></header>
           {DEMO && <div className="demo-banner">Demo mode: data stays in this browser. Add your Supabase keys to go live.</div>}
-          {/* key remounts every page when the organisation changes, so nothing from the last one lingers */}
+          {/* key remounts every page when the organisation changes, so nothing from the last one lingers. useKept holds your place */}
           <Routes key={org || 'all'}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/admin" element={<Admin />} />

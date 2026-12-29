@@ -7,6 +7,7 @@ import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 import ProcessTag from './ProcessTag.jsx'
 import ProjectSelect from './ProjectSelect.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const VIEW_KEY = 'endometer-inbox-view'
 const PICKS = ['Calls to return', 'Quotes to send', 'Errands', 'Things to buy']
@@ -18,7 +19,7 @@ const saved = () => { try { return localStorage.getItem(VIEW_KEY) === 'side' ? '
 export default function InboxQueues({ list, queues, projects, processes, focusAdd, show, onOpenProject, onOpenProcess }) {
   const { org, orgs, notify } = useApp()
   const [view, setViewState] = useState(saved)
-  const [sel, setSel] = useState('inbox')
+  const [sel, setSel] = useKept('inbox-queue', 'inbox')
   const [panel, setPanel] = useState('') // '', 'new' or 'manage'
   const [drag, setDrag] = useState(null) // id of the row being dragged
   const [over, setOver] = useState(null) // what it's over: a row id, or q: and a queue id

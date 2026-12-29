@@ -7,6 +7,7 @@ import { clock, daysBetween, EVENT_REPEATS, occurrences, timesOf } from '../lib/
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
+import { useKept } from '../lib/useKept.js'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const LANES = 3 // events shown on a day before "more"
@@ -31,7 +32,7 @@ function layWeek(all, start) {
 export default function Calendar({ events }) {
   const { orgById } = useApp()
   const now = todayIs()
-  const [month, setMonth] = useState(() => monthStart(now))
+  const [month, setMonth] = useKept('calendar-month', () => monthStart(now))
   const [edit, setEdit] = useState(null) // { day } for a new event, or { x } for one that's there
   const [day, setDay] = useState(null) // the day listed in full
   const first = shiftDay(month, -(weekday(month) % 7)) // weeks start on Sunday

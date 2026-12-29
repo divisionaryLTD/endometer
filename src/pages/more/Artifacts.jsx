@@ -5,6 +5,7 @@ import { useList } from '../../lib/useList.js'
 import { hostOf, safeUrl, shortDate } from '../../lib/constants.js'
 import { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
+import { useKept } from '../../lib/useKept.js'
 
 export default function Artifacts() {
   const { org, orgs, orgById } = useApp()
@@ -12,7 +13,7 @@ export default function Artifacts() {
   const [url, setUrl] = useState('')
   const [title, setTitle] = useState('')
   const [orgId, setOrgId] = useState('')
-  const [filter, setFilter] = useState('all')
+  const [filter, setFilter] = useKept('artifacts-filter', 'all')
   const rows = links.rows || []
   const shown = filter === 'all' ? rows : rows.filter((l) => l.org_id === filter)
 
