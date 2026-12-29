@@ -15,6 +15,8 @@ export const CHANGELOG = [
     'Past events fade in the calendar. Mark one as Didn\'t happen to cross it out and keep the record',
     'Add to inbox turns a calendar event into a task, for rearranging or following up',
     'Events show a countdown in Schedule and Calendar. Turn it on or off with the new Settings button there',
+    'Schedule is now a list you tick off, one row for each thing, with how many are done. Look back or ahead with the arrows',
+    'Add your own routine to Schedule, like brushing teeth: every day, weekdays, chosen days or just once. It stays out of the calendar',
   ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',

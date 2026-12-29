@@ -32,12 +32,6 @@ export const SUGGESTED_ORGS = [
   { name: 'Endometer', color: '#3a3a40' },
 ]
 // Sample day until Outlook is connected.
-export const SAMPLE_SCHEDULE = [
-  ['09:30', 'Daily check-in'],
-  ['11:00', 'Client call'],
-  ['14:00', 'Jobs and follow-ups'],
-  ['17:00', 'Weekly review prep'],
-]
 export const hostOf = (u) => { try { return u ? new URL(u).host : 'no link yet' } catch { return 'no link yet' } }
 export const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '')
 export const shortDate = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })

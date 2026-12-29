@@ -106,7 +106,7 @@ export default function Calendar({ events, inbox, counting }) {
 }
 
 // Drawn on the page itself, so the swiping panels can't clip or move it.
-function Popup({ title, onClose, children }) {
+export function Popup({ title, onClose, children }) {
   const box = useRef(null), close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -125,7 +125,7 @@ function Popup({ title, onClose, children }) {
     </div>, document.body)
 }
 
-function EventForm({ x, day, events, inbox, onClose }) {
+export function EventForm({ x, day, events, inbox, onClose }) {
   const { org, orgById, notify } = useApp()
   const e = x?.event, series = e && e.repeat !== 'once'
   const [f, setF] = useState({

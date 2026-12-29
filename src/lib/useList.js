@@ -25,5 +25,5 @@ export function useList(table) {
     try { await api.remove(table, id); return true } catch (e) { notify(e.message); reload() }
   }, [table, notify, reload])
 
-  return { rows, error, add, update, remove, reload }
+  return { rows, error, notify, add, update, remove, reload }
 }

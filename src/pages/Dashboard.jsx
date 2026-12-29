@@ -42,6 +42,7 @@ export default function Dashboard() {
   const [openProcess, setOpenProcess] = useKept('dash-process', null)
   const [openProject, setOpenProject] = useKept('dash-project', null)
   const events = useList('events')
+  const routine = useList('routine')
   const [counting, setCounting] = useCountdownSetting()
   const [showSettings, setShowSettings] = useState(false)
   const [when, setWhen] = useKept('dash-when', SCHEDULE[0])
@@ -147,7 +148,7 @@ export default function Dashboard() {
               <button type="button" className="switch" role="switch" aria-checked={counting} aria-label="Countdown" onClick={() => setCounting(!counting)}>{counting ? 'On' : 'Off'}<span /></button>
             </section>
           )}
-          {when === 'Schedule' ? <Schedule events={events} counting={counting} /> : <Calendar events={events} inbox={inbox} counting={counting} />}
+          {when === 'Schedule' ? <Schedule events={events} inbox={inbox} routine={routine} counting={counting} /> : <Calendar events={events} inbox={inbox} counting={counting} />}
         </section>
 
         <section className="slide stack" aria-label="Pinned">
