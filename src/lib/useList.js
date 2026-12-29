@@ -22,7 +22,7 @@ export function useList(table) {
   }, [table, notify, reload])
   const remove = useCallback(async (id) => {
     setRows((l) => l.filter((r) => r.id !== id))
-    try { await api.remove(table, id) } catch (e) { notify(e.message); reload() }
+    try { await api.remove(table, id); return true } catch (e) { notify(e.message); reload() }
   }, [table, notify, reload])
 
   return { rows, error, add, update, remove, reload }

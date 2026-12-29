@@ -1,5 +1,14 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '29 December 2026', items: [
+    'Projects hold tasks: link anything in the inbox or a queue to a project, or leave it without one',
+    'Projects on the dashboard, after Status: every project with how many of its tasks are done. Open one to see and add its tasks',
+    'Show one project\'s tasks across the inbox and queues, or just those with no project',
+    'Finishing a project\'s last task offers to mark the project done. Deleting a project keeps its tasks',
+    'Processes are blueprints: list the steps once and choose where each lands, then press Run each time you do it',
+    'Each run is numbered, and its steps arrive in your inbox or queues one at a time as you finish the one before',
+    'Steps are labelled with their process, run number and place, like Step 3 of 4, so they stand out from tasks',
+  ] },
   { date: '28 December 2026', items: [
     'Status labels on the dashboard have a new shape, with Active, In progress and Issue in the logo\'s green, blue and red',
     'Components on the dashboard can now be marked Warning (orange) or Issue, and Done has been taken off',
