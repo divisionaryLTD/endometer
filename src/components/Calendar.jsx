@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../App.jsx'
-import { ORG_COLORS } from '../lib/constants.js'
+import { inkOn } from '../lib/color.js'
 import { fmtDate, monthEnd, monthStart, shiftDay, today as todayIs, weekday } from '../lib/dates.js'
 import { useNow } from '../lib/useCountdown.js'
 import { clock, countdown, daysBetween, EVENT_REPEATS, isPast, occurrences, timesOf } from '../lib/events.js'
 import { useEventTicks } from '../lib/useTicks.js'
 import { IconLeft, IconRight, IconTick } from './Icons.jsx'
+import ColorPicker from './ColorPicker.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 import { useKept } from '../lib/useKept.js'
@@ -79,7 +80,7 @@ export default function Calendar({ events, inbox, routine, counting }) {
               // An event over several weeks shows it once: on its first week, or this one if it's on now.
               const count = countOf(x), here = count && (count.now ? start <= now && now <= shiftDay(start, 6) : !before)
               return (
-              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}${b > a ? ' wide' : ''}${stateOf(x)}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event) }}
+              <button key={x.key} type="button" className={`cal-ev${isBar(x) ? ' bar' : ''}${before ? ' before' : ''}${after ? ' after' : ''}${b > a ? ' wide' : ''}${stateOf(x)}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: lane + 2, '--ev': colorOf(x.event), '--ink': inkOn(colorOf(x.event)) }}
                 title={`${x.event.title}, ${timesOf(x.event)}${saysOf(x)}${count ? `, ${count.long}` : ''}`} aria-label={`${x.event.title}, ${long(x.from)}${x.to !== x.from ? ` to ${long(x.to)}` : ''}, ${timesOf(x.event)}${saysOf(x)}${count ? `, ${count.long}` : ''}`} onClick={() => setEdit({ x })}>
                 {doneOf(x) && <IconTick />}{x.event.start_time && <em>{clock(x.event.start_time)}</em>}<span>{x.event.title}</span>{here && <i className="cal-count">{b > a ? count.long : count.short}</i>}
               </button>
@@ -139,7 +140,7 @@ export function EventForm({ x, day, events, inbox, onClose }) {
   const [allDay, setAllDay] = useState(!e?.start_time)
   const [orgId, setOrgId] = useState(e?.org_id || '')
   const [busy, setBusy] = useState(false)
-  const set = (k) => (v) => setF((o) => ({ ...o, [k]: v.target ? v.target.value : v }))
+  const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
   // Moving the start keeps the event the same length.
   const setStart = (v) => { const d = v.target.value; if (d) setF((o) => ({ ...o, start_on: d, end_on: shiftDay(d, Math.max(0, daysBetween(o.start_on, o.end_on))) })) }
 
@@ -204,14 +205,10 @@ export function EventForm({ x, day, events, inbox, onClose }) {
           <label className="field"><span>Repeats</span><select className="input" value={f.repeat} onChange={set('repeat')}>{EVENT_REPEATS.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></label>
           {f.repeat !== 'once' && <label className="field"><span>Until (optional)</span><input className="input" type="date" min={f.start_on} value={f.repeat_until} onChange={set('repeat_until')} /></label>}
         </div>
-        <fieldset className="colors">
-          <legend>Colour</legend>
-          <button type="button" className="btn ghost sm" aria-pressed={!f.color} onClick={() => set('color')('')}>Organisation's</button>
-          {ORG_COLORS.map((c) => <button key={c} type="button" className="swatch" style={{ background: c }} aria-label={`Colour ${c}`} aria-pressed={c === f.color} onClick={() => set('color')(c)} />)}
-        </fieldset>
+        <ColorPicker value={f.color} onChange={set('color')} fallback={orgById(e?.org_id || org || orgId)?.color || '#3a3a40'} />
         <label className="field"><span>Notes</span><textarea className="input" rows={2} value={f.notes} onChange={set('notes')} /></label>
         <div className="row wrap">
-          <button className="btn primary" disabled={busy || !f.title.trim()}>{e ? 'Save' : 'Add event'}</button>
+          <button className="btn primary" disabled={busy || !f.title.trim() || f.color === null}>{e ? 'Save' : 'Add event'}</button>
           {series && <button type="button" className="btn ghost" onClick={skip}>Delete this one</button>}
           {e && <button type="button" className="btn ghost" onClick={remove}>{series ? 'Delete all' : 'Delete'}</button>}
         </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../App.jsx'
-import { ORG_COLORS } from '../lib/constants.js'
+import { inkOn } from '../lib/color.js'
 import { fmtDate, monthEnd, monthStart, shiftDay } from '../lib/dates.js'
 import { daysBetween } from '../lib/events.js'
 import { addMonths, buildRoadmap, LANES, placeBar, SOURCES } from '../lib/roadmap.js'
@@ -9,6 +9,7 @@ import { useNow } from '../lib/useCountdown.js'
 import { useKept } from '../lib/useKept.js'
 import { EventForm, Popup } from './Calendar.jsx'
 import { IconLeft, IconRight, IconSliders, IconTick } from './Icons.jsx'
+import ColorPicker from './ColorPicker.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 
@@ -125,7 +126,7 @@ function Timeline({ all, today, open, color, orgById, from, to, count, setFrom }
                 {point
                   ? <span className="rm-point" style={{ left: `${at.left + at.width / 2}%`, background: color(x) }} />
                   : <span className={`rm-span${at.before ? ' before' : ''}${at.after ? ' after' : ''}`} style={{ left: `${at.left}%`, width: `${at.width}%`, background: color(x) }} />}
-<span className={`rm-date ${side}`} style={side === 'right' ? { left: `calc(${at.left + at.width}% + ${gap}px)` } : side === 'left' ? { right: `calc(${100 - at.left}% + ${gap}px)` } : { left: `calc(${at.left}% + 6px)` }}>{whenOf(x)}</span>
+<span className={`rm-date ${side}`} style={side === 'right' ? { left: `calc(${at.left + at.width}% + ${gap}px)` } : side === 'left' ? { right: `calc(${100 - at.left}% + ${gap}px)` } : { left: `calc(${at.left}% + 6px)`, color: inkOn(color(x)) }}>{whenOf(x)}</span>
               </span>
             </button>
           )
@@ -198,7 +199,7 @@ function ItemForm({ r, today, roadmap, onClose }) {
   const [f, setF] = useState({ title: r?.title || '', start_on: r ? r.start_on || '' : today, end_on: r?.end_on || '', lane: r?.lane || '', color: r?.color || '', notes: r?.notes || '' })
   const [orgId, setOrgId] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (k) => (v) => setF((o) => ({ ...o, [k]: v.target ? v.target.value : v }))
+  const set = (k) => (v) => setF((o) => ({ ...o, [k]: v?.target ? v.target.value : v }))
 
   async function submit(e) {
     e.preventDefault()
@@ -228,14 +229,10 @@ function ItemForm({ r, today, roadmap, onClose }) {
         </div>
         <p className="s-hint small">Leave the end empty for a milestone on one day, or both empty if you haven't decided when.</p>
         <label className="field"><span>Column in Now, Next, Later</span><select className="input" value={f.lane} onChange={set('lane')}><option value="">Go by its dates</option>{LANES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}</select></label>
-        <fieldset className="colors">
-          <legend>Colour</legend>
-          <button type="button" className="btn ghost sm" aria-pressed={!f.color} onClick={() => set('color')('')}>Organisation's</button>
-          {ORG_COLORS.map((c) => <button key={c} type="button" className="swatch" style={{ background: c }} aria-label={`Colour ${c}`} aria-pressed={c === f.color} onClick={() => set('color')(c)} />)}
-        </fieldset>
+        <ColorPicker value={f.color} onChange={set('color')} fallback={orgById(r?.org_id || org || orgId)?.color || '#3a3a40'} />
         <label className="field"><span>Notes</span><textarea className="input" rows={2} value={f.notes} onChange={set('notes')} /></label>
         <div className="row wrap">
-          <button className="btn primary" disabled={busy || !f.title.trim()}>{r ? 'Save' : 'Add'}</button>
+          <button className="btn primary" disabled={busy || !f.title.trim() || f.color === null}>{r ? 'Save' : 'Add'}</button>
           {r && <button type="button" className="btn ghost" onClick={finish}>{r.done ? 'Not done' : 'Mark as done'}</button>}
           {r && <button type="button" className="btn ghost" onClick={remove}>Delete</button>}
         </div>
