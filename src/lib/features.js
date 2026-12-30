@@ -3,10 +3,6 @@
 export const FEATURE_GROUPS = [
   { name: 'Dashboard', to: '/', features: [
     { id: 'dash-overview', name: 'Today overview', desc: 'Counts of what needs you, what\'s waiting, money to sort, done and in progress, with the next three things that need you.' },
-    { id: 'dash-inbox', name: 'Inbox', desc: 'The main place things land. Tick to finish, add new ones with a due note, or move them to a queue.' },
-    { id: 'dash-queues', name: 'Queues', desc: 'Your own ordered lists beside the inbox, worked from the top. Add, rename, hide, reorder or delete them, for one organisation or all.' },
-    { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
-    { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
     { id: 'dash-schedule', name: 'Schedule', desc: 'Your day as a list to tick off: your routine and the calendar\'s events in time order, with how many are done.' },
     { id: 'schedule-routine', name: 'Daily routine', desc: 'Things you do that don\'t belong in the calendar, every day, on weekdays, on chosen days or just once.' },
     { id: 'dash-calendar', name: 'Calendar', desc: 'A month of events beside Schedule. Add them for a day or several, with a time, a colour, and weekly, two-weekly, monthly or yearly repeats.' },
@@ -25,7 +21,6 @@ export const FEATURE_GROUPS = [
     { id: 'dash-processes', name: 'Processes', desc: 'Blueprints for things you do the same way each time. Set the steps and which queue each lands in, then run it as often as you like and see how far each run has got.' },
     { id: 'process-steps', name: 'Process steps in your queues', desc: 'A run\'s steps arrive one at a time, labelled with the process, run number and place, like Step 3 of 4. Finishing one brings in the next.' },
     { id: 'process-agents', name: 'Agents in processes', desc: 'Choose who does each step: you, or an agent in one of its modes. Its step only lands in your queue if it needs you.' },
-    { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
     { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox zero, inbox things finished, items finished, launches, money received or changelog entries added, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },
@@ -33,7 +28,14 @@ export const FEATURE_GROUPS = [
     { id: 'section-insights', name: 'How sections work', desc: 'Press any section\'s title to see the idea behind it, how things move through it, the decisions made and why, and what\'s worth knowing.' },
     { id: 'dash-panels', name: 'Swipe between panels', desc: 'Move between panels with the arrows, dots, a swipe or the arrow keys. It remembers the last one.' },
   ] },
-  { name: 'Admin', to: '/admin', features: [
+  { name: 'Inbox', to: '/inbox', features: [
+    { id: 'dash-inbox', name: 'Inbox', desc: 'The main place things land. Tick to finish, add new ones with a due note, or move them to a queue.' },
+    { id: 'dash-queues', name: 'Queues', desc: 'Your own ordered lists beside the inbox, worked from the top. Add, rename, hide, reorder or delete them, for one organisation or all.' },
+    { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
+    { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
+    { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
+  ] },
+  { name: 'Admin', to: '/more/admin', features: [
     { id: 'admin-todos', name: 'Todos', desc: 'Your open todos in one list. Tick to finish, or add a new one.' },
     { id: 'admin-money', name: 'Money', desc: 'Totals for bills, money owed to you and monthly bills, from the dashboard\'s Money section.' },
     { id: 'admin-travel', name: 'Plans & travel', desc: 'Next trip and time with the kids. A placeholder for now.' },

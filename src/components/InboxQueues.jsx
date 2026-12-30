@@ -18,7 +18,7 @@ const PICKS = ['Calls to return', 'Quotes to send', 'Errands', 'Things to buy']
 const isQueue = (q) => q.id !== 'inbox'
 const saved = () => { try { return localStorage.getItem(VIEW_KEY) === 'side' ? 'side' : 'tabs' } catch { return 'tabs' } }
 
-// The Dashboard's Inbox panel: the main inbox, plus as many queues as you like.
+// The Inbox page: the main inbox, plus as many queues as you like.
 // Two views of the same thing: Tabs (one list at a time) and Side by side (a column each).
 export default function InboxQueues({ list, queues, projects, processes, agents, focusAdd, show, onOpenProject, onOpenProcess }) {
   const { org, orgs, notify } = useApp()

@@ -4,13 +4,12 @@ const I = ({ d, size = 20, sw = 2, children }) => (
   </svg>
 )
 export const IconHome = () => <I d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z" />
-export const IconAdmin = () => <I d="M9 3h6v4H9zM6 5h12v16H6zM9 12h6M9 16h4" />
 export const IconMore = () => <I d="M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
 export const IconLeft = () => <I size={18} sw={2.2} d="M15 18l-6-6 6-6" />
 export const IconRight = () => <I size={18} sw={2.2} d="M9 18l6-6-6-6" />
 export const IconChevron = () => <I size={18} d="M6 9l6 6 6-6" />
 export const IconSide = () => <I size={18} d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16" />
-export const IconInbox = () => <I size={17} d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5" />
+export const IconInbox = ({ size = 17 }) => <I size={size} d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5" />
 export const IconGrip = () => <svg className="grip" aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><path d="M2 2h2v2H2zM8 2h2v2H8zM2 9h2v2H2zM8 9h2v2H8zM2 16h2v2H2zM8 16h2v2H8z" /></svg>
 export const IconMoon = () => <I size={18} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
 export const IconSun = () => <I size={18}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></I>
@@ -22,6 +21,7 @@ export const IconSliders = () => <I size={17} d="M4 7h9M19 7h1M4 17h1M11 17h9M13
 export const IconEdit = () => <I size={18} sw={1.8} d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" />
 const S = (d) => () => <I sw={1.8} d={d} />
 export const SectionIcons = {
+  admin: S('M9 3h6v4H9zM6 5h12v16H6zM9 12h6M9 16h4'),
   notifications: S('M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 20a2 2 0 0 0 3.4 0'),
   artifacts: S('M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7'),
   apps: S('M5 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM16 3h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zM16 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z'),

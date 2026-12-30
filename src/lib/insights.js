@@ -12,7 +12,7 @@ export const INSIGHTS = {
     flow: ['Something lands in the inbox', 'You sort it into a queue', 'The first in each queue shows here'],
     numbers: [['3', 'inbox things under Next up'], ['4', 'of your own queues, one from each']],
     decisions: [
-      ['It shows the next thing in each queue, not the whole list', 'So it answers "what now?" and leaves the full lists to Inbox.', '24 Dec 2026'],
+      ['It shows the next thing in each queue, not the whole list', 'So it answers "what now?" and leaves the full lists to Inbox, in the main menu.', '24 Dec 2026'],
       ['Steps an agent is working on are left out', 'They aren\'t yours to do unless the agent needs you.', '30 Dec 2026'],
       ['It opens on the panel you used last', 'So you carry on from where you were.', ''],
     ],
@@ -28,8 +28,9 @@ export const INSIGHTS = {
       ['Waiting and Money are built in, and can be hidden but not deleted', 'Other parts of Endometer file things into them.', '24 Dec 2026'],
       ['Some tasks tick themselves off', 'Ones Endometer added, like fixing the bank feed, go once that\'s sorted.', '30 Dec 2026'],
       ['An agent\'s row has Review instead of a tick', 'So its work can\'t be waved through by accident.', '30 Dec 2026'],
+      ['It has its own place in the main menu, not a panel on the dashboard', 'It\'s one press away from anywhere.', '30 Dec 2026'],
     ],
-    know: ['Due notes like "Fri" are plain text, so they can\'t set off a reminder.', 'Deleting a queue sends what\'s in it back to the inbox.', 'A queue can belong to one organisation or show for all of them.', 'Queues are yours alone, even in an organisation you share.'],
+    know: ['+ Add to inbox on the dashboard brings you here, ready to type.', 'Due notes like "Fri" are plain text, so they can\'t set off a reminder.', 'Deleting a queue sends what\'s in it back to the inbox.', 'A queue can belong to one organisation or show for all of them.', 'Queues are yours alone, even in an organisation you share.'],
   },
   schedule: {
     idea: 'Today as a list you tick off: what\'s in the calendar, plus the routine things that would only clutter it.',
@@ -140,7 +141,8 @@ export const INSIGHTS = {
   more: {
     idea: 'Everything that isn\'t needed every day, so the main menu can stay at three.',
     decisions: [
-      ['Only ever three sections in the phone\'s bottom bar', 'They stay big enough to press, and never move.', '24 Dec 2026'],
+      ['Only ever three sections in the phone\'s bottom bar', 'They stay big enough to press.', '24 Dec 2026'],
+      ['The three are Dashboard, Inbox and More, with Admin in here', 'Inbox took Admin\'s place in the main menu.', '30 Dec 2026'],
       ['Sections that aren\'t built yet still show', 'You can see where Endometer is heading.', '21 Dec 2026'],
     ],
     know: ['On a computer, pin an app and it sits in the side menu under Pinned.'],

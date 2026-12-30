@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
@@ -26,17 +26,20 @@ import Performance from '../components/Performance.jsx'
 import { activity, buildTracking, inView } from '../lib/tracking.js'
 import { useZeros } from '../lib/useZeros.js'
 import { today as todayIs } from '../lib/dates.js'
-import InboxQueues from '../components/InboxQueues.jsx'
 import { useBank } from '../lib/bank.js'
 import { useKept } from '../lib/useKept.js'
 
-const PANELS = ['Overview', 'Inbox', 'Schedule', 'Pinned']
+const PANELS = ['Overview', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
-const TITLES = ['Today', 'Inbox', 'Schedule', 'Pinned']
+const TITLES = ['Today', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
 const SECTIONS = ['Money', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
 const SCHEDULE = ['Schedule', 'Calendar', 'Roadmap']
 const PANEL_KEY = 'endometer-panel'
+// The last panel used, by name. It used to be saved as a number, from when Inbox was the second of four.
+const savedPanel = () => {
+  try { const was = localStorage.getItem(PANEL_KEY); return Math.max(0, PANELS.indexOf({ 2: 'Schedule', 3: 'Pinned' }[was] || was)) } catch { return 0 }
+}
 
 export default function Dashboard() {
   const { org, pins } = useApp()
@@ -70,10 +73,9 @@ export default function Dashboard() {
   const tracking = useMemo(() => buildTracking(inView(trackers.rows || [], org), logs.rows || [], done), [trackers.rows, org, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const [why, setWhy] = useState(null) // the title whose thinking is open. Moving to another section closes it
   const [section, setSection] = useKept('dash-section', SECTIONS[0])
-  const [showQueue, setShowQueue] = useState(null)
-  const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
+  const navigate = useNavigate()
+  const [cur, setCur] = useState(savedPanel)
   const track = useRef(null)
-  const [focusAdd, setFocusAdd] = useState(0) // goes up each time + Add to inbox is pressed
 
   // Keep the panel in view in step with the dots, whether moved by arrows, dots, keys or a swipe.
   const go = (i, smooth = true) => {
@@ -82,17 +84,19 @@ export default function Dashboard() {
     if (el) track.current.scrollTo({ left: el.offsetLeft - track.current.offsetLeft, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
   }
   useEffect(() => { go(cur, false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // Opened from a notification: ?see= is inbox or a section, and ?open= is a process.
+  // Opened from a notification: ?see= is a section, and ?open= is a project or process. ?see=inbox goes to the Inbox page.
   const [params, setParams] = useSearchParams()
   useEffect(() => {
     const see = params.get('see'), to = SECTIONS.find((x) => x.toLowerCase() === see)
     if (!see) return
+    if (see === 'inbox') { navigate('/inbox', { replace: true }); return }
     if (to) setSection(to)
     if (to === 'Processes' && params.get('open')) setOpenProcess(params.get('open'))
-    if (to || see === 'inbox') go(to ? PANELS.length - 1 : 1, false)
+    if (to === 'Projects' && params.get('open')) setOpenProject(params.get('open'))
+    if (to) go(PANELS.length - 1, false)
     setParams({}, { replace: true })
   }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { try { localStorage.setItem(PANEL_KEY, cur) } catch { /* storage off */ } }, [cur])
+  useEffect(() => { try { localStorage.setItem(PANEL_KEY, PANELS[cur]) } catch { /* storage off */ } }, [cur])
   const onScroll = () => {
     const t = track.current
     const i = Math.round(t.scrollLeft / t.clientWidth)
@@ -137,7 +141,7 @@ export default function Dashboard() {
           </div>
           <p className="sub">{today}</p>
         </div>
-        <button className="btn primary" type="button" onClick={() => { go(1); setFocusAdd((n) => n + 1) }}>+ Add to inbox</button>
+        <Link className="btn primary" to="/inbox?add=1">+ Add to inbox</Link>
       </div>
       {why === title && <InsightPanel id={title.toLowerCase()} title={title} onClose={() => setWhy(null)} />}
 
@@ -155,12 +159,6 @@ export default function Dashboard() {
               ]}
             </List>
           </section>
-        </section>
-
-        <section className="slide" aria-label="Inbox">
-          <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} focusAdd={focusAdd} show={showQueue}
-            onOpenProject={(id) => { setOpenProject(id); setSection('Projects'); go(PANELS.length - 1) }}
-            onOpenProcess={(id) => { setOpenProcess(id); setSection('Processes'); go(PANELS.length - 1) }} />
         </section>
 
         <section className="slide stack" aria-label="Schedule">
@@ -185,7 +183,7 @@ export default function Dashboard() {
           </div>
           {section === 'Money' && (
             <Money list={money} bank={bank} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
-              onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => { setShowQueue({ id: moneyQueue.id }); go(1) } : null} />
+              onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => navigate(`/inbox?queue=${moneyQueue.id}`) : null} />
           )}
           {section === 'Status' && <Status />}
           {section === 'Projects' && <Projects projects={projects} items={items} inbox={inbox} queues={queues} openId={openProject} onOpen={setOpenProject} />}
