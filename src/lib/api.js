@@ -68,7 +68,7 @@ function checkTable(table, res) {
   if (table === 'component_tasks' && res.error?.code === '23514' && res.error.message?.includes('lane')) throw new Error('Backlog isn\'t switched on yet. Run supabase/migrations/20261228240000_component_backlog.sql in Endometer\'s Supabase project, then try again.')
   if (table.startsWith('component') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Status isn\'t switched on yet. Run supabase/migrations/20261224210000_components.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('tracker') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Tracking and Performance aren\'t switched on yet. Run supabase/migrations/20261224200000_tracking.sql in Endometer\'s Supabase project, then reload this page.')
-  if (table === 'trackers' && res.error?.code === '23514' && res.error.message?.includes('kind')) throw new Error('Counting the changelog isn\'t switched on yet. Run supabase/migrations/20261230240000_tracking_changelog.sql in Endometer\'s Supabase project, then try again.')
+  if (table === 'trackers' && res.error?.code === '23514' && res.error.message?.includes('kind')) throw new Error('That way of counting isn\'t switched on yet. Run supabase/migrations/20261230250000_inbox_zero.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')
   return check(res)
 }
@@ -173,6 +173,11 @@ const remote = {
   async update(table, id, patch) {
     const r = pick(table, patch); needTitle(r)
     return checkTable(table, await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
+  },
+  // Times your inbox was cleared, newest first. Yours, not an organisation's. None until the inbox zero SQL has been run.
+  async listZeros() {
+    const res = await supabase.from('inbox_zeros').select('id, at, until').order('at', { ascending: false }).limit(1000)
+    return ['42P01', 'PGRST205'].includes(res.error?.code) ? [] : check(res)
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
@@ -406,7 +411,15 @@ const db = () => {
   for (const r of mem.inbox) r.position ??= new Date(r.created_at).getTime() / 1000
   return mem
 }
-const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
+// The demo's copy of inbox_zero_check() in the inbox zero SQL.
+function checkZero() {
+  const list = (mem.zeros ||= []), open = list.find((z) => !z.until)
+  const busy = (r) => ['queued', 'running'].includes(mem.agent_runs.filter((a) => a.inbox_id === r.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.status)
+  const left = mem.inbox.some((r) => !r.done && !r.queue_id && r.bucket === 'attention' && !HIDDEN.includes(r.org_id) && !busy(r))
+  if (left && open) open.until = now()
+  if (!left && !open) list.push({ id: uid(), at: now(), until: null })
+}
+const commit = () => { checkZero(); try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
 
 // The demo's copy of notify_tell() and notify_drop() in the cards SQL.
 function tellCard(what, kind, ref, org_id, title, body, url, go) {
@@ -562,6 +575,7 @@ const local = {
   },
 
   async projectsReady() { return true },
+  async listZeros() { return later(db().zeros || []) },
 
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },

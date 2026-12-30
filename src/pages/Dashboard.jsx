@@ -24,6 +24,7 @@ import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
 import { activity, buildTracking } from '../lib/tracking.js'
+import { useZeros } from '../lib/useZeros.js'
 import { today as todayIs } from '../lib/dates.js'
 import InboxQueues from '../components/InboxQueues.jsx'
 import { useBank } from '../lib/bank.js'
@@ -63,8 +64,9 @@ export default function Dashboard() {
   const trackers = useList('trackers')
   const logs = useList('tracker_logs')
   const [logDay, setLogDay] = useKept('dash-log-day', todayIs)
+  const zeros = useZeros(inbox.rows)
   const now = todayIs()
-  const done = useMemo(() => activity({ inbox: inbox.rows, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, items.rows, launches.rows, money.rows])
+  const done = useMemo(() => activity({ inbox: inbox.rows, zeros, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, zeros, items.rows, launches.rows, money.rows, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const tracking = useMemo(() => buildTracking(trackers.rows || [], logs.rows || [], done), [trackers.rows, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const [why, setWhy] = useState(null) // the title whose thinking is open. Moving to another section closes it
   const [section, setSection] = useKept('dash-section', SECTIONS[0])
@@ -188,7 +190,7 @@ export default function Dashboard() {
           {section === 'Status' && <Status />}
           {section === 'Projects' && <Projects projects={projects} items={items} inbox={inbox} queues={queues} openId={openProject} onOpen={setOpenProject} />}
           {section === 'Processes' && <Processes processes={processes} items={items} queues={queues} openId={openProcess} onOpen={setOpenProcess} />}
-          {section === 'Tracking' && <Tracking tracking={tracking} trackers={trackers} logs={logs} day={logDay} onDay={setLogDay} />}
+          {section === 'Tracking' && <Tracking tracking={tracking} trackers={trackers} logs={logs} done={done} day={logDay} onDay={setLogDay} />}
           {section === 'Performance' && (
             <Performance tracking={tracking} trackers={trackers} logs={logs} done={done} onLog={(d) => { setLogDay(d); setSection('Tracking') }} />
           )}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { fmtDate, shiftDay, today } from '../lib/dates.js'
-import { EVERY_DAY, KINDS, PERIODS, amountText, kindOf, unitOf } from '../lib/tracking.js'
+import { EVERY_DAY, KINDS, PERIODS, amountText, isYes, kindOf, timeOf, unitOf } from '../lib/tracking.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
@@ -11,10 +11,11 @@ const PICKS = [
   { title: 'Exercise', kind: 'check' },
   { title: 'Reading', kind: 'count', unit: 'minutes', target: 20 },
   { title: 'Calls made', kind: 'count', unit: 'calls', target: 5 },
-  { title: 'Inbox cleared', kind: 'inbox', target: 5 },
+  { title: 'Inbox zero', kind: 'inbox_zero' },
+  { title: 'Inbox things done', kind: 'inbox', target: 5 },
 ]
 const dayName = (d) => (d === today() ? 'Today' : d === shiftDay(today(), -1) ? 'Yesterday' : new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' }))
-const targetText = (t, target) => (t.kind === 'check' && t.period === 'day' ? 'Every time it\'s due' : [amountText(t, target), unitOf(t), `a ${t.period}`].filter(Boolean).join(' '))
+const targetText = (t, target) => (isYes(t) && t.period === 'day' ? 'Every time it\'s due' : [amountText(t, target), unitOf(t), `a ${t.period}`].filter(Boolean).join(' '))
 const daysText = (t) => {
   const d = [...(t.days || [])].sort()
   if (t.period !== 'day' || !d.length || d.length === 7) return ''
@@ -24,7 +25,7 @@ const daysText = (t) => {
 export const Bar = ({ n, target }) => <div className={`t-bar${n >= target ? ' hit' : ''}`} aria-hidden="true"><span style={{ width: `${Math.min(100, (n / target) * 100)}%` }} /></div>
 
 // The dashboard's Tracking section: tick off habits and log numbers against your targets, for any day.
-export default function Tracking({ tracking, trackers, logs, day, onDay }) {
+export default function Tracking({ tracking, trackers, logs, done, day, onDay }) {
   const { orgById, notify } = useApp()
   const busy = useRef(new Set()) // so a double tap doesn't log something twice
   const error = trackers.error || logs.error
@@ -43,6 +44,7 @@ export default function Tracking({ tracking, trackers, logs, day, onDay }) {
   ].filter(([, l]) => l.length)
   const d = tracking.day(day)
   const entries = logs.rows.filter((l) => l.day === day).map((l) => ({ ...l, t: list.find((t) => t.id === l.tracker_id) })).filter((l) => l.t)
+  const zeros = current.some((t) => t.kind === 'inbox_zero') ? done.inbox_zero.filter((z) => z.day === day) : []
 
   const once = async (id, job) => {
     if (busy.current.has(id)) return
@@ -60,7 +62,7 @@ export default function Tracking({ tracking, trackers, logs, day, onDay }) {
   const row = (t) => {
     const o = orgById(t.org_id), k = kindOf(t), r = t.period === 'day' ? { n: amount(t, day), target: tracking.targetOn(t, day) } : tracking.inSpan(t, day)
     const hit = r.n >= r.target, ticked = t.kind === 'check' && amount(t, day) > 0, streak = t.period === 'day' ? tracking.streak(t, day) : 0
-    const simple = t.kind === 'check' && t.period === 'day'
+    const simple = isYes(t) && t.period === 'day'
     return (
       <div key={t.id} className="t-row">
         {t.kind === 'check' && <button type="button" className="q-tick" aria-pressed={ticked} aria-label={`${ticked ? 'Untick' : 'Tick'} ${t.title}`} onClick={() => (ticked ? untick(t) : log(t, 1))}><span className="tick" aria-hidden="true">{ticked && '✓'}</span></button>}
@@ -69,7 +71,7 @@ export default function Tracking({ tracking, trackers, logs, day, onDay }) {
           <small><OrgDot org={o} /><span>{[o?.name, !simple && targetText(t, r.target), daysText(t), streak > 1 && `${streak} in a row`].filter(Boolean).join(' · ')}</span></small>
         </div>
         {!simple && <span className="t-n"><b className={hit ? 'm-in' : ''}>{amountText(t, r.n)}</b> / {amountText(t, r.target)}{hit && <span className="m-in"> ✓<span className="sr"> target hit</span></span>}</span>}
-        {k.auto && <span className="muted small">Counts itself</span>}
+        {simple && k.auto ? <span className={hit ? 'm-in small' : 'muted small'}>{hit ? `✓ ${lastClear(zeros)}` : day < now ? 'Not cleared' : 'Not yet'}</span> : k.auto && <span className="muted small">Counts itself</span>}
         {t.kind === 'count' && <LogForm t={t} onLog={(n) => log(t, n)} />}
         {!simple && <Bar n={r.n} target={r.target} />}
       </div>
@@ -91,8 +93,9 @@ export default function Tracking({ tracking, trackers, logs, day, onDay }) {
       {groups.map(([name, l]) => <section key={name} className="card"><h2>{name === 'This week' && day < now ? 'That week' : name === 'This month' && day < now ? 'That month' : name}</h2><div className="list">{l.map(row)}</div></section>)}
       {!list.some((t) => !t.ended_on) && <div className="card"><p className="empty">Nothing tracked yet. Add your first one below, like exercise or calls made.</p></div>}
 
-      {entries.length > 0 && (
+      {entries.length + zeros.length > 0 && (
         <section className="card"><h2>Logged {day === now ? 'today' : 'on this day'}</h2><div className="list">
+          {zeros.map((z) => <div key={z.id} className="li"><div className="t"><b>Inbox zero</b><small>{z.at ? `Cleared ${fmtDate(z.day)}, ${timeOf(z.at)}` : z.title}</small></div><span className="muted small">Counts itself</span></div>)}
           {entries.map((l) => (
             <div key={l.id} className="li">
               <div className="t"><b>{l.t.title}</b><small>{l.created_at && `Logged ${new Date(l.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`}</small></div>
@@ -108,6 +111,8 @@ export default function Tracking({ tracking, trackers, logs, day, onDay }) {
     </div>
   )
 }
+
+const lastClear = (zeros) => { const z = zeros[zeros.length - 1]; return z?.at ? `Cleared ${timeOf(z.at)}` : 'Clear' }
 
 function LogForm({ t, onLog }) {
   const [n, setN] = useState('1')
@@ -129,7 +134,7 @@ function AddTracker({ onAdd }) {
   const [days, setDays] = useState(EVERY_DAY)
   const [orgId, setOrgId] = useState('')
   const busy = useRef(false)
-  const plain = kind === 'check' && period === 'day' // yes or no each day: nothing to count
+  const yes = isYes({ kind }), plain = yes && period === 'day' // yes or no each day: nothing to count
 
   const pick = (p) => { setTitle(p.title); setKind(p.kind); setUnit(p.unit || ''); setTarget(String(p.target || 1)); setPeriod('day') }
   async function add(e) {
@@ -152,7 +157,7 @@ function AddTracker({ onAdd }) {
             <optgroup label="I log it">{KINDS.filter((k) => !k.auto).map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</optgroup>
             <optgroup label="Endometer counts it">{KINDS.filter((k) => k.auto).map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</optgroup>
           </select></label>
-        {!plain && <label className="field m-num"><span>{kind === 'money_in' ? 'Target (£)' : kind === 'check' ? 'Target (days)' : 'Target'}</span><input className="input" type="number" inputMode="decimal" step={kind === 'count' || kind === 'money_in' ? '0.01' : '1'} min={kind === 'count' || kind === 'money_in' ? '0.01' : '1'} max={kind === 'check' ? (period === 'week' ? 7 : 28) : undefined} required value={target} onChange={(e) => setTarget(e.target.value)} /></label>}
+        {!plain && <label className="field m-num"><span>{kind === 'money_in' ? 'Target (£)' : yes ? 'Target (days)' : 'Target'}</span><input className="input" type="number" inputMode="decimal" step={kind === 'count' || kind === 'money_in' ? '0.01' : '1'} min={kind === 'count' || kind === 'money_in' ? '0.01' : '1'} max={yes ? (period === 'week' ? 7 : 28) : undefined} required value={target} onChange={(e) => setTarget(e.target.value)} /></label>}
         {kind === 'count' && <label className="field m-num"><span>Unit (optional)</span><input className="input" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. minutes" /></label>}
         <label className="field m-num"><span>Every</span><select className="input" value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <OrgSelect value={orgId} onChange={setOrgId} />
@@ -166,7 +171,7 @@ function AddTracker({ onAdd }) {
           })}
         </div>
       )}
-      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
+      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'inbox_zero' ? 'Ticks itself once your Inbox is empty at any point in the day, and keeps the time. Finishing, moving to a queue and deleting all count. It looks at every organisation you haven\'t hidden.' : kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
       <div className="chips" role="group" aria-label="Quick picks">{PICKS.map((p) => <button key={p.title} type="button" onClick={() => pick(p)}>{p.title}</button>)}</div>
     </form>
   )
@@ -201,8 +206,8 @@ function Manage({ tracking, trackers, logs }) {
       {on.map((t) => (
         <div key={t.id} className="li">
           <div className="t"><b>{t.title}</b><small><OrgDot org={orgById(t.org_id)} />{[orgById(t.org_id)?.name, kindOf(t).label, daysText(t)].filter(Boolean).join(' · ')}</small></div>
-          {t.kind === 'check' && t.period === 'day' ? <span className="muted small">Daily</span>
-            : <label className="m-balance t-target">{t.kind === 'money_in' && '£'}<input key={t.target} className="input" type="number" inputMode="decimal" step={t.kind === 'check' ? 1 : 'any'} min="0" defaultValue={Number(t.target)} aria-label={`Target for ${t.title}`} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={saveTarget(t)} /><small>a {t.period}</small></label>}
+          {isYes(t) && t.period === 'day' ? <span className="muted small">Daily</span>
+            : <label className="m-balance t-target">{t.kind === 'money_in' && '£'}<input key={t.target} className="input" type="number" inputMode="decimal" step={isYes(t) ? 1 : 'any'} min="0" defaultValue={Number(t.target)} aria-label={`Target for ${t.title}`} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} onBlur={saveTarget(t)} /><small>a {t.period}</small></label>}
           <button type="button" className="btn ghost sm" aria-label={`Stop tracking ${t.title}`} onClick={() => stop(t)}>Stop</button>
         </div>
       ))}
