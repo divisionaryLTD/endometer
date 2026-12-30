@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { monthEnd, monthStart, shiftDay, today, weekStart, weekday } from '../lib/dates.js'
-import { VERDICTS, amountText, isYes, unitOf } from '../lib/tracking.js'
+import { VERDICTS, amountText, isYes, orgName, unitOf } from '../lib/tracking.js'
 import { pounds } from '../lib/money.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
@@ -108,7 +108,7 @@ function Week({ tracking, from, to, onOpen }) {
         <section className="card"><h2>Target by target</h2><div className="list">
           {daily.map((t) => (
             <div key={t.id} className="p-track">
-              <div className="t"><b>{t.title}</b><small><OrgDot org={orgById(t.org_id)} />{orgById(t.org_id)?.name}</small></div>
+              <div className="t"><b>{t.title}</b><small><OrgDot org={orgById(t.org_id)} />{orgName(t, orgById(t.org_id))}</small></div>
               <ul className="p-marks">
                 {days.map((d) => {
                   const r = tracking.day(d).targets.find((x) => x.t.id === t.id), n = tracking.amount(t, d)
@@ -160,7 +160,7 @@ function Result({ x, open, when }) {
   const { t, n, target, hit } = x, o = orgById(t.org_id), yes = isYes(t) && t.period === 'day'
   return (
     <div className="t-row">
-      <div className="t"><b>{t.title}</b><small><OrgDot org={o} /><span>{[o?.name, when].filter(Boolean).join(' · ')}</span></small></div>
+      <div className="t"><b>{t.title}</b><small><OrgDot org={o} /><span>{[orgName(t, o), when].filter(Boolean).join(' · ')}</span></small></div>
       {!yes && <span className="t-n">{amountText(t, n)} / {amountText(t, target)} {unitOf(t)}</span>}
       <span className={`p-tag ${hit ? 'hit' : open ? '' : 'miss'}`}>{hit ? '✓ Hit' : open ? 'Not yet' : '✕ Missed'}</span>
       {!yes && <Bar n={n} target={target} />}
