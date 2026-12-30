@@ -9,7 +9,7 @@ const when = (stamp) => {
 
 function Card({ card: c, cards, live }) {
   return (
-    <section className={`cc-card ${c.kind}`} role={!live ? undefined : c.kind === 'bad' ? 'alert' : 'status'}>
+    <section className={`cc-card ${c.kind}`} role={!live ? undefined : ['bad', 'warn'].includes(c.kind) ? 'alert' : 'status'}>
       <b>{c.title}</b>
       {c.body && <p>{c.body}</p>}
       <div className="cc-acts">

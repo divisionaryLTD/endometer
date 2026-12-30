@@ -56,7 +56,7 @@ export const FEATURE_GROUPS = [
     { id: 'agents-activity', name: 'Agent activity', desc: 'Every run, with what it found, what changed, its steps and about what it cost.' },
   ] },
   { name: 'Notifications', to: '/more/notifications', features: [
-    { id: 'note-cards', name: 'Cards in the corner', desc: 'A card when something starts, finishes or breaks, in blue, green or red. Most leave after a few seconds. Red ones wait for you.' },
+    { id: 'note-cards', name: 'Cards in the corner', desc: 'Blue is in progress, green is finished, amber needs you and red is broken. Amber and red ones wait for you. The rest leave after a few seconds.' },
     { id: 'note-panel', name: 'Notifications panel', desc: 'Press the Endometer logo to see what\'s going on now and everything from the last 30 days.' },
     { id: 'note-tasks', name: 'Tasks that tick themselves off', desc: 'If something needs you, a task lands in the inbox, and it\'s ticked off once that\'s sorted.' },
     { id: 'note-choices', name: 'What goes where', desc: 'Choose what shows in the corner, goes in your inbox or reaches your devices.' },
