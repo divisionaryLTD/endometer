@@ -1,6 +1,12 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Notifications in the app: a card in the bottom corner when something happens. Blue is in progress, green is finished, red is broken, and black is a reminder',
+    'Press the Endometer logo for a panel that lists them all. It pushes the page over, or slides down from the top on a phone',
+    'When the bank feed breaks, a task to fix it lands in the inbox, and ticks itself off once it\'s working again',
+    'A payment you\'re expecting adds a task to check for it, ticked off when you mark it as paid. Bills and launches can do the same',
+    'More, Notifications: choose what shows in the corner, what goes in your inbox and what reaches your devices',
+    'Daily reminders show in the app even if notifications aren\'t turned on for any device',
     'Press a section\'s title to see the thinking behind it: the idea, how things move through it, the decisions made and why, and what\'s worth knowing',
     'Agents remember what they\'ve told you, what you said no to and your notes, so they only bring you what\'s new. Start fresh makes a mode forget',
     'Agents, automations and processes carry on while Endometer is closed',

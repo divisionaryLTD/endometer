@@ -1,20 +1,37 @@
-import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { DEMO } from '../../lib/api.js'
 import { isInstalled, isPhone, isSafari, pushSupported } from '../../lib/push.js'
+import { inCorner, inInbox } from '../../lib/cards.js'
 import { useNotifications } from '../../lib/useNotifications.js'
 import PageHead from '../../components/Insights.jsx'
 
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// One thing you can be told about: a tick box, and its options once it's on.
-function Choice({ label, hint, on, onChange, children }) {
-  return (
-    <div className="n-choice">
-      <label className="n-tick"><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} /><span><b>{label}</b><small>{hint}</small></span></label>
-      {on && children && <div className="n-opts">{children}</div>}
+// What you can be told about, and what each place it can go says. The defaults are in cards.js.
+const NOW = [
+  ['breaks', 'Something breaks', 'The bank feed stops, or an agent can\'t finish', 'always', 'always'],
+  ['agents', 'An agent needs you', 'When one is waiting for a decision from you', 'pick', 'always'],
+  ['starts', 'Something starts', 'An agent or a process gets going', 'pick', 'never'],
+  ['finishes', 'Something finishes', 'An agent or a process gets to the end', 'pick', 'never'],
+]
+const DAILY = [
+  ['bills', 'Bills coming up', 'Each bill or subscription, once', 'pick', 'pick'],
+  ['owed', 'Money owed to you', 'When a payment is expected, so you can check it arrived', 'pick', 'pick'],
+  ['launches', 'Launches', 'On the day something is planned to go live', 'pick', 'pick'],
+  ['summary', 'Daily summary', 'What\'s in your inbox and queues', 'pick', 'never'],
+]
+
+function Choices({ rows, p, setPref }) {
+  const on = { corner: inCorner, to_inbox: inInbox }
+  const cell = (id, label, place, how) => (how === 'always' ? <small>Always</small> : how === 'never' ? <small><span aria-hidden="true">–</span><span className="sr">Never</span></small>
+    : <label><input type="checkbox" aria-label={`${label}: ${place === 'corner' ? 'in the corner' : 'in your inbox'}`} checked={on[place](p, id)} onChange={(e) => setPref({ [place]: { ...p[place], [id]: e.target.checked } })} /></label>)
+  return rows.map(([id, label, hint, corner, box]) => (
+    <div className="n-row" key={id}>
+      <span className="n-what"><b>{label}</b><small>{hint}</small></span>
+      {'corner' in p && <><span className="n-cell">{cell(id, label, 'corner', corner)}</span><span className="n-cell">{cell(id, label, 'to_inbox', box)}</span></>}
+      <span className="n-cell">{id in p ? <label><input type="checkbox" aria-label={`${label}: on your devices`} checked={p[id]} onChange={(e) => setPref({ [id]: e.target.checked })} /></label> : <small>–</small>}</span>
     </div>
-  )
+  ))
 }
 
 export default function Notifications() {
@@ -26,9 +43,34 @@ export default function Notifications() {
 
   return (
     <div className="page">
-      <PageHead id="notifications" title="Notifications" sub="Reminders on this Mac, your phone or any browser, even when Endometer is closed" />
+      <PageHead id="notifications" title="Notifications" sub="The corner tells you something happened. The inbox holds what you need to do" />
       {error && <div className="error" role="alert">{error}</div>}
       <div className="n-cols">
+        <section className="card n-wide">
+          {p ? (
+            <>
+              <div className="n-row n-top"><h2 className="n-what">What to tell you about</h2>{'corner' in p && <><span className="n-cell">In the corner</span><span className="n-cell">In your inbox</span></>}<span className="n-cell">On your devices</span></div>
+              {!('corner' in p) && <p className="notice">Choosing what shows in the app isn't switched on yet. Run <b>supabase/migrations/20261230210000_cards.sql</b> in Endometer's Supabase project, then reload this page.</p>}
+              <h3>As it happens</h3>
+              <Choices rows={NOW} p={p} setPref={setPref} />
+              <h3>Once a day</h3>
+              <Choices rows={DAILY} p={p} setPref={setPref} />
+              <div className="n-when">
+                <label className="field"><span>Send the daily ones at</span><input className="input" type="time" required value={p.daily_time} onChange={(e) => e.target.value && setPref({ daily_time: e.target.value })} /></label>
+                <label className="field"><span>Tell me about bills</span>
+                  <select className="input" value={p.bill_days} onChange={(e) => setPref({ bill_days: Number(e.target.value) })}>
+                    <option value={0}>On the day</option>
+                    <option value={1}>The day before</option>
+                    <option value={3}>3 days before</option>
+                    <option value={7}>A week before</option>
+                  </select>
+                </label>
+              </div>
+              <p className="note">As it happens: your devices only hear about these while Endometer is closed. Press the Endometer logo to see everything from the last 30 days.</p>
+              <p className="note">Inbox due notes like "Fri" are plain text, so they can't set off a reminder. Hidden organisations are left out of the daily ones.</p>
+            </>
+          ) : !error && <p className="muted small">Loading…</p>}
+        </section>
         <div className="n-col">
           <section className="card">
             <h2>This device</h2>
@@ -66,41 +108,6 @@ export default function Notifications() {
             </section>
           )}
         </div>
-
-        <section className="card">
-          <h2>What to tell you about</h2>
-          {p ? (
-            <>
-              <div className="n-time"><label className="field"><span>Send them each day at</span><input className="input" type="time" required value={p.daily_time} onChange={(e) => e.target.value && setPref({ daily_time: e.target.value })} /></label></div>
-              <Choice label="Daily summary" hint="How many things are in your inbox and queues, and what you're waiting on." on={p.summary} onChange={(summary) => setPref({ summary })} />
-              <Choice label="Bills coming up" hint="Each bill or subscription, once." on={p.bills} onChange={(bills) => setPref({ bills })}>
-                <label className="field"><span>Tell me</span>
-                  <select className="input" value={p.bill_days} onChange={(e) => setPref({ bill_days: Number(e.target.value) })}>
-                    <option value={0}>On the day</option>
-                    <option value={1}>The day before</option>
-                    <option value={3}>3 days before</option>
-                    <option value={7}>A week before</option>
-                  </select>
-                </label>
-              </Choice>
-              <Choice label="Money owed to you" hint="When a payment is expected, so you can check it arrived." on={p.owed} onChange={(owed) => setPref({ owed })} />
-              <Choice label="Launches" hint="On the day something is planned to go live." on={p.launches} onChange={(launches) => setPref({ launches })} />
-              {'agents' in p && <Choice label="Agents" hint="When one needs you while Endometer is closed. Sent straight away, not at the time above." on={p.agents} onChange={(agents) => setPref({ agents })} />}
-              <p className="note">Inbox due notes like "Fri" are plain text, so they can't set off a reminder. Hidden organisations are left out.</p>
-            </>
-          ) : !error && <p className="muted small">Loading…</p>}
-        </section>
-
-        <section className="card">
-          <h2>Recent</h2>
-          {data?.recent.length ? (
-            <ul className="n-list">
-              {data.recent.map((n) => (
-                <li key={n.id}><Link to={n.url}><b>{n.title}</b>{n.body && <span>{n.body}</span>}<small>{when(n.created_at)}</small></Link></li>
-              ))}
-            </ul>
-          ) : <p className="muted small">Nothing sent yet. The last 30 days show here.</p>}
-        </section>
       </div>
     </div>
   )

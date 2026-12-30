@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
@@ -80,6 +80,16 @@ export default function Dashboard() {
     if (el) track.current.scrollTo({ left: el.offsetLeft - track.current.offsetLeft, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' })
   }
   useEffect(() => { go(cur, false) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened from a notification: ?see= is inbox or a section, and ?open= is a process.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const see = params.get('see'), to = SECTIONS.find((x) => x.toLowerCase() === see)
+    if (!see) return
+    if (to) setSection(to)
+    if (to === 'Processes' && params.get('open')) setOpenProcess(params.get('open'))
+    if (to || see === 'inbox') go(to ? PANELS.length - 1 : 1, false)
+    setParams({}, { replace: true })
+  }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { localStorage.setItem(PANEL_KEY, cur) } catch { /* storage off */ } }, [cur])
   const onScroll = () => {
     const t = track.current

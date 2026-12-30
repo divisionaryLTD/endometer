@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { useList } from '../../lib/useList.js'
@@ -24,8 +24,10 @@ export default function Agents() {
   const agents = useAgents()
   const [params, setParams] = useSearchParams() // ?agent= opens one, ?view= is the tab
   const [review, setReview] = useState(null)
+  const wanted = params.get('run') // from a notification
+  useEffect(() => { if (wanted) setReview(wanted) }, [wanted])
   const view = params.get('view') || '', current = agents.byId(params.get('agent')), shown = review && agents.runs?.find((r) => r.id === review)
-  const modal = shown && <AgentReview key={shown.id} run={shown} agents={agents} onClose={() => setReview(null)} />
+  const modal = shown && <AgentReview key={shown.id} run={shown} agents={agents} onClose={() => { setReview(null); if (wanted) setParams({ view }, { replace: true }) }} />
 
   if (current) return <div className="page"><AgentView key={current.id} agent={current} agents={agents} onBack={() => setParams({})} onReview={(r) => setReview(r.id)} />{modal}</div>
   return (

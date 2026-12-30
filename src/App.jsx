@@ -4,7 +4,9 @@ import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
 import { Hex, IconAdmin, IconHome, IconMore, SectionIcons } from './components/Icons.jsx'
 import { useAgentRunner } from './lib/agents.js'
+import { useCards } from './lib/cards.js'
 import { clearKept } from './lib/useKept.js'
+import { CardPanel, CornerCards } from './components/Cards.jsx'
 import OrgSwitcher from './components/OrgSwitcher.jsx'
 import ThemeButton from './components/ThemeButton.jsx'
 import Login from './pages/Login.jsx'
@@ -94,6 +96,19 @@ export default function App() {
 
   useAgentRunner(!!session && !!allOrgs?.length)
 
+  // The panel behind the logo.
+  const [panel, setPanel] = useState(false)
+  const cards = useCards(!!session && !!allOrgs?.length, panel)
+  const { pathname, search } = useLocation()
+  // Where it covers the page, going somewhere closes it.
+  useEffect(() => { if (matchMedia('(max-width: 1100px)').matches) setPanel(false) }, [pathname, search])
+  useEffect(() => {
+    if (!panel) return
+    const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('.overlay, .menu')) setPanel(false) }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [panel])
+
   // Pass `undo` to offer an Undo button, which keeps the message up for longer.
   // `also` adds a second button: { label, run }.
   const notify = useCallback((msg, undo, also) => {
@@ -144,11 +159,13 @@ export default function App() {
     <Link key={n.to} to={n.to} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
   )
 
+  const logo = { type: 'button', 'aria-label': `Endometer: ${panel ? 'hide' : 'show'} notifications`, 'aria-expanded': panel, 'aria-controls': 'notifications-panel', onClick: () => setPanel(!panel) }
+
   return (
     <Ctx.Provider value={ctx}>
       <div className="shell">
         <aside className="side">
-          <div className="logo"><img src="/logo.png" alt="Endometer" /></div>
+          <button className="logo" {...logo}><img src="/logo.png" alt="" /></button>
           <OrgSwitcher />
           <nav className="nav" aria-label="Main">{nav.map(navLink)}</nav>
           {appLinks.length > 0 && (
@@ -175,12 +192,14 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
+        <CardPanel cards={cards} open={panel} onClose={() => setPanel(false)} />
         <nav className="tabbar" aria-label="Main">
-          <span className="tab-hex"><Hex /></span>
+          <button className="tab-hex" {...logo}><Hex /></button>
           {/* Always three sections on phones. Pinned apps aren't shown here, so More lights up for them instead. */}
           {nav.map((n) => navLink(n.to === '/more' ? { ...n, match: (p) => p.startsWith('/more') } : n))}
         </nav>
       </div>
+      <CornerCards cards={cards} />
       {toast && (
         <div className={`toast${toast.undo ? ' has-undo' : ''}`} role="status">{toast.msg}
           {toast.undo && <button type="button" onClick={() => { setToast(null); toast.undo() }}>Undo</button>}

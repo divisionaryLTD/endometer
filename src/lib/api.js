@@ -19,7 +19,7 @@ let HIDDEN = [] // hidden organisations, left out of "All organisations"
 
 // The columns each table accepts from the app.
 const FIELDS = {
-  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position', 'project_id', 'run_id', 'step_no'],
+  inbox: ['org_id', 'title', 'note', 'due', 'bucket', 'done', 'queue_id', 'position', 'project_id', 'run_id', 'step_no', 'about'],
   items: ['org_id', 'title', 'type', 'status', 'start_on', 'end_on'],
   links: ['org_id', 'title', 'url', 'status', 'pinned'],
   launches: ['org_id', 'title', 'kind', 'url', 'go_live', 'repeat', 'live', 'live_on'],
@@ -103,6 +103,7 @@ async function forgetDevice() {
   await supabase.from('push_devices').delete().eq('endpoint', sub.endpoint)
   await sub.unsubscribe()
 }
+const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'corner', 'to_inbox'] // each only once its SQL has been run
 const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
 
 async function callAgent(method, body) {
@@ -181,16 +182,22 @@ const remote = {
 
   // More → Notifications. Devices, choices and history belong to you, not to an organisation.
   async getNotify() {
-    const [prefs, devices, recent] = await Promise.all([
+    const [prefs, devices] = await Promise.all([
       supabase.from('notify_prefs').select('*').maybeSingle(),
       supabase.from('push_devices').select(DEVICE_COLS).order('created_at'),
-      supabase.from('notifications').select('id, title, body, url, created_at').order('created_at', { ascending: false }).limit(30),
     ])
-    return { prefs: { ...NOTIFY_DEFAULTS, ...timesFor(checkNotify(prefs)) }, devices: checkNotify(devices), recent: checkNotify(recent) }
+    return { prefs: { ...NOTIFY_DEFAULTS, ...timesFor(checkNotify(prefs)) }, devices: checkNotify(devices) }
   },
+  // Cards in the corner and the panel, newest first. Null until the cards SQL has been run.
+  async listCards() {
+    const res = await supabase.from('notifications').select('id, kind, ref, org_id, title, body, url, go, at, dismissed_at').order('at', { ascending: false }).limit(60)
+    if (['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) return null
+    return check(res)
+  },
+  async dismissCards(ids) { check(await supabase.from('notifications').update({ dismissed_at: new Date().toISOString() }).in('id', ids)) },
   async listDevices() { return checkNotify(await supabase.from('push_devices').select(DEVICE_COLS).order('created_at')) },
   async saveNotifyPrefs(prefs) {
-    const row = Object.fromEntries([...Object.keys(NOTIFY_DEFAULTS), ...('agents' in prefs ? ['agents'] : [])].map((k) => [k, prefs[k]]))
+    const row = Object.fromEntries([...Object.keys(NOTIFY_DEFAULTS), ...LATER_PREFS.filter((k) => k in prefs)].map((k) => [k, prefs[k]]))
     const { data } = await supabase.auth.getSession()
     checkNotify(await supabase.from('notify_prefs').upsert({ ...row, user_id: data.session?.user.id, tz: timeZone(), updated_at: new Date().toISOString() }))
   },
@@ -400,10 +407,30 @@ const db = () => {
 }
 const commit = () => { try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
 
+// The demo's copy of notify_tell() and notify_drop() in the cards SQL.
+function tellCard(what, kind, ref, org_id, title, body, url, go) {
+  const list = (db().cards ||= []), corner = what === 'breaks' || (mem.notify?.corner?.[what] ?? true)
+  let c = list.find((x) => x.ref === ref)
+  if (!c && !corner) return
+  if (!c) list.push(c = { id: uid(), ref })
+  Object.assign(c, { kind, org_id, title, body, url, go, at: now(), dismissed_at: corner ? null : now() })
+}
+const dropCard = (ref) => { const c = mem.cards?.find((x) => x.ref === ref); if (c && !c.dismissed_at) c.dismissed_at = now() }
+function runCard(run) {
+  const p = mem.items.find((i) => i.id === run.process_id), name = `${p?.title} #${run.number}`, total = run.steps.length, ref = `process:${run.id}`, to = `/?see=processes&open=${run.process_id}`
+  const c = mem.cards?.find((x) => x.ref === ref), on = `Step ${run.step} of ${total}: ${run.steps[run.step - 1]?.title}`
+  if (run.status === 'stopped') dropCard(ref)
+  else if (run.status === 'done') { if (c?.kind !== 'good') tellCard('finishes', 'good', ref, run.org_id, `${name} is done`, `${total === 2 ? 'Both' : `All ${total}`} steps finished`, to, 'View process') }
+  else if (c?.kind === 'busy' && !c.dismissed_at) c.body = on
+  else if (c?.kind !== 'busy') tellCard('starts', 'busy', ref, run.org_id, `${name} is running`, on, to, 'View process')
+}
+const agentCard = (r, what, kind, title, body, go) => tellCard(what, kind, `agent:${r.id}`, r.org_id, `${r.agent_name} ${title}`, body, `/more/agents?view=activity&run=${r.id}`, go)
+
 // The demo's copy of the functions in the processes SQL.
 const findRun = (id) => db().process_runs.find((r) => r.id === id)
 function landStep(run, n) {
   Object.assign(run, { step: n, updated_at: now() })
+  runCard(run)
   const s = run.steps[n - 1]
   if (!s || mem.inbox.some((r) => r.run_id === run.id && r.step_no === n)) return
   const queue_id = mem.queues.some((q) => q.id === s.queue_id) ? s.queue_id : null
@@ -434,16 +461,18 @@ function demoWork(r) {
     summary: `This is an example, made without Claude. ${actions.length ? 'Here is what I would do.' : 'Nothing needs you.'}` })
   if (waits && !r.inbox_id) { const x = { id: uid(), org_id: r.org_id, title: `${r.agent_name} needs you`, note: null, due: null, bucket: 'attention', queue_id: null, done: false, by_agent: true, position: Date.now() / 1000, created_at: now(), updated_at: now() }; mem.inbox.push(x); r.inbox_id = x.id }
   if (!waits) closeRow(r)
+  if (waits) agentCard(r, 'agents', 'good', 'needs you', r.summary, 'Review')
+  else agentCard(r, 'finishes', 'good', 'has finished', r.summary, 'View run')
 }
 const openRun = (id) => { const r = db().agent_runs.find((x) => x.id === id && ['waiting', 'limit', 'failed'].includes(x.status)); if (!r) throw new Error('That\'s already been dealt with.'); return r }
-const endRuns = (inboxId) => { for (const r of mem.agent_runs || []) if (r.inbox_id === inboxId && !['done', 'closed'].includes(r.status)) r.status = 'closed' }
+const endRuns = (inboxId) => { for (const r of mem.agent_runs || []) if (r.inbox_id === inboxId && !['done', 'closed'].includes(r.status)) { r.status = 'closed'; dropCard(`agent:${r.id}`) } }
 function stepTicked(row) {
   const run = findRun(row.run_id)
   if (!run || run.status === 'stopped') return
   if (row.done && row.step_no === run.step) {
     if (run.step < run.steps.length) landStep(run, run.step + 1)
-    else Object.assign(run, { status: 'done', updated_at: now() })
-  } else if (!row.done && row.step_no === run.step && run.status === 'done') Object.assign(run, { status: 'running', updated_at: now() })
+    else { Object.assign(run, { status: 'done', updated_at: now() }); runCard(run) }
+  } else if (!row.done && row.step_no === run.step && run.status === 'done') { Object.assign(run, { status: 'running', updated_at: now() }); runCard(run) }
   else if (!row.done && row.step_no === run.step - 1 && run.status === 'running') {
     mem.inbox = mem.inbox.filter((r) => !(r.run_id === run.id && r.step_no === run.step && !r.done))
     run.step = row.step_no
@@ -532,7 +561,9 @@ const local = {
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },
   // Notifications need the live site, so demo mode only remembers the choices.
-  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, ...db().notify }, devices: [], recent: [] }) },
+  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, breaks: true, starts: false, finishes: false, corner: {}, to_inbox: {}, ...db().notify }, devices: [] }) },
+  async listCards() { return later([...(db().cards || [])].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)) },
+  async dismissCards(ids) { for (const c of db().cards || []) if (ids.includes(c.id)) c.dismissed_at = now(); commit() },
   async saveNotifyPrefs(prefs) { db().notify = structuredClone(prefs); commit() },
   async agentPulse() { return '' },
   async fireAutomations() { return 0 }, // schedules only run on the live site
@@ -540,17 +571,17 @@ const local = {
   async acceptAgent(id, picks) {
     const r = openRun(id)
     r.actions.forEach((a, i) => { if (!a.state) a.state = !picks.includes(i) ? 'no' : agentAct(r, a) ? 'done' : 'missed' })
-    r.status = 'done'; closeRow(r); commit(); return later(r)
+    r.status = 'done'; dropCard(`agent:${id}`); closeRow(r); commit(); return later(r)
   },
   async closeAgent(id) {
     const r = db().agent_runs.find((x) => x.id === id)
-    r.status = 'closed'
+    r.status = 'closed'; dropCard(`agent:${id}`)
     if (!mem.inbox.find((i) => i.id === r.inbox_id)?.run_id) closeRow(r)
     commit()
   },
-  async againAgent(id, note, change) { const r = openRun(id), n = queueAgent(change ? r.wants_id : r.mode_id, 'again', r.inbox_id, note); if (!n) throw new Error('That agent is paused, or the mode has been deleted.'); r.status = 'closed'; commit(); return later(n) },
+  async againAgent(id, note, change) { const r = openRun(id), n = queueAgent(change ? r.wants_id : r.mode_id, 'again', r.inbox_id, note); if (!n) throw new Error('That agent is paused, or the mode has been deleted.'); r.status = 'closed'; dropCard(`agent:${id}`); commit(); return later(n) },
   async agentSetup() { return { allowed: true, ready: true, limit: 500 } },
-  async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); await new Promise((d) => setTimeout(d, 900)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
+  async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); if (r?.status === 'queued') { agentCard(r, 'starts', 'busy', 'is running', `In ${r.mode.title}`, 'View run'); commit() } await new Promise((d) => setTimeout(d, 4000)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
 
   async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
   async listEventTicks(from, to) { return later(db().schedule_ticks.filter((t) => t.event_id && t.day >= from && t.day <= to)) },
@@ -569,11 +600,11 @@ const local = {
   },
   async stopRun(id) {
     Object.assign(findRun(id), { status: 'stopped', updated_at: now() })
-    mem.inbox = mem.inbox.filter((r) => r.run_id !== id || r.done); commit()
+    mem.inbox = mem.inbox.filter((r) => r.run_id !== id || r.done); runCard(findRun(id)); commit()
   },
   async resumeRun(id) {
     const run = findRun(id)
-    run.status = 'running'
+    run.status = 'running'; runCard(run)
     if (!mem.inbox.some((r) => r.run_id === id && !r.done)) landStep(run, run.step)
     commit()
   },

@@ -7,9 +7,13 @@ import { useApp } from '../App.jsx'
 const CHANGED = 'endometer-agents', GO = 'endometer-agents-go'
 const tell = (name) => window.dispatchEvent(new Event(name))
 // Call this after anything that might have given an agent something to do.
+// Something has changed that the lists on the page should catch up with.
+export const somethingChanged = () => tell(CHANGED)
+// A card may be waiting: see cards.js.
+export const cardsMayHaveChanged = Object.assign(() => tell(cardsMayHaveChanged.event), { event: 'endometer-cards' })
 export const nudgeAgents = () => { tell(CHANGED); tell(GO) }
 export function useAgentNews(fn) {
-  useEffect(() => { window.addEventListener(CHANGED, fn); return () => window.removeEventListener(CHANGED, fn) }, [fn])
+  useEffect(() => { const go = () => fn(); window.addEventListener(CHANGED, go); return () => window.removeEventListener(CHANGED, go) }, [fn])
 }
 
 // Whether agents are set up in Vercel, asked once for each visit. Null if it couldn't be checked, so it's asked again next time.
@@ -34,6 +38,7 @@ export function useAgentRunner(on) {
             const next = (await api.queuedAgents()).find((r) => !tried.has(r.id))
             if (!next || off) break
             tried.add(next.id)
+            setTimeout(cardsMayHaveChanged, 1200) // by now it has started, so its card is there
             await api.workAgent(next.id).catch(() => {}) // it stays in line, and is tried again next time
             tell(CHANGED)
           }
