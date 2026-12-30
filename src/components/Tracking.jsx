@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useApp } from '../App.jsx'
 import { fmtDate, shiftDay, today } from '../lib/dates.js'
-import { EVERY_DAY, KINDS, PERIODS, amountText, isYes, kindOf, timeOf, unitOf } from '../lib/tracking.js'
+import { EVERY_DAY, KINDS, PERIODS, amountText, isYes, orgName, kindOf, timeOf, unitOf } from '../lib/tracking.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
@@ -68,7 +68,7 @@ export default function Tracking({ tracking, trackers, logs, done, day, onDay })
         {t.kind === 'check' && <button type="button" className="q-tick" aria-pressed={ticked} aria-label={`${ticked ? 'Untick' : 'Tick'} ${t.title}`} onClick={() => (ticked ? untick(t) : log(t, 1))}><span className="tick" aria-hidden="true">{ticked && '✓'}</span></button>}
         <div className="t">
           <b>{t.title}</b>
-          <small><OrgDot org={o} /><span>{[o?.name, !simple && targetText(t, r.target), daysText(t), streak > 1 && `${streak} in a row`].filter(Boolean).join(' · ')}</span></small>
+          <small><OrgDot org={o} /><span>{[orgName(t, o), !simple && targetText(t, r.target), daysText(t), streak > 1 && `${streak} in a row`].filter(Boolean).join(' · ')}</span></small>
         </div>
         {!simple && <span className="t-n"><b className={hit ? 'm-in' : ''}>{amountText(t, r.n)}</b> / {amountText(t, r.target)}{hit && <span className="m-in"> ✓<span className="sr"> target hit</span></span>}</span>}
         {simple && k.auto ? <span className={hit ? 'm-in small' : 'muted small'}>{hit ? `✓ ${lastClear(zeros)}` : day < now ? 'Not cleared' : 'Not yet'}</span> : k.auto && <span className="muted small">Counts itself</span>}
@@ -107,7 +107,7 @@ export default function Tracking({ tracking, trackers, logs, done, day, onDay })
       )}
 
       <AddTracker onAdd={trackers.add} />
-      <Manage tracking={tracking} trackers={trackers} logs={logs} />
+      <Manage trackers={trackers} logs={logs} />
     </div>
   )
 }
@@ -171,17 +171,18 @@ function AddTracker({ onAdd }) {
           })}
         </div>
       )}
-      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'inbox_zero' ? 'Ticks itself once your Inbox is empty at any point in the day, and keeps the time. Finishing, moving to a queue and deleting all count. It looks at every organisation you haven\'t hidden.' : kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
+      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'inbox_zero' ? 'Ticks itself once your Inbox is empty at any point in the day, and keeps the time. Finishing, moving to a queue and deleting all count. It looks at the organisation\'s own inbox, or all of them together in All organisations.' : kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
       <div className="chips" role="group" aria-label="Quick picks">{PICKS.map((p) => <button key={p.title} type="button" onClick={() => pick(p)}>{p.title}</button>)}</div>
     </form>
   )
 }
 
 // Change a target or stop tracking something. Either way, past days keep the result they had.
-function Manage({ tracking, trackers, logs }) {
+function Manage({ trackers, logs }) {
   const { orgById, notify } = useApp()
-  const on = tracking.list.filter((t) => !t.ended_on), off = tracking.list.filter((t) => t.ended_on)
-  if (!tracking.list.length) return null
+  const all = [...trackers.rows].sort((a, b) => a.created_at.localeCompare(b.created_at)) // each organisation's own
+  const on = all.filter((t) => !t.ended_on), off = all.filter((t) => t.ended_on)
+  if (!all.length) return null
 
   const saveTarget = (t) => (e) => {
     const v = Number(e.target.value), old = Number(t.target), now = today()

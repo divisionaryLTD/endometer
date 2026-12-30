@@ -174,10 +174,11 @@ const remote = {
     const r = pick(table, patch); needTitle(r)
     return checkTable(table, await supabase.from(table).update({ ...r, updated_at: new Date().toISOString() }).eq('id', id).select().single())
   },
-  // Times your inbox was cleared, newest first. Yours, not an organisation's. None until the inbox zero SQL has been run.
+  // Times the inbox you're looking at was cleared, newest first: one organisation's, or all of them at once. None until the inbox zero SQL has been run.
   async listZeros() {
-    const res = await supabase.from('inbox_zeros').select('id, at, until').order('at', { ascending: false }).limit(1000)
-    return ['42P01', 'PGRST205'].includes(res.error?.code) ? [] : check(res)
+    const q = supabase.from('inbox_zeros').select('id, org_id, at, until').order('at', { ascending: false }).limit(1000)
+    const res = await (ORG ? q.eq('org_id', ORG) : q.is('org_id', null))
+    return ['42P01', '42703', 'PGRST205'].includes(res.error?.code) ? [] : check(res)
   },
   async remove(table, id) { check(await supabase.from(table).delete().eq('id', id)) },
 
@@ -413,11 +414,14 @@ const db = () => {
 }
 // The demo's copy of inbox_zero_check() in the inbox zero SQL.
 function checkZero() {
-  const list = (mem.zeros ||= []), open = list.find((z) => !z.until)
+  const list = (mem.zeros ||= []) // no org_id means All organisations
   const busy = (r) => ['queued', 'running'].includes(mem.agent_runs.filter((a) => a.inbox_id === r.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]?.status)
-  const left = mem.inbox.some((r) => !r.done && !r.queue_id && r.bucket === 'attention' && !HIDDEN.includes(r.org_id) && !busy(r))
-  if (left && open) open.until = now()
-  if (!left && !open) list.push({ id: uid(), at: now(), until: null })
+  for (const org_id of new Set([null, ...[...mem.inbox, ...mem.trackers.filter((t) => t.kind === 'inbox_zero')].map((r) => r.org_id)])) {
+    const open = list.find((z) => (z.org_id || null) === org_id && !z.until)
+    const left = mem.inbox.some((r) => (org_id ? r.org_id === org_id : !HIDDEN.includes(r.org_id)) && !r.done && !r.queue_id && r.bucket === 'attention' && !busy(r))
+    if (left && open) open.until = now()
+    if (!left && !open) list.push({ id: uid(), org_id, at: now(), until: null })
+  }
 }
 const commit = () => { checkZero(); try { localStorage.setItem(LS, JSON.stringify(mem)) } catch { /* storage off */ } }
 
@@ -575,7 +579,7 @@ const local = {
   },
 
   async projectsReady() { return true },
-  async listZeros() { return later(db().zeros || []) },
+  async listZeros() { return later((db().zeros || []).filter((z) => (z.org_id || null) === ORG)) },
 
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },

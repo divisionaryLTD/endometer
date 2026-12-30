@@ -43,7 +43,7 @@ function clearDays(zeros) {
   const out = []
   for (const z of zeros || []) {
     const from = dayOf(z.at), to = z.until ? dayOf(z.until) : today()
-    for (let d = from; d <= to; d = shiftDay(d, 1)) out.push({ id: z.id + d, day: d, at: d === from ? z.at : null, title: d === from ? `Cleared at ${timeOf(z.at)}` : 'Already clear from the day before', n: 1 })
+    for (let d = from; d <= to; d = shiftDay(d, 1)) out.push({ id: z.id + d, org_id: z.org_id, day: d, at: d === from ? z.at : null, title: d === from ? `Cleared at ${timeOf(z.at)}` : 'Already clear from the day before', n: 1 })
   }
   return out.sort((a, b) => (a.at || '').localeCompare(b.at || ''))
 }
@@ -59,6 +59,20 @@ export function activity({ inbox, zeros, items, launches, money }) {
     changelog: CHANGES,
   }
 }
+
+// Inbox zero follows the inbox you're looking at. In All organisations that's all of them together, so there's one
+// target for it there, however many organisations have their own.
+export function inView(trackers, org) {
+  if (org) return trackers
+  const seen = new Set()
+  return [...trackers].sort((a, b) => a.created_at.localeCompare(b.created_at)).flatMap((t) => {
+    if (t.kind !== 'inbox_zero' || t.ended_on) return [t]
+    if (seen.has(t.period)) return []
+    seen.add(t.period)
+    return [{ ...t, org_id: null }]
+  })
+}
+export const orgName = (t, o) => o?.name || (t.kind === 'inbox_zero' ? 'All organisations' : '')
 
 // Everything Tracking and Performance need to know, worked out from the rows.
 export function buildTracking(trackers, logs, done) {

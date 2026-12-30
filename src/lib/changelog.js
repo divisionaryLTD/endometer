@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Inbox zero follows the inbox you\'re looking at: one organisation\'s, or all of them in All organisations. It counts straight away if it\'s already clear',
     'Inbox zero in Tracking: a daily target that ticks itself when your inbox is cleared, and keeps the time it happened',
     'Tracking can count the changelog entries added each day, so you don\'t have to type the number in',
     'Press the Agents & automations title for a table of how far each level can go alone',

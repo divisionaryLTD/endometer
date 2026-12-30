@@ -23,7 +23,7 @@ import Roadmap from '../components/Roadmap.jsx'
 import Status from '../components/Status.jsx'
 import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
-import { activity, buildTracking } from '../lib/tracking.js'
+import { activity, buildTracking, inView } from '../lib/tracking.js'
 import { useZeros } from '../lib/useZeros.js'
 import { today as todayIs } from '../lib/dates.js'
 import InboxQueues from '../components/InboxQueues.jsx'
@@ -39,7 +39,7 @@ const SCHEDULE = ['Schedule', 'Calendar', 'Roadmap']
 const PANEL_KEY = 'endometer-panel'
 
 export default function Dashboard() {
-  const { pins } = useApp()
+  const { org, pins } = useApp()
   const inbox = useList('inbox')
   const queues = useQueues()
   const items = useList('items')
@@ -64,10 +64,10 @@ export default function Dashboard() {
   const trackers = useList('trackers')
   const logs = useList('tracker_logs')
   const [logDay, setLogDay] = useKept('dash-log-day', todayIs)
-  const zeros = useZeros(inbox.rows)
+  const zeros = useZeros(inbox.rows, trackers.rows)
   const now = todayIs()
   const done = useMemo(() => activity({ inbox: inbox.rows, zeros, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, zeros, items.rows, launches.rows, money.rows, now]) // eslint-disable-line react-hooks/exhaustive-deps
-  const tracking = useMemo(() => buildTracking(trackers.rows || [], logs.rows || [], done), [trackers.rows, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tracking = useMemo(() => buildTracking(inView(trackers.rows || [], org), logs.rows || [], done), [trackers.rows, org, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const [why, setWhy] = useState(null) // the title whose thinking is open. Moving to another section closes it
   const [section, setSection] = useKept('dash-section', SECTIONS[0])
   const [showQueue, setShowQueue] = useState(null)
