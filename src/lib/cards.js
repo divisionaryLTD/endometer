@@ -9,8 +9,8 @@ export const SHOW_FOR = 8000 // how long one stays in the corner
 const MOST = 3 // in the corner at once
 const version = (c) => `${c.id}:${c.kind}:${c.at}` // changes when a card has something new to say
 const isAgent = (c) => c.ref?.startsWith('agent:')
-// These wait for you: a problem, and an agent at work, which only takes a minute.
-export const stays = (c) => c.kind === 'bad' || (c.kind === 'busy' && isAgent(c))
+// These wait for you: a problem, something to decide, and an agent at work, which only takes a minute.
+export const stays = (c) => ['bad', 'warn'].includes(c.kind) || (c.kind === 'busy' && isAgent(c))
 
 // Until you choose otherwise. The same rules are in notify_corner() and notify_inbox().
 export const inCorner = (prefs, what) => prefs?.corner?.[what] ?? what !== 'summary'

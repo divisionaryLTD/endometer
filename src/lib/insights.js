@@ -211,10 +211,11 @@ export const INSIGHTS = {
   notifications: {
     idea: 'A notification says something happened. The inbox is for what you need to do about it.',
     flow: ['Something happens', 'A card shows in the corner', 'It moves to the panel behind the logo', 'If it needs you, there\'s a task in the inbox too'],
-    numbers: [['8 secs', 'in the corner, unless it\'s broken or an agent at work'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
+    numbers: [['8 secs', 'in the corner, unless it needs you, it\'s broken, or it\'s an agent at work'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
     decisions: [
       ['If ignoring it would leave something undone, it goes in the inbox too', 'So there\'s one list of things to do, and notifications never become a second one.', '30 Dec 2026'],
-      ['Blue is in progress, green is finished, red is broken', 'They\'re the logo\'s colours, and mean the same in Status.', '30 Dec 2026'],
+      ['Each colour tells you what to do: blue wait, green nothing, amber decide, red fix it', 'The colours match Status. Reminders are black, as they\'re none of these.', '30 Dec 2026'],
+      ['Amber is only for decisions, never for "something might be wrong"', 'Vague warnings are soon ignored. If it matters, it needs a decision or needs fixing.', '30 Dec 2026'],
       ['The panel is behind the logo, and pushes the page over', 'You can see what happened without losing your place.', '30 Dec 2026'],
       ['Reminders go out together at one time', 'One buzz in the morning beats six through the day.', ''],
       ['Agents are the exception, and tell you straight away', 'If one needs you, waiting until tomorrow could be too late.', '30 Dec 2026'],

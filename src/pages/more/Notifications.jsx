@@ -10,7 +10,7 @@ const when = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', 
 // What you can be told about, and what each place it can go says. The defaults are in cards.js.
 const NOW = [
   ['breaks', 'Something breaks', 'The bank feed stops, or an agent can\'t finish', 'always', 'always'],
-  ['agents', 'An agent needs you', 'When one is waiting for a decision from you', 'pick', 'always'],
+  ['agents', 'An agent needs you', 'When one is waiting for a decision, or stopped at its limit', 'pick', 'always'],
   ['starts', 'Something starts', 'An agent or a process gets going', 'pick', 'never'],
   ['finishes', 'Something finishes', 'An agent or a process gets to the end', 'pick', 'never'],
 ]

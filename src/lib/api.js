@@ -461,7 +461,7 @@ function demoWork(r) {
     summary: `This is an example, made without Claude. ${actions.length ? 'Here is what I would do.' : 'Nothing needs you.'}` })
   if (waits && !r.inbox_id) { const x = { id: uid(), org_id: r.org_id, title: `${r.agent_name} needs you`, note: null, due: null, bucket: 'attention', queue_id: null, done: false, by_agent: true, position: Date.now() / 1000, created_at: now(), updated_at: now() }; mem.inbox.push(x); r.inbox_id = x.id }
   if (!waits) closeRow(r)
-  if (waits) agentCard(r, 'agents', 'good', 'needs you', r.summary, 'Review')
+  if (waits) agentCard(r, 'agents', 'warn', 'needs you', r.summary, 'Review')
   else agentCard(r, 'finishes', 'good', 'has finished', r.summary, 'View run')
 }
 const openRun = (id) => { const r = db().agent_runs.find((x) => x.id === id && ['waiting', 'limit', 'failed'].includes(x.status)); if (!r) throw new Error('That\'s already been dealt with.'); return r }
