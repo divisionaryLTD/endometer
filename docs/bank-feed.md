@@ -26,7 +26,7 @@ More → Integrations → choose the organisation and start date for each accoun
 
 ## How it behaves
 
-- Accounts update when you open the dashboard, if it's been over three hours. **Update** does it straight away, but Lunch Flow only has what it last fetched from the bank.
+- Accounts update when you open the dashboard, if it's been over three hours. While Endometer is closed they update about every six hours, once the agents background SQL has been run. **Update** does it straight away, but Lunch Flow only has what it last fetched from the bank.
 - Pending payments are left out until the bank confirms them.
 - A transaction with the same amount as a bill or payment you entered, around the same day, waits under **Already entered?** in Money.
 - For a bill whose amount changes, use **Match to a bill** beside the transaction.

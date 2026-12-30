@@ -84,6 +84,7 @@ export default function Notifications() {
               </Choice>
               <Choice label="Money owed to you" hint="When a payment is expected, so you can check it arrived." on={p.owed} onChange={(owed) => setPref({ owed })} />
               <Choice label="Launches" hint="On the day something is planned to go live." on={p.launches} onChange={(launches) => setPref({ launches })} />
+              {'agents' in p && <Choice label="Agents" hint="When one needs you while Endometer is closed. Sent straight away, not at the time above." on={p.agents} onChange={(agents) => setPref({ agents })} />}
               <p className="note">Inbox due notes like "Fri" are plain text, so they can't set off a reminder. Hidden organisations are left out.</p>
             </>
           ) : !error && <p className="muted small">Loading…</p>}

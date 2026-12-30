@@ -16,11 +16,12 @@ export function useAgentNews(fn) {
 let asked = null
 const setup = () => (asked ||= api.agentSetup().catch(() => { asked = null; return null }))
 
-// Runs in App while Endometer is open: starts what's due, then does each waiting run, one at a time.
+// Runs in App while Endometer is open: starts what's due, then does each waiting run, one at a time. While it's closed the
+// database does the same, a minute behind: see supabase/migrations/20261230190000_agents_background.sql.
 export function useAgentRunner(on) {
   useEffect(() => {
     if (!on) return
-    let busy = false, again = false, off = false
+    let busy = false, again = false, off = false, pulse = null
     async function go() {
       if (off || document.hidden) return
       if (busy) { again = true; return }
@@ -36,6 +37,9 @@ export function useAgentRunner(on) {
             await api.workAgent(next.id).catch(() => {}) // it stays in line, and is tried again next time
             tell(CHANGED)
           }
+          const now = await api.agentPulse()
+          if (pulse !== null && now !== pulse) tell(CHANGED) // the background, or another device, has done something
+          pulse = now
         }
       } catch { off = true } // the agents SQL hasn't been run yet, or the connection has gone: try again on the next visit
       busy = false

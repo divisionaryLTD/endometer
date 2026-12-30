@@ -3,6 +3,8 @@
 // GET  /api/bank → { allowed, ready, accounts }   the accounts in Lunch Flow, for More → Integrations
 // POST /api/bank → { updated, problems }          brings each connected account up to date in Money
 //
+// POST /api/bank { secret }                      the same, asked for by the database while nobody has Endometer open
+//
 // The key opens the owner's bank data, so only BANK_ALLOWED_EMAILS can use this. It's read-only: nothing here can move money.
 //
 // Environment variables (Vercel → Settings → Environment Variables). Never put VITE_ in front of these:
@@ -22,6 +24,12 @@ export default async function handler(req, res) {
 
   const sbUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL
   const sbKey = process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY
+  const list = (process.env.BANK_ALLOWED_EMAILS || '').toLowerCase().split(',').map((e) => e.trim()).filter(Boolean)
+  const may = (email) => !!email && list.includes(email.toLowerCase())
+  const key = (process.env.LUNCHFLOW_API_KEY || '').trim()
+  let body = req.body || {}
+  if (typeof body === 'string') { try { body = JSON.parse(body) } catch { body = {} } }
+  if (req.method === 'POST' && body.secret !== undefined) return background()
   const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '')
   if (!sbUrl || !sbKey || !token) return res.status(401).json({ error: 'Sign in first.' })
   // Works as the signed-in person, so the database's own access rules apply.
@@ -29,9 +37,7 @@ export default async function handler(req, res) {
   const { data, error } = await sb.auth.getUser(token)
   if (error || !data?.user) return res.status(401).json({ error: 'Your session has expired. Sign in again.' })
 
-  const list = (process.env.BANK_ALLOWED_EMAILS || '').toLowerCase().split(',').map((e) => e.trim()).filter(Boolean)
-  const allowed = !!data.user.email && list.includes(data.user.email.toLowerCase())
-  const key = (process.env.LUNCHFLOW_API_KEY || '').trim()
+  const allowed = may(data.user.email)
   const ready = allowed && !!key
 
   if (req.method === 'GET') {
@@ -51,22 +57,42 @@ export default async function handler(req, res) {
   const linked = await sb.from('bank_accounts').select('id, external_id, name, from_on, synced_at').eq('linked', true)
   if (linked.error) return res.status(501).json({ error: 'Run supabase/migrations/20261229230000_bank_feed.sql in Supabase first, then try again.' })
 
+  const problems = await update(linked.data, key, (a, args) => sb.rpc('bank_sync', args), (a, problem) => sb.from('bank_accounts').update({ problem }).eq('id', a.id))
+  return res.status(200).json({ updated: linked.data.length - problems.length, problems })
+
+  // The database asks for this when an account hasn't been updated for a while. It works as someone in that account's organisation.
+  async function background() {
+    if (typeof body.secret !== 'string' || body.secret.length > 200) return res.status(401).json({ error: 'Not allowed' })
+    if (!sbUrl || !sbKey || !key || !list.length) return res.status(501).json({ error: 'The bank feed isn\'t set up yet' })
+    const sb = createClient(sbUrl, sbKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const desk = (user, job, arg = {}) => sb.rpc('desk', { p_secret: body.secret, p_user: user, p_job: job, p_arg: arg })
+    const { data, error } = await desk(null, 'bank')
+    if (error) { console.error('desk', error.message); return res.status(502).json({ error: 'Couldn\'t reach the database' }) }
+    if (!data) return res.status(401).json({ error: 'Not allowed' })
+    const accounts = data.filter((a) => may(a.email))
+    const problems = await update(accounts, key, (a, args) => desk(a.user, 'bank_sync', args), (a, problem) => desk(a.user, 'bank_problem', { account: a.id, problem }))
+    return res.status(200).json({ updated: accounts.length - problems.length })
+  }
+}
+
+// Brings each account up to date, and returns what went wrong.
+async function update(accounts, key, save, saveProblem) {
   const problems = []
-  await Promise.all(linked.data.map(async (a) => {
+  await Promise.all(accounts.map(async (a) => {
     try {
       const path = `/accounts/${encodeURIComponent(a.external_id)}`
       const [b, t] = await Promise.all([lunchFlow(key, `${path}/balance`), lunchFlow(key, `${path}/transactions?from=${since(a)}`)])
       const balance = b.balance?.amount
       if (typeof balance !== 'number' || !Array.isArray(t.transactions)) throw new Error(ODD)
       if (b.balance.currency && b.balance.currency !== 'GBP') throw new Error('Only accounts in pounds can be connected.')
-      const { error: e } = await sb.rpc('bank_sync', { p_account: a.id, p_balance: balance, p_txs: tidy(t.transactions) })
+      const { error: e } = await save(a, { p_account: a.id, p_balance: balance, p_txs: tidy(t.transactions) })
       if (e) { console.error('bank_sync', e.message); throw new Error('Couldn\'t save the update. Try again.') }
     } catch (e) {
       problems.push(`${a.name}: ${e.message}`)
-      await sb.from('bank_accounts').update({ problem: e.message }).eq('id', a.id)
+      await saveProblem(a, e.message)
     }
   }))
-  return res.status(200).json({ updated: linked.data.length - problems.length, problems })
+  return problems
 }
 
 const ODD = 'Lunch Flow sent back something unexpected. Try again later.'
