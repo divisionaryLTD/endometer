@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { INBOX, nowPos, rowsIn } from '../lib/useQueues.js'
 import { IconChevron, IconGrip, IconInbox } from './Icons.jsx'
@@ -251,6 +252,7 @@ function Row({ row, project, step, run, onReview, n, next, card, fading, over, m
       </div>
       {row.due && !card && <span className="due">{row.due}</span>}
       {run && <button type="button" className={`btn sm ${next ? 'soft' : 'primary'}`} onClick={onReview}>Review</button>}
+      {row.about?.startsWith('bank:') && <Link className={`btn sm ${next ? 'soft' : 'primary'}`} to="/more/integrations">Fix it</Link>}
       <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
     </div>
   )

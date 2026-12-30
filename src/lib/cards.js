@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { api } from './api.js'
+import { cardsMayHaveChanged, somethingChanged, useAgentNews } from './agents.js'
+
+// Cards say that something happened. They're made in the database, wherever the change came from: see
+// supabase/migrations/20261230210000_cards.sql. New ones show in the corner, and the panel behind the logo lists them all.
+export const SHOW_FOR = 8000 // how long one stays in the corner
+const MOST = 3 // in the corner at once
+const version = (c) => `${c.id}:${c.kind}:${c.at}` // changes when a card has something new to say
+const isAgent = (c) => c.ref?.startsWith('agent:')
+// These wait for you: a problem, and an agent at work, which only takes a minute.
+export const stays = (c) => c.kind === 'bad' || (c.kind === 'busy' && isAgent(c))
+
+// Until you choose otherwise. The same rules are in notify_corner() and notify_inbox().
+export const inCorner = (prefs, what) => prefs?.corner?.[what] ?? what !== 'summary'
+export const inInbox = (prefs, what) => prefs?.to_inbox?.[what] ?? what === 'owed'
+
+export function useCards(on, open) {
+  const navigate = useNavigate()
+  const [all, setAll] = useState(undefined) // undefined = loading, null = the cards SQL hasn't been run
+  const [tucked, setTucked] = useState(() => new Set()) // out of the corner, but still in the panel
+  const last = useRef(null)
+
+  const load = useCallback(async (polled) => {
+    let list
+    try { list = await api.listCards() } catch { return } // the connection has gone: try again next time
+    const seen = JSON.stringify(list)
+    if (seen === last.current) return
+    const first = last.current === null
+    last.current = seen
+    setAll(list)
+    if (polled && !first) somethingChanged() // so the page behind catches up too
+  }, [])
+
+  const quick = !!all?.some((c) => !c.dismissed_at && c.kind === 'busy' && isAgent(c))
+  useEffect(() => {
+    if (!on) { last.current = null; setAll(undefined); setTucked(new Set()); return }
+    const look = () => { if (!document.hidden) load(true) }
+    look()
+    const t = setInterval(look, quick ? 5000 : 15000)
+    document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
+  }, [on, quick, load])
+  useAgentNews(load)
+  useEffect(() => {
+    const now = () => load()
+    window.addEventListener(cardsMayHaveChanged.event, now)
+    return () => window.removeEventListener(cardsMayHaveChanged.event, now)
+  }, [load])
+
+  const dismiss = useCallback((cards) => {
+    const ids = cards.map((c) => c.id), at = new Date().toISOString()
+    if (!ids.length) return
+    setAll((l) => l && l.map((c) => (ids.includes(c.id) ? { ...c, dismissed_at: at } : c)))
+    last.current = '' // what's on screen is ahead of the database
+    api.dismissCards(ids).catch(() => {}).then(() => load())
+  }, [load])
+  const tuck = useCallback((cards) => setTucked((s) => new Set([...s, ...cards.map(version)])), [])
+
+  const current = useMemo(() => (all || []).filter((c) => !c.dismissed_at), [all])
+  const waiting = useMemo(() => current.filter((c) => !tucked.has(version(c))), [current, tucked])
+  // Any more than fit go straight to the panel, as do ones that arrive while it's open.
+  useEffect(() => { const extra = open ? waiting : waiting.slice(MOST); if (extra.length) tuck(extra) }, [open, waiting, tuck])
+
+  return {
+    ready: all !== null, loading: all === undefined, current,
+    past: (all || []).filter((c) => c.dismissed_at),
+    corner: open ? [] : waiting.slice(0, MOST).reverse(), // the newest is nearest the corner
+    dismiss,
+    // Its time is up. One that's still going stays in the panel until it's finished.
+    expire: useCallback((c) => (c.kind === 'busy' ? tuck([c]) : dismiss([c])), [tuck, dismiss]),
+    follow: (c) => { if (c.kind === 'busy') tuck([c]); else dismiss([c]); navigate(c.url) },
+  }
+}

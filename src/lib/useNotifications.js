@@ -4,7 +4,7 @@ import { currentSubscription, deviceLabel, pushSupported, startWorker, subscribe
 
 // Everything behind More → Notifications: your choices, your devices, and whether this device is on.
 export function useNotifications(notify) {
-  const [data, setData] = useState(null) // { prefs, devices, recent }
+  const [data, setData] = useState(null) // { prefs, devices }
   const [endpoint, setEndpoint] = useState(null) // this device's address, once it's on
   const [ready, setReady] = useState(false) // true when Turn on can be pressed
   const [busy, setBusy] = useState('')

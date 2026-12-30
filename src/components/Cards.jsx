@@ -1,0 +1,75 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { SHOW_FOR, stays } from '../lib/cards.js'
+
+const when = (stamp) => {
+  const d = new Date(stamp), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(stamp).setHours(0, 0, 0, 0)) / 864e5)
+  return days === 0 ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : days === 1 ? 'Yesterday' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+function Card({ card: c, cards, live }) {
+  return (
+    <section className={`cc-card ${c.kind}`} role={!live ? undefined : c.kind === 'bad' ? 'alert' : 'status'}>
+      <b>{c.title}</b>
+      {c.body && <p>{c.body}</p>}
+      <div className="cc-acts">
+        <button type="button" aria-label={`Dismiss: ${c.title}`} onClick={() => cards.dismiss([c])}>Dismiss</button>
+        <button type="button" className="cc-go" onClick={() => cards.follow(c)}>{c.go || 'Open'}</button>
+      </div>
+    </section>
+  )
+}
+
+// In the corner. Most leave by themselves, but not while you're pointing at them or using their buttons.
+function Popup({ card, cards }) {
+  const [held, setHeld] = useState(false)
+  const { expire } = cards, latest = useRef(card)
+  latest.current = card
+  useEffect(() => {
+    if (held || stays(latest.current)) return
+    let t
+    const start = () => { clearTimeout(t); if (!document.hidden) t = setTimeout(() => expire(latest.current), SHOW_FOR) }
+    start()
+    document.addEventListener('visibilitychange', start)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', start) }
+  }, [held, expire, card.kind, card.at])
+  return (
+    <div onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
+      <Card card={card} cards={cards} live />
+    </div>
+  )
+}
+
+export function CornerCards({ cards }) {
+  return <div className="cc" role="region" aria-label="New notifications">{cards.corner.map((c) => <Popup key={c.id} card={c} cards={cards} />)}</div>
+}
+
+// Behind the logo. It pushes the page over on a computer, and slides down from the top on a phone.
+export function CardPanel({ cards, open, onClose }) {
+  const { current, past } = cards
+  return (
+    <aside className={`np${open ? ' open' : ''}`} id="notifications-panel" aria-label="Notifications" aria-hidden={!open}>
+      <div className="np-in">
+        <div className="np-head">
+          <h2>Notifications</h2>
+          {current.length > 1 && <button type="button" className="q-done" onClick={() => cards.dismiss(current)}>Dismiss all</button>}
+          <button type="button" className="x" aria-label="Close notifications" onClick={onClose}>×</button>
+        </div>
+        <div className="np-body">
+          {!cards.ready ? <p className="notice">Notifications in the app aren't switched on yet. Run <b>supabase/migrations/20261230210000_cards.sql</b> in Endometer's Supabase project, then reload this page.</p> : (
+            <>
+              {current.length > 0 ? <div className="np-list">{current.map((c) => <Card key={c.id} card={c} cards={cards} />)}</div> : <p className="empty">{cards.loading ? 'Loading…' : 'Nothing new right now.'}</p>}
+              {past.length > 0 && (
+                <>
+                  <h3>Earlier</h3>
+                  <ul>{past.map((c) => <li key={c.id}><Link to={c.url}><i className={c.kind} aria-hidden="true" /><span>{c.title}</span><small>{when(c.at)}</small></Link></li>)}</ul>
+                </>
+              )}
+            </>
+          )}
+        </div>
+        <div className="np-foot"><Link to="/more/notifications">Notification settings</Link></div>
+      </div>
+    </aside>
+  )
+}
