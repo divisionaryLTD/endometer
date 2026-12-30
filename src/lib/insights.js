@@ -228,7 +228,7 @@ export const INSIGHTS = {
         ['Couldn\'t finish', ['bad', 'Red'], 'Yes'],
       ] },
     ],
-    numbers: [['8 secs', 'in the corner, unless it needs you, it\'s broken, or it\'s an agent at work'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
+    numbers: [['8 secs', 'in the corner, unless it needs you, it\'s broken, or it\'s an agent at work or a new version'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
     decisions: [
       ['If ignoring it would leave something undone, it goes in the inbox too', 'So there\'s one list of things to do, and notifications never become a second one.', '30 Dec 2026'],
       ['Each colour tells you what to do: blue wait, green nothing, amber decide, red fix it', 'The colours match Status. Black is for things worth knowing: reminders, and what agents notice.', '30 Dec 2026'],
@@ -238,7 +238,7 @@ export const INSIGHTS = {
       ['Agents are the exception, and tell you straight away', 'If one needs you, waiting until tomorrow could be too late.', '30 Dec 2026'],
       ['You turn it on for each device', 'Your phone and your Mac might want different things.', ''],
     ],
-    know: ['In Night mode black cards and dots are white, so you can still see them.', 'Your devices only hear about agents, processes and problems while Endometer is closed.', 'A bank problem that usually clears by itself is left for a day before it tells you.', 'Each bill, payment or launch is only mentioned once.', 'Hidden organisations are left out of the daily reminders.', 'If you use the app and a browser tab on one device, turn on just one, or you\'ll get everything twice.'],
+    know: ['A new version of Endometer shows as a card within a minute or so. It never reloads by itself, so you won\'t lose what you\'re typing.', 'In Night mode black cards and dots are white, so you can still see them.', 'Your devices only hear about agents, processes and problems while Endometer is closed.', 'A bank problem that usually clears by itself is left for a day before it tells you.', 'Each bill, payment or launch is only mentioned once.', 'Hidden organisations are left out of the daily reminders.', 'If you use the app and a browser tab on one device, turn on just one, or you\'ll get everything twice.'],
   },
   settings: {
     idea: 'Organisations are the backbone: everything you add belongs to one.',
