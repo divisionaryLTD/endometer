@@ -207,7 +207,10 @@ h1.h2 { font-size: 22px; }
 @media (max-width: 1000px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   .side { display: none; }
-  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 0; }
+  /* Stays at the top on scroll. Above the page and tab bar, below pop-ups. No backdrop-filter: it would trap the New organisation pop-up inside the bar. */
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 40; background: var(--bg); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--line); }
+  .topbar .menu { max-height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+  html { scroll-padding-top: calc(76px + env(safe-area-inset-top)); }
   .topbar .org { flex: 1; max-width: 320px; }
   .org-step { width: 44px; }
   .demo-banner { margin: 12px 16px 0; }
