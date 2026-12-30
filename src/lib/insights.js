@@ -114,6 +114,7 @@ export const INSIGHTS = {
       ['Some targets count themselves', 'If Endometer already knows, such as money received, you shouldn\'t have to log it.', '24 Dec 2026'],
       ['Changing a target only affects today onwards', 'Past days are judged by the target you had then.', '24 Dec 2026'],
       ['Inbox zero means the Inbox, not your queues', 'Sorting something into a queue is dealing with it, so it counts as cleared.', '30 Dec 2026'],
+      ['Inbox zero follows the inbox you\'re looking at', 'In one organisation it\'s that inbox. In All organisations, every inbox has to be clear.', '30 Dec 2026'],
       ['A daily target can skip days', 'A rest day shouldn\'t break a streak.', '24 Dec 2026'],
     ],
     know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.', 'Changelog entries count for the whole of Endometer, whichever organisation the target is in.', 'If the inbox is still clear from yesterday, today counts too.'],

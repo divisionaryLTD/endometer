@@ -3,6 +3,7 @@ export const CHANGELOG = [
   { date: '30 December 2026', items: [
     'Inbox has its own place in the main menu, between Dashboard and More, instead of being a panel on the dashboard',
     'Admin has moved into More. The phone bottom bar is now Dashboard, Inbox and More',
+    'Inbox zero follows the inbox you\'re looking at: one organisation\'s, or all of them in All organisations. It counts straight away if it\'s already clear',
     'Inbox zero in Tracking: a daily target that ticks itself when your inbox is cleared, and keeps the time it happened',
     'Tracking can count the changelog entries added each day, so you don\'t have to type the number in',
     'Press the Agents & automations title for a table of how far each level can go alone',
