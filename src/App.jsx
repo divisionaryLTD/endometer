@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-r
 import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
 import { Hex, IconAdmin, IconHome, IconMore, SectionIcons } from './components/Icons.jsx'
+import { useAgentRunner } from './lib/agents.js'
 import { clearKept } from './lib/useKept.js'
 import OrgSwitcher from './components/OrgSwitcher.jsx'
 import ThemeButton from './components/ThemeButton.jsx'
@@ -90,6 +91,8 @@ export default function App() {
     await updateOrg(id, { hidden })
     if (hidden && api.org === id) switchOrg(null)
   }, [updateOrg, switchOrg])
+
+  useAgentRunner(!!session && !!allOrgs?.length)
 
   // Pass `undo` to offer an Undo button, which keeps the message up for longer.
   // `also` adds a second button: { label, run }.

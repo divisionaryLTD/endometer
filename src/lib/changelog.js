@@ -1,6 +1,12 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Agents, in More: assistants that work in modes. Each mode has its own instructions, what it can use, how far it can go alone, and its limits',
+    'Start with a ready-made Finance agent: Watch looks for anything odd, Review suggests budgets, and Chase drafts reminders for what you\'re owed',
+    'An agent can do a step of a process. The next step comes in when it\'s done, and the step only lands in your queue if it needs you',
+    'Anything an agent needs you for lands in the inbox. Review shows what it wants to change, and nothing changes until you say so',
+    'Automations run an agent or start a process on a schedule, when a bank transaction arrives, or when something lands in the inbox',
+    'Activity lists everything agents have done, with the steps and about what each cost',
     'On a phone, the organisation switcher stays at the top as you scroll',
   ] },
   { date: '29 December 2026', items: [

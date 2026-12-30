@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { api } from './api.js'
+import { nudgeAgents } from './agents.js'
 import { useList } from './useList.js'
 import { INBOX } from './useQueues.js'
 import { useApp } from '../App.jsx'
@@ -24,13 +25,15 @@ export function useProcesses(items, inbox, queues) {
     return process ? { run, process, n: row.step_no, total: run.steps.length, name: `${process.title} #${run.number}` } : null
   }
 
-  const refresh = () => Promise.all([inbox.reload(), runs.reload()])
+  // The step that's just arrived might be an agent's, so let them know.
+  const refresh = () => Promise.all([inbox.reload(), runs.reload()]).then(nudgeAgents)
+  const reload = useCallback(() => Promise.all([inbox.reload(), runs.reload()]), [inbox.reload, runs.reload]) // eslint-disable-line react-hooks/exhaustive-deps
   const attempt = async (job) => { try { return await job() } catch (e) { notify(e.message); return null } }
 
   const start = (p) => attempt(async () => {
     const run = await api.startProcess(p.id)
     await refresh()
-    notify(`${p.title} #${run.number} started. Step 1 is in ${queueName(run.steps[0])}.`)
+    notify(run.steps[0].mode_id ? `${p.title} #${run.number} started. An agent has step 1.` : `${p.title} #${run.number} started. Step 1 is in ${queueName(run.steps[0])}.`)
     return run
   })
   const resume = (run) => attempt(async () => { await api.resumeRun(run.id); await refresh() })
@@ -45,7 +48,7 @@ export function useProcesses(items, inbox, queues) {
     const { run, n, total, name } = stepInfo(row)
     if (!(await inbox.update(row.id, { done: true }))) return
     const current = run.status === 'running' && n === run.step
-    notify(!current ? 'Marked as done' : n < total ? `Next: ${run.steps[n].title}, in ${queueName(run.steps[n])}` : `${name} is finished`, () => putBack(row))
+    notify(!current ? 'Marked as done' : n < total ? run.steps[n].mode_id ? `Next: ${run.steps[n].title}, by an agent` : `Next: ${run.steps[n].title}, in ${queueName(run.steps[n])}` : `${name} is finished`, () => putBack(row))
     await refresh()
   }
 
@@ -58,5 +61,5 @@ export function useProcesses(items, inbox, queues) {
     return true
   }
 
-  return { error: steps.error || runs.error, loaded: !!(steps.rows && runs.rows), all, byId, steps, stepsOf, runsOf, openStep, queueName, stepInfo, start, stop, resume, finish, putBack, create, remove }
+  return { error: steps.error || runs.error, loaded: !!(steps.rows && runs.rows), all, byId, steps, stepsOf, runsOf, openStep, queueName, stepInfo, reload, start, stop, resume, finish, putBack, create, remove }
 }

@@ -1,6 +1,7 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { SECTIONS } from './sections.js'
 import ComingSoon from '../../components/ComingSoon.jsx'
+import Agents from './Agents.jsx'
 import Artifacts from './Artifacts.jsx'
 import Apps from './Apps.jsx'
 import Integrations from './Integrations.jsx'
@@ -10,7 +11,7 @@ import Settings from './Settings.jsx'
 import Features from './Features.jsx'
 import Changelog from './Changelog.jsx'
 
-const BUILT = { artifacts: Artifacts, apps: Apps, items: Items, integrations: Integrations, notifications: Notifications, settings: Settings, features: Features, changelog: Changelog }
+const BUILT = { agents: Agents, artifacts: Artifacts, apps: Apps, items: Items, integrations: Integrations, notifications: Notifications, settings: Settings, features: Features, changelog: Changelog }
 
 export default function MoreSection() {
   const { section } = useParams()

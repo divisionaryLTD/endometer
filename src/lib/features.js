@@ -24,6 +24,8 @@ export const FEATURE_GROUPS = [
     { id: 'project-tasks', name: 'Tasks in projects', desc: 'Link any task to a project when you add it or from its Move menu, or leave it without one. Show one project\'s tasks across all your queues.' },
     { id: 'dash-processes', name: 'Processes', desc: 'Blueprints for things you do the same way each time. Set the steps and which queue each lands in, then run it as often as you like and see how far each run has got.' },
     { id: 'process-steps', name: 'Process steps in your queues', desc: 'A run\'s steps arrive one at a time, labelled with the process, run number and place, like Step 3 of 4. Finishing one brings in the next.' },
+    { id: 'process-agents', name: 'Agents in processes', desc: 'Choose who does each step: you, or an agent in one of its modes. Its step only lands in your queue if it needs you.' },
+    { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
     { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox things finished, items finished, launches or money received, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },
@@ -44,6 +46,11 @@ export const FEATURE_GROUPS = [
   { name: 'Items', to: '/more/items', features: [
     { id: 'items-board', name: 'Items board', desc: 'Todos, projects and processes on a board: Backlog, In progress, On hold and Done.' },
     { id: 'items-filter', name: 'Filter by type', desc: 'Show only todos, projects or processes.' },
+  ] },
+  { name: 'Agents', to: '/more/agents', features: [
+    { id: 'agents-modes', name: 'Agents and modes', desc: 'Assistants that work in modes. Each mode has its own instructions, what it can use, how far it can go alone, and its limits.' },
+    { id: 'agents-auto', name: 'Automations', desc: 'Run an agent or start a process on a schedule, when a bank transaction arrives, or when something lands in the inbox.' },
+    { id: 'agents-activity', name: 'Agent activity', desc: 'Every run, with what it found, what changed, its steps and about what it cost.' },
   ] },
   { name: 'Artifacts', to: '/more/artifacts', features: [
     { id: 'art-links', name: 'Saved links', desc: 'Save links to experiments, hosted pages and artifacts, and open them on the go.' },

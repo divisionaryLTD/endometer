@@ -6,6 +6,9 @@ import { IconChevron, IconGrip, IconInbox } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 import ProcessTag from './ProcessTag.jsx'
+import AgentReview from './AgentReview.jsx'
+import { AgentIcon } from './AgentParts.jsx'
+import { headline, nameOf } from '../lib/agentModes.js'
 import ProjectSelect from './ProjectSelect.jsx'
 import { useKept } from '../lib/useKept.js'
 
@@ -16,7 +19,7 @@ const saved = () => { try { return localStorage.getItem(VIEW_KEY) === 'side' ? '
 
 // The Dashboard's Inbox panel: the main inbox, plus as many queues as you like.
 // Two views of the same thing: Tabs (one list at a time) and Side by side (a column each).
-export default function InboxQueues({ list, queues, projects, processes, focusAdd, show, onOpenProject, onOpenProcess }) {
+export default function InboxQueues({ list, queues, projects, processes, agents, focusAdd, show, onOpenProject, onOpenProcess }) {
   const { org, orgs, notify } = useApp()
   const [view, setViewState] = useState(saved)
   const [sel, setSel] = useKept('inbox-queue', 'inbox')
@@ -24,6 +27,7 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
   const [drag, setDrag] = useState(null) // id of the row being dragged
   const [over, setOver] = useState(null) // what it's over: a row id, or q: and a queue id
   const [menu, setMenu] = useState(null) // { id, el } of the open Move menu. With projects: true it's choosing a project
+  const [review, setReview] = useState(null) // id of the row whose agent you're answering
   const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, or a project id
   const inboxInput = useRef(null)
 
@@ -44,8 +48,8 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
   const all = [INBOX, ...queues.queues]
   const inQueue = (id) => rowsIn(rows, queues, id)
   // What's in view: the same, less anything the project filter leaves out.
-  const filter = only === 'none' || only === 'steps' || projects.byId(only) ? only : ''
-  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
+  const filter = only === 'none' || only === 'steps' || only === 'agents' || projects.byId(only) ? only : ''
+  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'agents' ? !!agents.waiting(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
   const visible = (id) => inQueue(id).filter(inView)
   const visibleDone = (id) => rowsIn(rows, queues, id, true).filter(inView)
   // A queue for another organisation still shows if something in view is waiting in it, so nothing goes missing.
@@ -77,7 +81,7 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
     list.update(row.id, patch)
     if (!same) notify(`${row.done ? 'Put back in' : 'Moved to'} ${q.name}`, () => list.update(row.id, { ...before, done: !!row.done }))
   }
-  const finish = (row) => (processes.stepInfo(row) ? processes.finish(row) : projects.finish(row))
+  const finish = (row) => (agents.waiting(row) ? setReview(row.id) : processes.stepInfo(row) ? processes.finish(row) : projects.finish(row))
   const putBack = (row) => (processes.stepInfo(row) ? processes.putBack(row) : list.update(row.id, { done: false }))
   const removeRow = (row) => { list.remove(row.id); notify('Removed', () => list.add(row).catch(() => {})) }
 
@@ -92,7 +96,7 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
     place(row, q, target, target && from > -1 && from < order.indexOf(target)) // dragged down the same list: lands below
   }
   const rowProps = (row, q, k) => ({
-    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
+    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
     menuOpen: menu?.id === row.id, onDone: () => finish(row), onMenu: (e) => setMenu(menu?.id === row.id ? null : { id: row.id, el: e.currentTarget }),
     drag: {
       draggable: true, onDragEnd: stop, onDragOver: hover(row.id), onDrop: dropOn(q, row),
@@ -141,6 +145,7 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
     })
   }
 
+  const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
   const newButton = <button type="button" className="q-new" onClick={() => setPanel('new')} disabled={!queues.ready}>+ New queue</button>
   const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
 
@@ -152,11 +157,12 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
           <button type="button" aria-pressed={view === 'side'} onClick={() => setView('side')}>Side by side</button>
         </div>
         <div className="row wrap">
-        {((projects.ready && projects.all.length > 0) || processes.all.length > 0) && (
+        {((projects.ready && projects.all.length > 0) || processes.all.length > 0 || agents.all.length > 0) && (
           <select className="input pj-filter" aria-label="Show tasks for" value={filter} onChange={(e) => { setOnly(e.target.value); setMenu(null) }}>
             <option value="">All tasks</option>
             {projects.ready && <option value="none">No project</option>}
             {processes.all.length > 0 && <option value="steps">Process steps</option>}
+            {agents.all.length > 0 && <option value="agents">From agents</option>}
             {projects.ready && projects.all.filter((p) => p.status !== 'done' || p.id === filter).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         )}
@@ -214,6 +220,7 @@ export default function InboxQueues({ list, queues, projects, processes, focusAd
           {newButton}
         </div>
       )}
+      {asking && <AgentReview key={asking.id} run={asking} agents={agents} step={processes.stepInfo(rows.find((r) => r.id === review))} onClose={() => setReview(null)} />}
       {menu && <Menu key={menu.projects ? 'projects' : 'move'} el={menu.el} groups={menuItems()} onClose={() => setMenu(null)} />}
     </div>
   )
@@ -229,20 +236,21 @@ function Tabs({ current, children }) {
   return <div className="q-tabs" role="group" aria-label="Inbox and queues" ref={ref}>{children}</div>
 }
 
-function Row({ row, project, step, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
+function Row({ row, project, step, run, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
   const { orgById } = useApp()
   const o = orgById(row.org_id)
   return (
     <div className={`q-row${card ? ' q-card' : ''}${next ? ' next' : ''}${over ? ' over' : ''}${fading ? ' fading' : ''}`} {...drag}>
       {!card && <IconGrip />}
       {n > 0 && <span className="q-n">{n}</span>}
-      <button type="button" className="q-tick" aria-label={`Mark done: ${row.title}`} onClick={onDone}><span className="tick" /></button>
+      {run ? <span className="q-tick ag-lead"><AgentIcon /></span> : <button type="button" className="q-tick" aria-label={`Mark done: ${row.title}`} onClick={onDone}><span className="tick" /></button>}
       <div className="q-t">
-        <b>{row.title}</b>
+        <b>{run ? headline(run) : row.title}</b>
         {step && <ProcessTag step={step} />}
-        <small><OrgDot org={o} />{next && !card ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>}{row.note ? ` · ${row.note}` : ''}{row.due && <span className="q-due-in"> · <strong>{row.due}</strong></span>}</small>
+        <small><OrgDot org={o} />{next && !card ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>}{run ? ` · ${step ? row.title : nameOf(run)}` : row.note ? ` · ${row.note}` : ''}{row.due && <span className="q-due-in"> · <strong>{row.due}</strong></span>}</small>
       </div>
       {row.due && !card && <span className="due">{row.due}</span>}
+      {run && <button type="button" className={`btn sm ${next ? 'soft' : 'primary'}`} onClick={onReview}>Review</button>}
       <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
     </div>
   )
