@@ -3,6 +3,7 @@
 //   idea      what it's for, in a sentence
 //   flow      how something moves through it, a few words each
 //   numbers   [figure, what it means]: the rules with a number in them
+//   tables    { title, head, rows }: things easier to look up than read. A cell of [kind, words] gets that card's colour as a dot
 //   decisions [what was decided, why, when (empty if it isn't recorded)]
 //   know      things that explain behaviour you might not expect
 export const INSIGHTS = {
@@ -212,6 +213,21 @@ export const INSIGHTS = {
   notifications: {
     idea: 'A notification says something happened. The inbox is for what you need to do about it.',
     flow: ['Something happens', 'A card shows in the corner', 'It moves to the panel behind the logo', 'If it needs you, there\'s a task in the inbox too'],
+    tables: [
+      { title: 'What the colours mean', head: ['Card', 'Means', 'What you do'], rows: [
+        [['busy', 'Blue'], 'In progress', 'Wait'],
+        [['good', 'Green'], 'Finished', 'Nothing'],
+        [['warn', 'Amber'], 'Needs you', 'Decide'],
+        [['bad', 'Red'], 'Broken', 'Fix it'],
+        [['plain', 'Black'], 'Worth knowing', 'Read it when you like'],
+      ] },
+      { title: 'When an agent finishes', head: ['The agent', 'Card', 'In your inbox?'], rows: [
+        ['Found nothing new', ['good', 'Green'], 'No'],
+        ['Noticed something worth knowing', ['plain', 'Black'], 'No'],
+        ['Needs a decision, or stopped at its limit', ['warn', 'Amber'], 'Yes'],
+        ['Couldn\'t finish', ['bad', 'Red'], 'Yes'],
+      ] },
+    ],
     numbers: [['8 secs', 'in the corner, unless it needs you, it\'s broken, or it\'s an agent at work'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
     decisions: [
       ['If ignoring it would leave something undone, it goes in the inbox too', 'So there\'s one list of things to do, and notifications never become a second one.', '30 Dec 2026'],
@@ -222,7 +238,7 @@ export const INSIGHTS = {
       ['Agents are the exception, and tell you straight away', 'If one needs you, waiting until tomorrow could be too late.', '30 Dec 2026'],
       ['You turn it on for each device', 'Your phone and your Mac might want different things.', ''],
     ],
-    know: ['Your devices only hear about agents, processes and problems while Endometer is closed.', 'A bank problem that usually clears by itself is left for a day before it tells you.', 'Each bill, payment or launch is only mentioned once.', 'Hidden organisations are left out of the daily reminders.', 'If you use the app and a browser tab on one device, turn on just one, or you\'ll get everything twice.'],
+    know: ['In Night mode black cards and dots are white, so you can still see them.', 'Your devices only hear about agents, processes and problems while Endometer is closed.', 'A bank problem that usually clears by itself is left for a day before it tells you.', 'Each bill, payment or launch is only mentioned once.', 'Hidden organisations are left out of the daily reminders.', 'If you use the app and a browser tab on one device, turn on just one, or you\'ll get everything twice.'],
   },
   settings: {
     idea: 'Organisations are the backbone: everything you add belongs to one.',

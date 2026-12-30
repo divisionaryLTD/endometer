@@ -1043,6 +1043,14 @@ button.rm-row:hover { background: var(--bg); }
 .in-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; max-width: 210px; }
 .in-nums dd { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
 .in-nums dt { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.in-table { width: 100%; align-self: start; border-collapse: collapse; font-size: 14px; line-height: 1.4; }
+.in-table caption { margin-bottom: 4px; font-size: 17px; font-weight: 600; text-align: left; }
+.in-table th { padding: 6px 12px 8px 0; font-size: 12px; font-weight: 600; text-align: left; color: var(--muted); }
+.in-table td { padding: 10px 12px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.in-table td:first-child { font-weight: 600; }
+.in-dot { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.in-dot i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--btn); }
+.in-dot i.busy { background: #176ef0; } .in-dot i.good { background: #2bff3a; } .in-dot i.warn { background: #ff8a00; } .in-dot i.bad { background: #e8123a; }
 .in-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 22px 40px; }
 .in-cols h2 { margin: 0 0 4px; }
 .in-cols ul { margin: 0; padding: 0; list-style: none; }
