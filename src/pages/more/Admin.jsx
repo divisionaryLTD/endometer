@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useApp } from '../App.jsx'
-import { useList } from '../lib/useList.js'
-import { pounds, summary } from '../lib/money.js'
-import OrgTile, { OrgDot } from '../components/OrgTile.jsx'
-import OrgSelect from '../components/OrgSelect.jsx'
-import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
+import { useApp } from '../../App.jsx'
+import { useList } from '../../lib/useList.js'
+import { pounds, summary } from '../../lib/money.js'
+import OrgTile, { OrgDot } from '../../components/OrgTile.jsx'
+import OrgSelect from '../../components/OrgSelect.jsx'
+import { InsightPanel, InsightTitle } from '../../components/Insights.jsx'
 
 export default function Admin() {
   const { org, orgs, orgById } = useApp()
@@ -27,7 +27,7 @@ export default function Admin() {
   return (
     <div className="page">
       <div className="top">
-        <div><InsightTitle id="admin" open={showWhy} onToggle={() => setShowWhy(!showWhy)}>Admin</InsightTitle><p className="sub">The running of things: tasks, money, plans and paperwork</p></div>
+        <div><Link className="back" to="/more">← More</Link><InsightTitle id="admin" open={showWhy} onToggle={() => setShowWhy(!showWhy)}>Admin</InsightTitle><p className="sub">The running of things: tasks, money, plans and paperwork</p></div>
         <Link className="btn primary" to="/more/items">All items</Link>
       </div>
       {showWhy && <InsightPanel id="admin" title="Admin" onClose={() => setShowWhy(false)} />}

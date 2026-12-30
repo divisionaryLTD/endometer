@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { api, DEMO } from './lib/api.js'
 import { cleanPins, NO_PINS, pinnedApps } from './lib/apps.js'
-import { Hex, IconAdmin, IconHome, IconMore, SectionIcons } from './components/Icons.jsx'
+import { Hex, IconHome, IconInbox, IconMore, SectionIcons } from './components/Icons.jsx'
 import { useAgentRunner } from './lib/agents.js'
 import { useCards } from './lib/cards.js'
 import { clearKept } from './lib/useKept.js'
@@ -12,7 +12,7 @@ import ThemeButton from './components/ThemeButton.jsx'
 import Login from './pages/Login.jsx'
 import Setup from './pages/Setup.jsx'
 import Dashboard from './pages/Dashboard.jsx'
-import Admin from './pages/Admin.jsx'
+import Inbox from './pages/Inbox.jsx'
 import More from './pages/More.jsx'
 import MoreSection from './pages/more/MoreSection.jsx'
 import Launch from './pages/more/Launch.jsx'
@@ -152,7 +152,7 @@ export default function App() {
   const inApp = appLinks.some((a) => a.match(path)) // light up the app itself, not More as well
   const nav = [
     { to: '/', label: 'Dashboard', icon: <IconHome />, match: (p) => p === '/' },
-    { to: '/admin', label: 'Admin', icon: <IconAdmin />, match: (p) => p.startsWith('/admin') },
+    { to: '/inbox', label: 'Inbox', icon: <IconInbox size={20} />, match: (p) => p === '/inbox' },
     { to: '/more', label: 'More', icon: <IconMore />, match: (p) => p.startsWith('/more') && !inApp },
   ]
   const navLink = (n) => (
@@ -185,7 +185,8 @@ export default function App() {
           {/* key remounts every page when the organisation changes, so nothing from the last one lingers. useKept holds your place */}
           <Routes key={org || 'all'}>
             <Route path="/" element={<Dashboard />} />
-            <Route path="/admin" element={<Admin />} />
+            <Route path="/inbox" element={<Inbox />} />
+            <Route path="/admin" element={<Navigate to="/more/admin" replace />} />
             <Route path="/more" element={<More />} />
             <Route path="/more/apps/launch" element={<Launch />} />
             <Route path="/more/:section" element={<MoreSection />} />
