@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
 import { monthEnd, monthStart, shiftDay, today, weekStart, weekday } from '../lib/dates.js'
-import { VERDICTS, amountText, unitOf } from '../lib/tracking.js'
+import { VERDICTS, amountText, isYes, unitOf } from '../lib/tracking.js'
 import { pounds } from '../lib/money.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
@@ -113,7 +113,7 @@ function Week({ tracking, from, to, onOpen }) {
                 {days.map((d) => {
                   const r = tracking.day(d).targets.find((x) => x.t.id === t.id), n = tracking.amount(t, d)
                   const word = !r ? (d > today() ? 'to come' : 'not due') : r.hit ? 'hit' : d === today() ? 'not yet' : 'missed'
-                  return <li key={d} className={!r ? 'none' : r.hit ? 'hit' : d === today() ? 'open' : 'miss'}><span className="sr">{say(d, { weekday: 'long' })}: {word}{r && t.kind !== 'check' ? `, ${amountText(t, n)} of ${amountText(t, r.target)}` : ''}</span><i aria-hidden="true">{say(d, { weekday: 'narrow' })}</i><b aria-hidden="true">{!r ? '·' : r.hit ? '✓' : t.kind === 'check' ? (d === today() ? '' : '✕') : amountText(t, n)}</b></li>
+                  return <li key={d} className={!r ? 'none' : r.hit ? 'hit' : d === today() ? 'open' : 'miss'}><span className="sr">{say(d, { weekday: 'long' })}: {word}{r && !isYes(t) ? `, ${amountText(t, n)} of ${amountText(t, r.target)}` : ''}</span><i aria-hidden="true">{say(d, { weekday: 'narrow' })}</i><b aria-hidden="true">{!r ? '·' : r.hit ? '✓' : isYes(t) ? (d === today() ? '' : '✕') : amountText(t, n)}</b></li>
                 })}
               </ul>
             </div>
@@ -157,7 +157,7 @@ function Longer({ tracking, from, to, view }) {
 
 function Result({ x, open, when }) {
   const { orgById } = useApp()
-  const { t, n, target, hit } = x, o = orgById(t.org_id), yes = t.kind === 'check' && t.period === 'day'
+  const { t, n, target, hit } = x, o = orgById(t.org_id), yes = isYes(t) && t.period === 'day'
   return (
     <div className="t-row">
       <div className="t"><b>{t.title}</b><small><OrgDot org={o} /><span>{[o?.name, when].filter(Boolean).join(' · ')}</span></small></div>
@@ -172,7 +172,7 @@ function Day({ tracking, logs, done, d, onLog }) {
   const { orgById } = useApp()
   const x = tracking.day(d)
   const on = (kind) => done[kind].filter((r) => r.day === d)
-  const groups = [['Inbox finished', on('inbox')], ['Items finished', on('items')], ['Gone live', on('launches')], ['Money received', on('money_in')]]
+  const groups = [['Inbox finished', on('inbox')], ['Inbox zero', on('inbox_zero')], ['Items finished', on('items')], ['Gone live', on('launches')], ['Money received', on('money_in')]]
   const extra = tracking.list.filter((t) => ['check', 'count'].includes(t.kind) && !x.targets.some((r) => r.t.id === t.id) && logs.rows.some((l) => l.day === d && l.tracker_id === t.id))
   const total = groups.reduce((n, [, l]) => n + l.length, 0)
   return (

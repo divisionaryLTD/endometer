@@ -6,19 +6,22 @@ export const PERIODS = [{ id: 'day', label: 'day' }, { id: 'week', label: 'week'
 export const EVERY_DAY = [1, 2, 3, 4, 5, 6, 7]
 // The ones marked auto count themselves from what's already in Endometer, for the tracker's organisation.
 export const KINDS = [
-  { id: 'check', label: 'Yes or no' },
+  { id: 'check', label: 'Yes or no', yes: true },
   { id: 'count', label: 'A number I log' },
   { id: 'inbox', label: 'Inbox things finished', auto: true, unit: 'finished' },
+  { id: 'inbox_zero', label: 'Inbox zero reached', auto: true, yes: true },
   { id: 'items', label: 'Items finished', auto: true, unit: 'finished' },
   { id: 'launches', label: 'Launches gone live', auto: true, unit: 'live' },
   { id: 'money_in', label: 'Money received', auto: true },
   { id: 'changelog', label: 'Changelog entries added', auto: true, unit: 'entries' },
 ]
 export const kindOf = (t) => KINDS.find((k) => k.id === t.kind) || KINDS[1]
+export const isYes = (t) => !!kindOf(t).yes // either it happened that day or it didn't
+export const timeOf = (stamp) => new Date(stamp).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 const num = (n) => Number(n).toLocaleString('en-GB', { maximumFractionDigits: 2 })
 export const amountText = (t, n) => (t.kind === 'money_in' ? pounds(n) : num(n))
-export const unitOf = (t) => (t.kind === 'check' ? (t.period === 'day' ? '' : 'days') : t.unit || kindOf(t).unit || '')
+export const unitOf = (t) => (isYes(t) ? (t.period === 'day' ? '' : 'days') : t.unit || kindOf(t).unit || '')
 const sum = (list) => Math.round(list.reduce((n, x) => n + x, 0) * 100) / 100
 
 // A good day hits three quarters or more of its targets, and an okay one at least half.
@@ -35,10 +38,21 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const logDay = (s) => { const [d, m, y] = s.split(' '); return `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}` }
 const CHANGES = CHANGELOG.map((x) => ({ day: logDay(x.date), n: x.items.length }))
 
+// Each day the inbox was empty at some point, with when. If it's still clear the next day, that day counts too.
+function clearDays(zeros) {
+  const out = []
+  for (const z of zeros || []) {
+    const from = dayOf(z.at), to = z.until ? dayOf(z.until) : today()
+    for (let d = from; d <= to; d = shiftDay(d, 1)) out.push({ id: z.id + d, day: d, at: d === from ? z.at : null, title: d === from ? `Cleared at ${timeOf(z.at)}` : 'Already clear from the day before', n: 1 })
+  }
+  return out.sort((a, b) => (a.at || '').localeCompare(b.at || ''))
+}
+
 // What's happened in Endometer, by the day it happened.
-export function activity({ inbox, items, launches, money }) {
+export function activity({ inbox, zeros, items, launches, money }) {
   return {
     inbox: (inbox || []).filter((r) => r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
+    inbox_zero: clearDays(zeros),
     items: (items || []).filter((r) => r.status === 'done').map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
     launches: (launches || []).filter((r) => r.live && r.live_on).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: r.live_on, n: 1 })),
     money_in: (money || []).filter((r) => r.kind === 'owed' && r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: paidOn(r), n: Number(r.amount) })),
@@ -58,8 +72,8 @@ export function buildTracking(trackers, logs, done) {
   const manual = new Map(trackers.filter((t) => !kindOf(t).auto).map((t) => [t.id, t]))
   for (const l of logs) if (manual.has(l.tracker_id)) put(l.tracker_id, l.day, Number(l.amount))
   for (const t of trackers) if (kindOf(t).auto) for (const x of done[t.kind] || []) if (!x.org_id || x.org_id === t.org_id) put(t.id, x.day, x.n)
-  // Yes or no counts once a day, however many times it was pressed.
-  for (const [id, t] of manual) if (t.kind === 'check') for (const d of totals.get(id)?.keys() || []) totals.get(id).set(d, 1)
+  // Yes or no counts once a day, however many times it was pressed or happened.
+  for (const t of trackers) if (isYes(t)) for (const d of totals.get(t.id)?.keys() || []) totals.get(t.id).set(d, 1)
 
   // Logging an earlier day brings the start back to it.
   const starts = new Map(trackers.map((t) => {

@@ -27,7 +27,7 @@ export const FEATURE_GROUPS = [
     { id: 'process-agents', name: 'Agents in processes', desc: 'Choose who does each step: you, or an agent in one of its modes. Its step only lands in your queue if it needs you.' },
     { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
     { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
-    { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox things finished, items finished, launches, money received or changelog entries added, and Endometer keeps the count.' },
+    { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox zero, inbox things finished, items finished, launches, money received or changelog entries added, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },
     { id: 'dash-pinned', name: 'Pinned panel', desc: 'Sections for the dashboard: Money first, then Status, Projects, Processes, Tracking, Performance, and the apps and artifacts you\'ve pinned.' },
     { id: 'section-insights', name: 'How sections work', desc: 'Press any section\'s title to see the idea behind it, how things move through it, the decisions made and why, and what\'s worth knowing.' },
