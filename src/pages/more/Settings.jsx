@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { api, DEMO } from '../../lib/api.js'
 import OrgTile from '../../components/OrgTile.jsx'
 import OrgModal from '../../components/OrgModal.jsx'
+import PageHead from '../../components/Insights.jsx'
 
 export default function Settings() {
   const { session, orgs, allOrgs, hideOrg, theme, setTheme, notify } = useApp()
@@ -30,7 +30,7 @@ export default function Settings() {
 
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Settings</h1><p className="sub">Organisations, display, your account and data</p></div>
+      <PageHead id="settings" title="Settings" sub="Organisations, display, your account and data" />
       <div className="cols">
         <section className="card">
           <h2>Organisations</h2>

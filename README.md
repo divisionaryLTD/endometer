@@ -33,6 +33,8 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Notifications:** turn them on for each device (Mac Dock app, browser or phone), choose what to hear about and when, and see the last 30 days. Every minute the database checks what's due and calls `api/push.js`, which delivers it. The words and rules are in `notify_collect()` in `supabase/migrations/20261224200000_notifications.sql`.
 - Analytics, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
 
+**Insights.** Press a section's title to see the thinking behind it: the idea, how things move through it, its numbers, the decisions made and why, and what's worth knowing. It's all in `src/lib/insights.js`. When a change alters how a section works, or settles something, update its entry there too, and give a new section one.
+
 **Day and Night.** The moon/sun button in the sidebar (top bar on mobile).
 
 Without Supabase keys the app runs in **demo mode**: sample data, kept in that browser only.

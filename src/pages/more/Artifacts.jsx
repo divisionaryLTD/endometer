@@ -6,6 +6,7 @@ import { hostOf, safeUrl, shortDate } from '../../lib/constants.js'
 import { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
 import { useKept } from '../../lib/useKept.js'
+import PageHead from '../../components/Insights.jsx'
 
 export default function Artifacts() {
   const { org, orgs, orgById } = useApp()
@@ -27,7 +28,7 @@ export default function Artifacts() {
 
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Artifacts</h1><p className="sub">Saved links, experiments and hosted pages · {rows.length} saved</p></div>
+      <PageHead id="artifacts" title="Artifacts" sub={<>Saved links, experiments and hosted pages · {rows.length} saved</>} />
       <form className="card form-row" onSubmit={add}>
         <label className="field grow"><span>Link</span><input className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://claude.ai/artifact/…" /></label>
         <label className="field grow"><span>Title</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is it?" /></label>

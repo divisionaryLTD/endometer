@@ -30,6 +30,7 @@ export const FEATURE_GROUPS = [
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox things finished, items finished, launches or money received, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },
     { id: 'dash-pinned', name: 'Pinned panel', desc: 'Sections for the dashboard: Money first, then Status, Projects, Processes, Tracking, Performance, and the apps and artifacts you\'ve pinned.' },
+    { id: 'section-insights', name: 'How sections work', desc: 'Press any section\'s title to see the idea behind it, how things move through it, the decisions made and why, and what\'s worth knowing.' },
     { id: 'dash-panels', name: 'Swipe between panels', desc: 'Move between panels with the arrows, dots, a swipe or the arrow keys. It remembers the last one.' },
   ] },
   { name: 'Admin', to: '/admin', features: [

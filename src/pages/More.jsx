@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { SECTIONS } from './more/sections.js'
+import PageHead from '../components/Insights.jsx'
 import { SectionIcons } from '../components/Icons.jsx'
 
 export default function More() {
   return (
     <div className="page">
-      <h1>More</h1>
+      <PageHead id="more" title="More" back={null} />
       <div className="hubs">
         {SECTIONS.map((s) => {
           const Icon = SectionIcons[s.id]

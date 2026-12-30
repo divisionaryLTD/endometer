@@ -3,6 +3,7 @@ import { useApp } from '../../App.jsx'
 import { DEMO } from '../../lib/api.js'
 import { isInstalled, isPhone, isSafari, pushSupported } from '../../lib/push.js'
 import { useNotifications } from '../../lib/useNotifications.js'
+import PageHead from '../../components/Insights.jsx'
 
 const when = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -25,7 +26,7 @@ export default function Notifications() {
 
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Notifications</h1><p className="sub">Reminders on this Mac, your phone or any browser, even when Endometer is closed</p></div>
+      <PageHead id="notifications" title="Notifications" sub="Reminders on this Mac, your phone or any browser, even when Endometer is closed" />
       {error && <div className="error" role="alert">{error}</div>}
       <div className="n-cols">
         <div className="n-col">
