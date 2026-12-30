@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { api, DEMO } from '../../lib/api.js'
 import { linkBank, listLinked, loadFeed, unlinkBank, updateBank } from '../../lib/bank.js'
 import { monthStart, today } from '../../lib/dates.js'
+import PageHead from '../../components/Insights.jsx'
 
 const when = (stamp) => new Date(stamp).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 export default function Integrations() {
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Integrations</h1><p className="sub">Other services that feed into Endometer</p></div>
+      <PageHead id="integrations" title="Integrations" sub="Other services that feed into Endometer" />
       <section className="card">
         <h2>Bank feed</h2>
         <p className="muted small" style={{ margin: 0 }}>Your real balance and transactions in Money, through Lunch Flow. It can only read: nothing here can move money.</p>

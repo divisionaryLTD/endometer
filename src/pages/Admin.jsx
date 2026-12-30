@@ -5,6 +5,7 @@ import { useList } from '../lib/useList.js'
 import { pounds, summary } from '../lib/money.js'
 import OrgTile, { OrgDot } from '../components/OrgTile.jsx'
 import OrgSelect from '../components/OrgSelect.jsx'
+import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
 
 export default function Admin() {
   const { org, orgs, orgById } = useApp()
@@ -13,6 +14,7 @@ export default function Admin() {
   const m = summary(money.rows || [])
   const [title, setTitle] = useState('')
   const [orgId, setOrgId] = useState('')
+  const [showWhy, setShowWhy] = useState(false)
   const todos = (items.rows || []).filter((i) => i.type === 'todo')
   const openTodos = todos.filter((i) => i.status !== 'done')
   const doneTodos = todos.filter((i) => i.status === 'done').slice(0, 3)
@@ -25,9 +27,10 @@ export default function Admin() {
   return (
     <div className="page">
       <div className="top">
-        <div><h1>Admin</h1><p className="sub">The running of things: tasks, money, plans and paperwork</p></div>
+        <div><InsightTitle id="admin" open={showWhy} onToggle={() => setShowWhy(!showWhy)}>Admin</InsightTitle><p className="sub">The running of things: tasks, money, plans and paperwork</p></div>
         <Link className="btn primary" to="/more/items">All items</Link>
       </div>
+      {showWhy && <InsightPanel id="admin" title="Admin" onClose={() => setShowWhy(false)} />}
       <div className="cols">
         <section className="card">
           <h2>Todos</h2>

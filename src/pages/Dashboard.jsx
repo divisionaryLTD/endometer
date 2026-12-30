@@ -4,6 +4,7 @@ import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
 import { useProjects } from '../lib/useProjects.js'
+import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
 import { useAgentNews, useAgents } from '../lib/agents.js'
 import { headline } from '../lib/agentModes.js'
 import { useProcesses } from '../lib/useProcesses.js'
@@ -65,6 +66,7 @@ export default function Dashboard() {
   const now = todayIs()
   const done = useMemo(() => activity({ inbox: inbox.rows, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, items.rows, launches.rows, money.rows])
   const tracking = useMemo(() => buildTracking(trackers.rows || [], logs.rows || [], done), [trackers.rows, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [why, setWhy] = useState(null) // the title whose thinking is open. Moving to another section closes it
   const [section, setSection] = useKept('dash-section', SECTIONS[0])
   const [showQueue, setShowQueue] = useState(null)
   const [cur, setCur] = useState(() => { try { return Math.min(+localStorage.getItem(PANEL_KEY) || 0, PANELS.length - 1) } catch { return 0 } })
@@ -104,6 +106,7 @@ export default function Dashboard() {
     ['In progress', (items.rows || []).filter((i) => i.status === 'progress').length, 'items'],
   ]
   const moneyQueue = queues.queues.find((q) => q.bucket === 'money')
+  const title = cur === PANELS.length - 1 ? section : PANELS[cur] === 'Schedule' ? when : TITLES[cur]
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
@@ -111,7 +114,7 @@ export default function Dashboard() {
       <div className="top">
         <div>
           <div className="dh">
-            <h1 aria-live="polite">{cur === PANELS.length - 1 ? section : PANELS[cur] === 'Schedule' ? when : TITLES[cur]}</h1>
+            <InsightTitle id={title.toLowerCase()} open={why === title} onToggle={() => setWhy(why === title ? null : title)} aria-live="polite">{title}</InsightTitle>
             <div className="pager">
               <button type="button" className="arr" onClick={() => go(cur - 1)} disabled={cur === 0} aria-label="Previous panel"><IconLeft /></button>
               <button type="button" className="arr" onClick={() => go(cur + 1)} disabled={cur === PANELS.length - 1} aria-label="Next panel"><IconRight /></button>
@@ -124,6 +127,7 @@ export default function Dashboard() {
         </div>
         <button className="btn primary" type="button" onClick={() => { go(1); setFocusAdd((n) => n + 1) }}>+ Add to inbox</button>
       </div>
+      {why === title && <InsightPanel id={title.toLowerCase()} title={title} onClose={() => setWhy(null)} />}
 
       <div className="slides" ref={track} onScroll={onScroll} onKeyDown={onKey} tabIndex={0} aria-label="Dashboard panels: swipe, or use the arrows">
         <section className="slide stack" aria-label="Overview">

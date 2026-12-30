@@ -1,0 +1,246 @@
+// What you see when you press a section's title: the thinking behind it. When a change alters how a section works, or settles
+// something, update its entry here as well as the changelog.
+//   idea      what it's for, in a sentence
+//   flow      how something moves through it, a few words each
+//   numbers   [figure, what it means]: the rules with a number in them
+//   decisions [what was decided, why, when (empty if it isn't recorded)]
+//   know      things that explain behaviour you might not expect
+export const INSIGHTS = {
+  today: {
+    idea: 'One look tells you where everything stands and what to do next, without opening anything.',
+    flow: ['Something lands in the inbox', 'You sort it into a queue', 'The first in each queue shows here'],
+    numbers: [['3', 'inbox things under Next up'], ['4', 'of your own queues, one from each']],
+    decisions: [
+      ['It shows the next thing in each queue, not the whole list', 'So it answers "what now?" and leaves the full lists to Inbox.', '24 Dec 2026'],
+      ['Steps an agent is working on are left out', 'They aren\'t yours to do unless the agent needs you.', '30 Dec 2026'],
+      ['It opens on the panel you used last', 'So you carry on from where you were.', ''],
+    ],
+    know: ['The counts follow the organisation you\'ve chosen. All organisations adds them together.', 'Swipe, the arrows, the dots and the left and right keys all move between panels.'],
+  },
+  inbox: {
+    idea: 'Everything lands in one place first. Queues are where it goes once you\'ve decided what kind of thing it is.',
+    flow: ['It lands in the inbox', 'You move it to a queue', 'You work each queue from the top', 'You tick it off'],
+    numbers: [['7 secs', 'to press Undo']],
+    decisions: [
+      ['Queues are ordered, with the next one highlighted', 'You only have to do the top one, not choose from a list each time.', '24 Dec 2026'],
+      ['The inbox shows the newest first, but queues start with the oldest', 'New arrivals need sorting. Queued things have waited longest.', '24 Dec 2026'],
+      ['Waiting and Money are built in, and can be hidden but not deleted', 'Other parts of Endometer file things into them.', '24 Dec 2026'],
+      ['An agent\'s row has Review instead of a tick', 'So its work can\'t be waved through by accident.', '30 Dec 2026'],
+    ],
+    know: ['Due notes like "Fri" are plain text, so they can\'t set off a reminder.', 'Deleting a queue sends what\'s in it back to the inbox.', 'A queue can belong to one organisation or show for all of them.', 'Queues are yours alone, even in an organisation you share.'],
+  },
+  schedule: {
+    idea: 'Today as a list you tick off: what\'s in the calendar, plus the routine things that would only clutter it.',
+    flow: ['All-day events', 'Everything with a time, in order', 'Routine for any time of day'],
+    decisions: [
+      ['Routine is kept apart from the calendar', 'Brushing your teeth every day would bury the real events.', '29 Dec 2026'],
+      ['It\'s a list, not a timetable', 'What matters is whether it\'s done, so each row can be ticked and counted.', '29 Dec 2026'],
+      ['The countdown can be switched off', 'It\'s handy before a meeting and distracting the rest of the time.', '29 Dec 2026'],
+    ],
+    know: ['Taking something out of your routine keeps the days it was already on.', 'Ticks belong to a day, so looking back shows what you really did.'],
+  },
+  calendar: {
+    idea: 'A month of events, honest about what did and didn\'t happen.',
+    flow: ['You add an event', 'It fades once it\'s over', 'If it didn\'t happen, you cross it out', 'You can send it to your inbox to rearrange'],
+    decisions: [
+      ['Didn\'t happen crosses an event out instead of deleting it', 'You keep a true record, and can still rearrange it.', '29 Dec 2026'],
+      ['Changing one date of a repeating event leaves the rest alone', 'One missed week shouldn\'t undo the pattern.', '29 Dec 2026'],
+    ],
+    know: ['A monthly event on the 31st uses the last day of shorter months, then goes back to the 31st.', 'Moving an event\'s start keeps it the same length.', 'Outlook isn\'t connected yet, so events here are only the ones you add.'],
+  },
+  roadmap: {
+    idea: 'The months ahead, for goals and milestones too big or too far off for a list.',
+    flow: ['Later', 'Next', 'Now', 'Done'],
+    decisions: [
+      ['Three views of the same plans', 'A timeline for dates, Now, Next and Later for priorities, and months for a quick read.', '29 Dec 2026'],
+      ['Projects, launches and events are hidden until you switch them on', 'So it opens on your goals, not on everything.', '29 Dec 2026'],
+      ['A goal doesn\'t need a date', 'Some plans are only "later" for now.', '29 Dec 2026'],
+    ],
+    know: ['Its place in Now, Next or Later comes from its dates unless you choose one.', 'Anything late counts as Now, because it still needs doing.', 'No end date makes it a milestone.'],
+  },
+  money: {
+    idea: 'It answers one question first: how much can I actually spend?',
+    flow: ['Balances in your accounts', 'Less every bill due in 30 days', 'Free to spend'],
+    numbers: [['30 days', 'of bills taken off Free to spend'], ['7 days', 'either side when matching a paid bill to the bank'], ['6 hours', 'between bank updates while Endometer is closed']],
+    decisions: [
+      ['Free to spend leaves out money owed to you', 'It isn\'t yours until it arrives.', '24 Dec 2026'],
+      ['A bank transaction that looks like a bill you entered waits for you', 'Guessing wrong would count it twice, or lose it.', '29 Dec 2026'],
+      ['The bank feed can only read', 'Nothing in Endometer can move money.', '29 Dec 2026'],
+      ['Paying a repeating bill books the next one in', 'So the 30-day figure is never missing a bill you\'ve just paid.', '24 Dec 2026'],
+    ],
+    know: ['A weekly bill counts every time it falls in the 30 days, not once.', 'Overdue bills, and ones with no date, are taken off too.', 'This month only counts on money coming in if it has a date.', 'Remove a bank transaction and it stays out for good.'],
+  },
+  status: {
+    idea: 'The parts that make up each business, how healthy each one is and how far along it is.',
+    flow: ['Backlog', 'Later', 'Next', 'Now', 'Done'],
+    decisions: [
+      ['Progress is worked out from the cards', 'It stays true without anyone updating a percentage. Manually give % is there for parts that don\'t break into cards.', '28 Dec 2026'],
+      ['The backlog doesn\'t count towards progress', 'Writing down an idea shouldn\'t make you look further behind.', '28 Dec 2026'],
+      ['A component is never Done', 'A website is looked after, not finished. Done is for its cards.', '28 Dec 2026'],
+      ['Health and progress are separate', 'Something can be 90% built and still have an issue.', ''],
+    ],
+    know: ['The overall bar is the average of every component, so a small one counts as much as a big one.', 'Untick a card and it goes back to the column it came from.'],
+  },
+  projects: {
+    idea: 'A project is a label that gathers tasks, not a place they get buried.',
+    flow: ['You create a project', 'You link tasks from any queue', 'You work through them where they are', 'The last one offers to finish the project'],
+    decisions: [
+      ['A project\'s tasks stay in your inbox and queues', 'There\'s one place to work from, and no second list to check.', '29 Dec 2026'],
+      ['A task can have one project, or none', 'Small things shouldn\'t need a project to exist.', '29 Dec 2026'],
+      ['Finishing the last task offers to mark the project done, but doesn\'t do it', 'You might not have written down the next task yet.', '29 Dec 2026'],
+      ['Deleting a project keeps its tasks', 'The work may still need doing.', '29 Dec 2026'],
+    ],
+    know: ['A task and its project have to be in the same organisation.', 'Projects are also on the Items board, and can show on the Roadmap.'],
+  },
+  processes: {
+    idea: 'Work out how to do something once, then run it as many times as you like.',
+    flow: ['You write the blueprint', 'You press Run', 'One step lands', 'Finishing it brings the next', 'The run is done'],
+    decisions: [
+      ['Steps arrive one at a time', 'You only see what you can do now, not the whole list.', '29 Dec 2026'],
+      ['Each run keeps its own copy of the steps', 'Improving the blueprint never changes a run already going.', '29 Dec 2026'],
+      ['Every run has a number', 'So two on the go at once are never mixed up.', '29 Dec 2026'],
+      ['A step can belong to an agent', 'It does the step itself, and it only reaches your queue if it needs you.', '30 Dec 2026'],
+      ['Simple step lists, not a diagram builder', 'If a process needs a diagram to make sense, it\'s probably two processes.', '30 Dec 2026'],
+    ],
+    know: ['A project ends. A process is something you repeat.', 'Turn down an agent\'s work and that step becomes yours to do.', 'A process can start by itself from Automations.'],
+  },
+  tracking: {
+    idea: 'Small things done often. Log them quickly and see whether they\'re adding up.',
+    flow: ['You set a target', 'You log it, or it counts itself', 'It feeds your Performance'],
+    decisions: [
+      ['Some targets count themselves', 'If Endometer already knows, such as money received, you shouldn\'t have to log it.', '24 Dec 2026'],
+      ['Changing a target only affects today onwards', 'Past days are judged by the target you had then.', '24 Dec 2026'],
+      ['A daily target can skip days', 'A rest day shouldn\'t break a streak.', '24 Dec 2026'],
+    ],
+    know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.'],
+  },
+  performance: {
+    idea: 'It turns your daily targets into a picture you can read from across the room.',
+    flow: ['Daily targets due', 'How many you hit', 'Good, okay or off'],
+    numbers: [['75%', 'of targets or more is a good day'], ['50%', 'or more is an okay day'], ['Under 50%', 'is an off day']],
+    decisions: [
+      ['A good day is 75%, not 100%', 'Missing one thing shouldn\'t spoil the day.', '24 Dec 2026'],
+      ['Weekly and monthly targets don\'t change a day\'s rating', 'You can\'t hit a monthly target on a Tuesday.', '24 Dec 2026'],
+      ['Today isn\'t rated until it\'s over, unless it\'s already good', 'It isn\'t an off day at 9am.', ''],
+    ],
+    know: ['A day with no daily targets due has no rating, and isn\'t held against you.', 'Delete a finished task and it comes off the day it was finished.'],
+  },
+  admin: {
+    idea: 'The running of things, gathered in one place.',
+    decisions: [
+      ['Money here is totals only', 'You add and pay things in one place, Money on the dashboard, so the two can\'t disagree.', '24 Dec 2026'],
+      ['Todos here are the same as on the Items board', 'It\'s one list seen from two places.', '21 Dec 2026'],
+    ],
+    know: ['Todos are for things to get round to. The inbox is for things that need you now.', 'Plans & travel is a placeholder for now.'],
+  },
+  more: {
+    idea: 'Everything that isn\'t needed every day, so the main menu can stay at three.',
+    decisions: [
+      ['Only ever three sections in the phone\'s bottom bar', 'They stay big enough to press, and never move.', '24 Dec 2026'],
+      ['Sections that aren\'t built yet still show', 'You can see where Endometer is heading.', '21 Dec 2026'],
+    ],
+    know: ['On a computer, pin an app and it sits in the side menu under Pinned.'],
+  },
+  artifacts: {
+    idea: 'A shelf for things you\'ve made or found that live at a link.',
+    flow: ['You save a link', 'It starts as an experiment', 'You keep it, or let it go'],
+    decisions: [
+      ['Every link is Keep or Experiment', 'It tells you later what\'s safe to clear out.', ''],
+      ['It has its own page in More', 'So More stays a short list of sections instead of filling up with links.', '21 Dec 2026'],
+    ],
+    know: ['It saves the link, not a copy. If the page goes, the link stops working.', 'Pinned ones show on the dashboard.'],
+  },
+  apps: {
+    idea: 'Small tools that live inside Endometer and share its organisations.',
+    decisions: [
+      ['Pins are saved to your account, not the device', 'So they\'re the same everywhere you sign in.', '22 Dec 2026'],
+      ['Pinned apps don\'t show in the phone\'s bottom bar', 'It keeps to three sections. Pin them to the dashboard instead.', '24 Dec 2026'],
+    ],
+    know: ['An app is for doing one job, like Launch. A section is for seeing how things stand.'],
+  },
+  launch: {
+    idea: 'It makes putting things out into the world a routine instead of an event.',
+    flow: ['Drafted', 'Scheduled', 'Go live', 'The next one is booked'],
+    decisions: [
+      ['Going live on a repeating launch books the next one', 'The rhythm carries on without you setting it up again.', '22 Dec 2026'],
+      ['The next date is counted from the planned date, not the day you pressed it', 'Being two days late doesn\'t push back every one after.', ''],
+    ],
+    know: ['Pressing Go live records it. It doesn\'t publish anything for you.', 'Launches can count towards a target in Tracking, and show on the Roadmap.'],
+  },
+  items: {
+    idea: 'A board of bigger things, by how far along they are.',
+    flow: ['Backlog', 'In progress', 'On hold', 'Done'],
+    decisions: [
+      ['Todos, projects and processes share one board', 'You can see everything on the go, whatever kind it is.', '21 Dec 2026'],
+      ['On hold is its own column', 'Something stuck shouldn\'t look the same as something being worked on.', '21 Dec 2026'],
+    ],
+    know: ['Todo: one thing to do. Project: several tasks with an end. Process: steps you repeat.', 'Open a project or process here and it\'s the same one as on the dashboard.'],
+  },
+  agents: {
+    idea: 'An agent is who does the work. A mode is how it\'s working right now, including how much you trust it to do alone.',
+    flow: ['Something starts it', 'It looks things up', 'It gets changes ready', 'You say yes or no', 'It\'s written in Activity'],
+    numbers: [['60 days', 'that a mode remembers'], ['1 min', 'between checks for work while Endometer is closed'], ['£5', 'a week before new runs stop, unless you\'ve changed it'], ['10 mins', 'before a stuck run is given up on']],
+    decisions: [
+      ['How far it can go is set on the mode, not the agent', 'You might trust Finance to watch alone, but not to chase a customer.', '30 Dec 2026'],
+      ['An agent can ask to change mode, but can\'t do it by itself', 'It should never be able to give itself more freedom.', '30 Dec 2026'],
+      ['Suggest starts with nothing ticked, Act with approval with everything ticked', 'One is ideas to choose from. The other is work ready to go.', '30 Dec 2026'],
+      ['The database checks every change again before it\'s made', 'Instructions can be misread. A rule in the database can\'t.', '30 Dec 2026'],
+      ['It only brings you what\'s new', 'Being told the same thing every day teaches you to ignore it.', '30 Dec 2026'],
+      ['In the background it works with your access, and no more', 'The server never holds a key to the whole database.', '30 Dec 2026'],
+    ],
+    know: [
+      'It can\'t move money, delete anything or send email. Even in Act alone, email drafts wait for you.',
+      'An agent only sees its own organisation, so Finance in Personal knows nothing about Easy Repair.',
+      'What it reads is sent to Claude to work on, but never your bank login.',
+      'What an agent adds never sets off another automation, so they can\'t go round in circles.',
+      'If Claude can\'t be reached, the run fails and lands in your inbox. It\'s never quietly skipped.',
+    ],
+  },
+  integrations: {
+    idea: 'Where other services feed in, so you type less and trust it more.',
+    flow: ['Your bank', 'Lunch Flow', 'Endometer', 'Money'],
+    numbers: [['30 days', 'fetched again each time, for transactions the bank adds late']],
+    decisions: [
+      ['The bank comes through Lunch Flow', 'It holds the link to your bank, so Endometer never sees your bank login.', '29 Dec 2026'],
+      ['You choose the day each account starts from', 'So years of old transactions don\'t swamp Money.', '29 Dec 2026'],
+      ['Pending payments wait until the bank confirms them', 'They can change or disappear.', '29 Dec 2026'],
+    ],
+    know: ['Endometer only has what Lunch Flow last fetched, so a payment from an hour ago may not show yet.', 'Disconnecting keeps everything already brought in.', 'Only accounts in pounds can be connected.'],
+  },
+  notifications: {
+    idea: 'A nudge when something needs you, and silence when it doesn\'t.',
+    flow: ['Something is due', 'The database notices', 'It reaches each device you\'ve turned on'],
+    numbers: [['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
+    decisions: [
+      ['Reminders go out together at one time', 'One buzz in the morning beats six through the day.', ''],
+      ['Agents are the exception, and tell you straight away', 'If one needs you, waiting until tomorrow could be too late.', '30 Dec 2026'],
+      ['You turn it on for each device', 'Your phone and your Mac might want different things.', ''],
+    ],
+    know: ['Each bill, payment or launch is only mentioned once.', 'Hidden organisations are left out of the daily reminders.', 'If you use the app and a browser tab on one device, turn on just one, or you\'ll get everything twice.'],
+  },
+  settings: {
+    idea: 'Organisations are the backbone: everything you add belongs to one.',
+    decisions: [
+      ['One login for everything, with a switcher', 'Life and work overlap, so you can see them together or one at a time.', ''],
+      ['You hide an organisation instead of deleting it', 'It leaves your lists but keeps all its data, so you can change your mind.', '22 Dec 2026'],
+      ['Each has its own colour, shown as a dot', 'When you\'re viewing everything together, you can still tell what belongs where.', ''],
+    ],
+    know: ['The database checks who you are on every request, so nobody can see an organisation they aren\'t in.', 'Switching organisation keeps you on the same tab.'],
+  },
+  features: {
+    idea: 'A list of what Endometer can do, and a place to say what it should do next.',
+    flow: ['New', 'Planned', 'Done'],
+    decisions: [
+      ['Every feature can be rated and given notes', 'It shows what\'s worth improving, and what could go.', '24 Dec 2026'],
+      ['Requests live beside the features', 'So ideas aren\'t lost in chats.', '24 Dec 2026'],
+    ],
+    know: ['Your ratings and requests are private to you.'],
+  },
+  changelog: {
+    idea: 'What changed and when, in plain words.',
+    decisions: [
+      ['It\'s written for a person, not a developer', 'You should be able to tell what\'s different without asking.', ''],
+    ],
+    know: ['For why something works the way it does, press the title of its section, like you just did here.'],
+  },
+}

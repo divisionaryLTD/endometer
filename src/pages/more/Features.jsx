@@ -4,13 +4,14 @@ import { api } from '../../lib/api.js'
 import { FEATURES, FEATURE_GROUPS } from '../../lib/features.js'
 import { useApp } from '../../App.jsx'
 import FeatureRequests from './FeatureRequests.jsx'
+import PageHead from '../../components/Insights.jsx'
 
 export default function Features() {
   const [params] = useSearchParams()
   const requests = params.get('view') === 'requests'
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Features</h1><p className="sub">Everything Endometer does, with your ratings and notes, and your feature requests</p></div>
+      <PageHead id="features" title="Features" sub="Everything Endometer does, with your ratings and notes, and your feature requests" />
       <nav className="tabs-line" aria-label="Features sections">
         <Link to="/more/features" replace className={requests ? '' : 'active'} aria-current={requests ? undefined : 'page'}>Features</Link>
         <Link to="/more/features?view=requests" replace className={requests ? 'active' : ''} aria-current={requests ? 'page' : undefined}>Feature requests</Link>

@@ -6,6 +6,7 @@ import { REPEATS, fmtDate as fmt, nextDate, plusDays, today } from '../../lib/da
 import { safeUrl } from '../../lib/constants.js'
 import { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
+import PageHead from '../../components/Insights.jsx'
 
 // Launch: plan and track sites, pages and content going live, one-off or on a weekly/monthly routine.
 export const KINDS = [{ id: 'site', label: 'Site' }, { id: 'page', label: 'Page' }, { id: 'content', label: 'Content' }]
@@ -82,7 +83,7 @@ export default function Launch() {
 
   return (
     <div className="page">
-      <div><Link className="back" to="/more/apps">← Apps</Link><h1>Launch</h1><p className="sub">Publish sites, pages and content quickly and routinely</p></div>
+      <PageHead id="launch" title="Launch" sub="Publish sites, pages and content quickly and routinely" back={['/more/apps', 'Apps']} />
       <div className="stats">
         {stats.map(([l, n, s]) => <div key={l} className="card stat"><span>{l}</span><strong>{launches.rows ? n : '–'}</strong><small>{s}</small></div>)}
       </div>

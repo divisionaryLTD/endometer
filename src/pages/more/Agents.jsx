@@ -11,6 +11,7 @@ import AgentView from '../../components/AgentView.jsx'
 import { IconRepeat } from '../../components/Icons.jsx'
 import { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
+import PageHead from '../../components/Insights.jsx'
 
 const TABS = [['', 'Agents'], ['automations', 'Automations'], ['activity', 'Activity']]
 const pence = (n) => (n >= 100 ? `£${(n / 100).toFixed(2).replace(/\.00$/, '')}` : `${Math.ceil(n)}p`)
@@ -29,7 +30,7 @@ export default function Agents() {
   if (current) return <div className="page"><AgentView key={current.id} agent={current} agents={agents} onBack={() => setParams({})} onReview={(r) => setReview(r.id)} />{modal}</div>
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Agents &amp; automations</h1><p className="sub">Assistants that work in the background, each in the mode you choose</p></div>
+      <PageHead id="agents" title="Agents & automations" sub="Assistants that work in the background, each in the mode you choose" />
       <nav className="tabs-line" aria-label="Agents sections">
         {TABS.map(([id, label]) => <Link key={id} to={id ? `/more/agents?view=${id}` : '/more/agents'} replace className={view === id ? 'active' : ''} aria-current={view === id ? 'page' : undefined}>{label}</Link>)}
       </nav>

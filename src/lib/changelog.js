@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Press a section\'s title to see the thinking behind it: the idea, how things move through it, the decisions made and why, and what\'s worth knowing',
     'Agents remember what they\'ve told you, what you said no to and your notes, so they only bring you what\'s new. Start fresh makes a mode forget',
     'Agents, automations and processes carry on while Endometer is closed',
     'A notification when an agent needs you while Endometer is closed. Switch it off in More, Notifications',

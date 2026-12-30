@@ -11,6 +11,7 @@ import { ProcessView } from '../../components/Processes.jsx'
 import { ProjectView } from '../../components/Projects.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
 import { useKept } from '../../lib/useKept.js'
+import PageHead from '../../components/Insights.jsx'
 
 export default function Items() {
   const { org, orgById } = useApp()
@@ -52,7 +53,7 @@ export default function Items() {
 
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Items</h1><p className="sub">Todos, projects and processes · {rows.length} shown</p></div>
+      <PageHead id="items" title="Items" sub={<>Todos, projects and processes · {rows.length} shown</>} />
       <form className="card form-row" onSubmit={add}>
         <label className="field grow"><span>Title</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What is it?" /></label>
         <label className="field"><span>Type</span><select className="input" value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>

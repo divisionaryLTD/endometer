@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../../App.jsx'
 import { APPS } from '../../lib/apps.js'
 import { SectionIcons } from '../../components/Icons.jsx'
+import PageHead from '../../components/Insights.jsx'
 
 export default function Apps() {
   const { pins, togglePin } = useApp()
   return (
     <div className="page">
-      <div><Link className="back" to="/more">← More</Link><h1>Apps</h1><p className="sub">Open an app, or pin it to your menu or dashboard</p></div>
+      <PageHead id="apps" title="Apps" sub="Open an app, or pin it to your menu or dashboard" />
       <div className="grid">
         {APPS.map((a) => {
           const Icon = SectionIcons[a.icon]
