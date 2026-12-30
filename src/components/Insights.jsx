@@ -13,6 +13,16 @@ export function InsightTitle({ id, open, onToggle, children, ...rest }) {
   )
 }
 
+function InsightTable({ title, head, rows }) {
+  return (
+    <table className="in-table">
+      <caption>{title}</caption>
+      <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+      <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={head[i]}>{Array.isArray(c) ? <span className="in-dot"><i className={c[0]} aria-hidden="true" />{c[1]}</span> : c}</td>)}</tr>)}</tbody>
+    </table>
+  )
+}
+
 export function InsightPanel({ id, title, onClose }) {
   const x = INSIGHTS[id]
   if (!x) return null
@@ -21,6 +31,7 @@ export function InsightPanel({ id, title, onClose }) {
       <div className="in-head"><p className="in-idea">{x.idea}</p><button type="button" className="x" aria-label="Close" onClick={onClose}>×</button></div>
       {x.flow && <ol className="in-flow">{x.flow.map((s) => <li key={s}>{s}</li>)}</ol>}
       {x.numbers && <dl className="in-nums">{x.numbers.map(([n, what]) => <div key={what}><dt>{what}</dt><dd>{n}</dd></div>)}</dl>}
+      {x.tables && <div className="in-cols">{x.tables.map((t) => <InsightTable key={t.title} {...t} />)}</div>}
       <div className="in-cols">
         <div>
           <h2>Decisions made</h2>
