@@ -166,7 +166,7 @@ function AddTracker({ onAdd }) {
           })}
         </div>
       )}
-      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>Counts what's finished in the organisation you choose, from today.</p>}
+      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
       <div className="chips" role="group" aria-label="Quick picks">{PICKS.map((p) => <button key={p.title} type="button" onClick={() => pick(p)}>{p.title}</button>)}</div>
     </form>
   )

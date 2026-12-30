@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Tracking can count the changelog entries added each day, so you don\'t have to type the number in',
     'Press the Agents & automations title for a table of how far each level can go alone',
     'A card tells you when Endometer has been updated, with a Reload button. It never reloads by itself',
     'Press the Notifications title for two small tables: what each colour means, and what an agent puts in your inbox',

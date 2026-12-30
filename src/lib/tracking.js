@@ -1,3 +1,4 @@
+import { CHANGELOG } from './changelog.js'
 import { dayOf, monthEnd, monthStart, shiftDay, today, weekStart, weekday } from './dates.js'
 import { paidOn, pounds } from './money.js'
 
@@ -11,6 +12,7 @@ export const KINDS = [
   { id: 'items', label: 'Items finished', auto: true, unit: 'finished' },
   { id: 'launches', label: 'Launches gone live', auto: true, unit: 'live' },
   { id: 'money_in', label: 'Money received', auto: true },
+  { id: 'changelog', label: 'Changelog entries added', auto: true, unit: 'entries' },
 ]
 export const kindOf = (t) => KINDS.find((k) => k.id === t.kind) || KINDS[1]
 
@@ -27,6 +29,12 @@ export const VERDICTS = {
 }
 const verdictOf = (share) => (share >= 0.75 ? 'good' : share >= 0.5 ? 'okay' : 'off')
 
+// The changelog's dates are written out, like '30 December 2026'. It belongs to Endometer rather than an
+// organisation, so its entries have no org_id and count wherever the tracker is.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const logDay = (s) => { const [d, m, y] = s.split(' '); return `${y}-${String(MONTHS.indexOf(m) + 1).padStart(2, '0')}-${d.padStart(2, '0')}` }
+const CHANGES = CHANGELOG.map((x) => ({ day: logDay(x.date), n: x.items.length }))
+
 // What's happened in Endometer, by the day it happened.
 export function activity({ inbox, items, launches, money }) {
   return {
@@ -34,6 +42,7 @@ export function activity({ inbox, items, launches, money }) {
     items: (items || []).filter((r) => r.status === 'done').map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
     launches: (launches || []).filter((r) => r.live && r.live_on).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: r.live_on, n: 1 })),
     money_in: (money || []).filter((r) => r.kind === 'owed' && r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: paidOn(r), n: Number(r.amount) })),
+    changelog: CHANGES,
   }
 }
 
@@ -48,7 +57,7 @@ export function buildTracking(trackers, logs, done) {
   }
   const manual = new Map(trackers.filter((t) => !kindOf(t).auto).map((t) => [t.id, t]))
   for (const l of logs) if (manual.has(l.tracker_id)) put(l.tracker_id, l.day, Number(l.amount))
-  for (const t of trackers) if (kindOf(t).auto) for (const x of done[t.kind] || []) if (x.org_id === t.org_id) put(t.id, x.day, x.n)
+  for (const t of trackers) if (kindOf(t).auto) for (const x of done[t.kind] || []) if (!x.org_id || x.org_id === t.org_id) put(t.id, x.day, x.n)
   // Yes or no counts once a day, however many times it was pressed.
   for (const [id, t] of manual) if (t.kind === 'check') for (const d of totals.get(id)?.keys() || []) totals.get(id).set(d, 1)
 

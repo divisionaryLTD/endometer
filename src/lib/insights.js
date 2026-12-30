@@ -114,7 +114,7 @@ export const INSIGHTS = {
       ['Changing a target only affects today onwards', 'Past days are judged by the target you had then.', '24 Dec 2026'],
       ['A daily target can skip days', 'A rest day shouldn\'t break a streak.', '24 Dec 2026'],
     ],
-    know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.'],
+    know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.', 'Changelog entries count for the whole of Endometer, whichever organisation the target is in.'],
   },
   performance: {
     idea: 'It turns your daily targets into a picture you can read from across the room.',
