@@ -52,11 +52,12 @@ export const FEATURE_GROUPS = [
     { id: 'agents-modes', name: 'Agents and modes', desc: 'Assistants that work in modes. Each mode has its own instructions, what it can use, how far it can go alone, and its limits.' },
     { id: 'agents-auto', name: 'Automations', desc: 'Run an agent or start a process on a schedule, when a bank transaction arrives, or when something lands in the inbox.' },
     { id: 'agents-memory', name: 'Agent memory', desc: 'Each mode remembers what it\'s told you and what you said no to, so it only brings you what\'s new.' },
+    { id: 'agents-insights', name: 'Agent insights', desc: 'If an agent notices something worth knowing that doesn\'t need you, it shows as a black card with the news as its headline.' },
     { id: 'agents-closed', name: 'Runs while closed', desc: 'Agents, automations and the bank feed carry on while Endometer is closed, and send a notification if they need you.' },
     { id: 'agents-activity', name: 'Agent activity', desc: 'Every run, with what it found, what changed, its steps and about what it cost.' },
   ] },
   { name: 'Notifications', to: '/more/notifications', features: [
-    { id: 'note-cards', name: 'Cards in the corner', desc: 'Blue is in progress, green is finished, amber needs you and red is broken. Amber and red ones wait for you. The rest leave after a few seconds.' },
+    { id: 'note-cards', name: 'Cards in the corner', desc: 'Blue is in progress, green is finished, amber needs you, red is broken and black is worth knowing. Amber and red ones wait for you. The rest leave after a few seconds.' },
     { id: 'note-panel', name: 'Notifications panel', desc: 'Press the Endometer logo to see what\'s going on now and everything from the last 30 days.' },
     { id: 'note-tasks', name: 'Tasks that tick themselves off', desc: 'If something needs you, a task lands in the inbox, and it\'s ticked off once that\'s sorted.' },
     { id: 'note-choices', name: 'What goes where', desc: 'Choose what shows in the corner, goes in your inbox or reaches your devices.' },

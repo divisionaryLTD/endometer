@@ -186,6 +186,7 @@ export const INSIGHTS = {
       ['An agent can ask to change mode, but can\'t do it by itself', 'It should never be able to give itself more freedom.', '30 Dec 2026'],
       ['Suggest starts with nothing ticked, Act with approval with everything ticked', 'One is ideas to choose from. The other is work ready to go.', '30 Dec 2026'],
       ['The database checks every change again before it\'s made', 'Instructions can be misread. A rule in the database can\'t.', '30 Dec 2026'],
+      ['It has three ways to finish: nothing new, worth knowing, or needs you', 'Only the last one goes in your inbox, so that stays a list of things to do.', '30 Dec 2026'],
       ['It only brings you what\'s new', 'Being told the same thing every day teaches you to ignore it.', '30 Dec 2026'],
       ['In the background it works with your access, and no more', 'The server never holds a key to the whole database.', '30 Dec 2026'],
     ],
@@ -214,7 +215,7 @@ export const INSIGHTS = {
     numbers: [['8 secs', 'in the corner, unless it needs you, it\'s broken, or it\'s an agent at work'], ['1 a day', 'time for reminders, chosen by you'], ['30 days', 'of history kept']],
     decisions: [
       ['If ignoring it would leave something undone, it goes in the inbox too', 'So there\'s one list of things to do, and notifications never become a second one.', '30 Dec 2026'],
-      ['Each colour tells you what to do: blue wait, green nothing, amber decide, red fix it', 'The colours match Status. Reminders are black, as they\'re none of these.', '30 Dec 2026'],
+      ['Each colour tells you what to do: blue wait, green nothing, amber decide, red fix it', 'The colours match Status. Black is for things worth knowing: reminders, and what agents notice.', '30 Dec 2026'],
       ['Amber is only for decisions, never for "something might be wrong"', 'Vague warnings are soon ignored. If it matters, it needs a decision or needs fixing.', '30 Dec 2026'],
       ['The panel is behind the logo, and pushes the page over', 'You can see what happened without losing your place.', '30 Dec 2026'],
       ['Reminders go out together at one time', 'One buzz in the morning beats six through the day.', ''],

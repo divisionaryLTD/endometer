@@ -33,6 +33,7 @@ More → Agents & automations → add **Finance, ready made** to an organisation
 - It can put spending under a budget, and add or move tasks. It can't move money, delete anything or send email. Email drafts open in your own email app.
 - The database checks every change against the mode again before making it.
 - Runs and automations carry on while Endometer is closed. The database checks once a minute and calls the server, which works with your own access and nothing more. There's nothing extra to set up in Vercel.
+- A run finishes in one of three ways: nothing new (a green card), something worth knowing (a black card with the insight as its headline, up to one a run), or something for you to decide (an amber card, and it lands in your inbox).
 - If a background run needs you, it lands in your inbox. You also get a notification, if they're on in More → Notifications.
 - The bank feed updates in the background too, about every six hours, so a morning run isn't looking at old transactions.
 - Each mode remembers what it has told you, what you said no to and your notes, for 60 days. It only brings you what's new, and mentions something old again only if it's serious and still not sorted after a week. **Start fresh** in the mode makes it forget. Steps of a process always report in full.

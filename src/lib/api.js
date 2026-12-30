@@ -103,7 +103,7 @@ async function forgetDevice() {
   await supabase.from('push_devices').delete().eq('endpoint', sub.endpoint)
   await sub.unsubscribe()
 }
-const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'corner', 'to_inbox'] // each only once its SQL has been run
+const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'insights', 'corner', 'to_inbox'] // each only once its SQL has been run
 const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
 
 async function callAgent(method, body) {
@@ -462,7 +462,11 @@ function demoWork(r) {
   if (waits && !r.inbox_id) { const x = { id: uid(), org_id: r.org_id, title: `${r.agent_name} needs you`, note: null, due: null, bucket: 'attention', queue_id: null, done: false, by_agent: true, position: Date.now() / 1000, created_at: now(), updated_at: now() }; mem.inbox.push(x); r.inbox_id = x.id }
   if (!waits) closeRow(r)
   if (waits) agentCard(r, 'agents', 'warn', 'needs you', r.summary, 'Review')
-  else agentCard(r, 'finishes', 'good', 'has finished', r.summary, 'View run')
+  else if (r.mode.level === 'read' && (mem.notify?.corner?.insights ?? true)) { // Read only modes show what an insight looks like
+    const note = `Example: ${bills.length} bills this month`
+    r.log.push({ title: 'Noticed', note, insight: true })
+    tellCard('insights', 'plain', `agent:${r.id}`, r.org_id, note, `${r.agent_name}: ${r.summary}`, `/more/agents?view=activity&run=${r.id}`, 'View run')
+  } else agentCard(r, 'finishes', 'good', 'has finished', r.summary, 'View run')
 }
 const openRun = (id) => { const r = db().agent_runs.find((x) => x.id === id && ['waiting', 'limit', 'failed'].includes(x.status)); if (!r) throw new Error('That\'s already been dealt with.'); return r }
 const endRuns = (inboxId) => { for (const r of mem.agent_runs || []) if (r.inbox_id === inboxId && !['done', 'closed'].includes(r.status)) { r.status = 'closed'; dropCard(`agent:${r.id}`) } }
@@ -561,7 +565,7 @@ const local = {
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },
   // Notifications need the live site, so demo mode only remembers the choices.
-  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, breaks: true, starts: false, finishes: false, corner: {}, to_inbox: {}, ...db().notify }, devices: [] }) },
+  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, breaks: true, starts: false, finishes: false, insights: false, corner: {}, to_inbox: {}, ...db().notify }, devices: [] }) },
   async listCards() { return later([...(db().cards || [])].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)) },
   async dismissCards(ids) { for (const c of db().cards || []) if (ids.includes(c.id)) c.dismissed_at = now(); commit() },
   async saveNotifyPrefs(prefs) { db().notify = structuredClone(prefs); commit() },
