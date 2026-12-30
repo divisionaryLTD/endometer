@@ -1008,7 +1008,7 @@ button.rm-row:hover { background: var(--bg); }
 .np ul { margin: 0; padding: 0; list-style: none; }
 .np li a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14px; text-decoration: none; }
 .np li a:hover span { text-decoration: underline; }
-.np li i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--dash); }
+.np li i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--btn); }
 .np li i.busy { background: #176ef0; } .np li i.good { background: #2bff3a; } .np li i.warn { background: #ff8a00; } .np li i.bad { background: #e8123a; }
 .np li span { flex: 1; overflow-wrap: anywhere; }
 .np li small { flex: none; font-size: 13px; color: var(--muted); }

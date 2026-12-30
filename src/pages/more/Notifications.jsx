@@ -11,6 +11,7 @@ const when = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', 
 const NOW = [
   ['breaks', 'Something breaks', 'The bank feed stops, or an agent can\'t finish', 'always', 'always'],
   ['agents', 'An agent needs you', 'When one is waiting for a decision, or stopped at its limit', 'pick', 'always'],
+  ['insights', 'An agent noticed something', 'Worth knowing, but there\'s nothing for you to do', 'pick', 'never'],
   ['starts', 'Something starts', 'An agent or a process gets going', 'pick', 'never'],
   ['finishes', 'Something finishes', 'An agent or a process gets to the end', 'pick', 'never'],
 ]

@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Black cards also show what an agent noticed: something worth knowing, with nothing for you to do. It stays in the panel until you dismiss it, and never goes in your inbox',
     'Amber cards mean something needs you to decide, like an agent waiting for your answer. They wait in the corner until you deal with them',
     'Notifications in the app: a card in the bottom corner when something happens. Blue is in progress, green is finished, red is broken, and black is a reminder',
     'Press the Endometer logo for a panel that lists them all. It pushes the page over, or slides down from the top on a phone',

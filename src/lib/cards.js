@@ -16,10 +16,14 @@ export const stays = (c) => ['bad', 'warn'].includes(c.kind) || (c.kind === 'bus
 export const inCorner = (prefs, what) => prefs?.corner?.[what] ?? what !== 'summary'
 export const inInbox = (prefs, what) => prefs?.to_inbox?.[what] ?? what === 'owed'
 
+// Kept on this device, so reloading doesn't bring back ones you've already seen in the corner.
+const TUCKED_KEY = 'endometer-cards-seen'
+const savedTucked = () => { try { return new Set(JSON.parse(localStorage.getItem(TUCKED_KEY)) || []) } catch { return new Set() } }
+
 export function useCards(on, open) {
   const navigate = useNavigate()
   const [all, setAll] = useState(undefined) // undefined = loading, null = the cards SQL hasn't been run
-  const [tucked, setTucked] = useState(() => new Set()) // out of the corner, but still in the panel
+  const [tucked, setTucked] = useState(savedTucked) // out of the corner, but still in the panel
   const last = useRef(null)
 
   const load = useCallback(async (polled) => {
@@ -35,7 +39,7 @@ export function useCards(on, open) {
 
   const quick = !!all?.some((c) => !c.dismissed_at && c.kind === 'busy' && isAgent(c))
   useEffect(() => {
-    if (!on) { last.current = null; setAll(undefined); setTucked(new Set()); return }
+    if (!on) { last.current = null; setAll(undefined); return }
     const look = () => { if (!document.hidden) load(true) }
     look()
     const t = setInterval(look, quick ? 5000 : 15000)
@@ -56,7 +60,8 @@ export function useCards(on, open) {
     last.current = '' // what's on screen is ahead of the database
     api.dismissCards(ids).catch(() => {}).then(() => load())
   }, [load])
-  const tuck = useCallback((cards) => setTucked((s) => new Set([...s, ...cards.map(version)])), [])
+  const tuck = useCallback((cards) => setTucked((s) => new Set([...s, ...cards.map(version)].slice(-100))), [])
+  useEffect(() => { try { localStorage.setItem(TUCKED_KEY, JSON.stringify([...tucked])) } catch { /* storage off */ } }, [tucked])
 
   const current = useMemo(() => (all || []).filter((c) => !c.dismissed_at), [all])
   const waiting = useMemo(() => current.filter((c) => !tucked.has(version(c))), [current, tucked])
@@ -68,8 +73,8 @@ export function useCards(on, open) {
     past: (all || []).filter((c) => c.dismissed_at),
     corner: open ? [] : waiting.slice(0, MOST).reverse(), // the newest is nearest the corner
     dismiss,
-    // Its time is up. One that's still going stays in the panel until it's finished.
-    expire: useCallback((c) => (c.kind === 'busy' ? tuck([c]) : dismiss([c])), [tuck, dismiss]),
+    // Its time is up. One that's still going stays in the panel until it's finished, and an insight until you've seen it.
+    expire: useCallback((c) => (c.kind === 'busy' || (c.kind === 'plain' && isAgent(c)) ? tuck([c]) : dismiss([c])), [tuck, dismiss]),
     follow: (c) => { if (c.kind === 'busy') tuck([c]); else dismiss([c]); navigate(c.url) },
   }
 }
