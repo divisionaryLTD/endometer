@@ -5,6 +5,7 @@
 // Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
 import { createClient } from '@supabase/supabase-js'
 import { plusDays } from './dates.js'
+import { TEMPLATES } from './agentModes.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -31,8 +32,12 @@ const FIELDS = {
   roadmap: ['org_id', 'title', 'start_on', 'end_on', 'lane', 'done', 'color', 'notes'],
   routine: ['org_id', 'title', 'at_time', 'days', 'start_on', 'ended_on'],
   schedule_ticks: [], // changed only by setTick
-  process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position'],
+  process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position', 'mode_id'],
   process_runs: [], // changed only by startProcess, stopRun and resumeRun
+  agents: ['org_id', 'title', 'about', 'paused'],
+  agent_modes: ['org_id', 'agent_id', 'title', 'instructions', 'level', 'tools', 'max_steps', 'max_pence', 'next_id', 'position'],
+  agent_automations: ['org_id', 'title', 'kind', 'at_time', 'day', 'mode_id', 'process_id', 'enabled'],
+  agent_runs: [], // changed only by the agent functions below
 }
 function pick(table, obj) {
   const out = {}
@@ -50,6 +55,7 @@ function checkFeatures(res) {
 }
 // Money, Tracking and Status need their tables, with the columns the app uses.
 function checkTable(table, res) {
+  if ((table.startsWith('agent') && ['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(res.error?.code)) || (table === 'process_steps' && res.error?.message?.includes('mode_id'))) throw new Error('Agents aren\'t switched on yet. Run supabase/migrations/20261230120000_agents.sql in Endometer\'s Supabase project, then reload this page.')
   if ((table === 'roadmap' && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) || (table === 'items' && /start_on|end_on/.test(res.error?.message || ''))) throw new Error('The roadmap and project dates aren\'t switched on yet. Run supabase/migrations/20261229220000_roadmap.sql in Endometer\'s Supabase project, then reload this page.')
   if (['routine', 'schedule_ticks'].includes(table) && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Ticking off and your routine aren\'t switched on yet. Run supabase/migrations/20261229210000_routine.sql in Endometer\'s Supabase project, then reload this page.')
   if (table === 'events' && res.error?.message?.includes('missed')) throw new Error('Didn\'t happen isn\'t switched on yet. Run supabase/migrations/20261229200000_events_missed.sql in Endometer\'s Supabase project, then try again.')
@@ -81,6 +87,17 @@ const orgPatch = (patch) => {
 }
 const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
 const needOrg = (row) => { if (!row.org_id) throw new Error('Choose an organisation first.') }
+
+async function callAgent(method, body) {
+  const { data } = await supabase.auth.getSession()
+  let r
+  try {
+    r = await fetch('/api/agent', { method, headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+  } catch { throw new Error('Lost the connection. Try again.') }
+  const j = await r.json().catch(() => null)
+  if (!r.ok || !j) throw new Error(j?.error || 'Couldn\'t reach the agents. Try again.')
+  return j
+}
 
 // ---------------------------------------------------------------- Supabase
 const remote = {
@@ -140,6 +157,22 @@ const remote = {
   async startProcess(id) { return checkTable('process', await supabase.rpc('start_process', { process: id })) },
   async stopRun(id) { checkTable('process', await supabase.rpc('stop_run', { run: id })) },
   async resumeRun(id) { checkTable('process', await supabase.rpc('resume_run', { run: id })) },
+
+  // Agents. A run waits its turn in the database until workAgent sends it to /api/agent: see src/lib/agents.js.
+  async listAgentRuns() {
+    let q = supabase.from('agent_runs').select('*').order('created_at', { ascending: false }).limit(300)
+    if (ORG) q = q.eq('org_id', ORG)
+    else if (HIDDEN.length) q = q.not('org_id', 'in', `(${HIDDEN.join(',')})`)
+    return checkTable('agent_runs', await q)
+  },
+  async queuedAgents() { return checkTable('agent_runs', await supabase.from('agent_runs').select('id').eq('status', 'queued').order('created_at').limit(20)) },
+  async fireAutomations() { return checkTable('agent', await supabase.rpc('fire_automations')) },
+  async runAgent(mode) { return checkTable('agent', await supabase.rpc('run_agent', { p_mode: mode })) },
+  async acceptAgent(run, picks) { return checkTable('agent', await supabase.rpc('accept_agent_run', { p_run: run, p_picks: picks })) },
+  async closeAgent(run) { checkTable('agent', await supabase.rpc('close_agent_run', { p_run: run })) },
+  async againAgent(run, note, change) { return checkTable('agent', await supabase.rpc('again_agent_run', { p_run: run, p_note: note || null, p_change: !!change })) },
+  async agentSetup() { return callAgent('GET') },
+  async workAgent(run) { return (await callAgent('POST', { run })).run },
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
@@ -228,6 +261,9 @@ function seed() {
   const steps = [['Update account balances', 'money'], ['Chase anything owed', 'money'], ['Pay the bills due this week', 'money'], ['Look over the budget', 'attention']]
     .map(([title, bucket], i) => row('process_steps', 'Personal', { process_id: check.id, title, bucket, queue_id: null, position: i + 1 }))
   const run = row('process_runs', 'Personal', { process_id: check.id, number: 1, steps: steps.map(({ title, bucket }) => ({ title, bucket, queue_id: null })), step: 2, status: 'running' })
+  const finance = row('agents', 'Easy Repair', { title: 'Finance', about: TEMPLATES[0].about, paused: false })
+  const modes = TEMPLATES[0].modes.map((m, i) => row('agent_modes', 'Easy Repair', { ...m, agent_id: finance.id, position: i + 1, next_id: null }))
+  modes.forEach((m, i) => { delete m.next; m.next_id = modes[TEMPLATES[0].modes[i].next]?.id || null })
   const stepRow = (n, done) => row('inbox', 'Personal', { title: steps[n - 1].title, note: null, due: null, bucket: steps[n - 1].bucket, done, run_id: run.id, step_no: n })
   return {
     orgs,
@@ -243,6 +279,10 @@ function seed() {
       event('Zensite', 'Example: weekly deadline', 1, 1, { repeat: 'weekly' }),
       event('Easy Repair', 'Example: supplier call', 0, 0, { start_time: '13:00', end_time: '13:30' }),
     ],
+    agents: [finance],
+    agent_modes: modes,
+    agent_automations: [row('agent_automations', 'Easy Repair', { title: 'Example: weekly spending', kind: 'weekly', at_time: '08:00', day: 1, mode_id: modes[1].id, process_id: null, enabled: true })],
+    agent_runs: [],
     process_steps: steps,
     process_runs: [run],
     components: parts7,
@@ -316,7 +356,35 @@ function landStep(run, n) {
   if (!s || mem.inbox.some((r) => r.run_id === run.id && r.step_no === n)) return
   const queue_id = mem.queues.some((q) => q.id === s.queue_id) ? s.queue_id : null
   mem.inbox.push({ id: uid(), org_id: run.org_id, title: s.title, note: null, due: null, bucket: s.bucket, queue_id, run_id: run.id, step_no: n, done: false, position: Date.now() / 1000, created_at: now(), updated_at: now() })
+  if (s.mode_id) queueAgent(s.mode_id, 'process', mem.inbox[mem.inbox.length - 1].id)
 }
+// The demo's copy of the functions in the agents SQL. No Claude here: demoWork makes an example from what's in the demo.
+function queueAgent(modeId, started_by, inbox_id = null, note = null, earlier = null) {
+  const m = db().agent_modes.find((x) => x.id === modeId), a = m && mem.agents.find((x) => x.id === m.agent_id && !x.paused)
+  if (!a) return null
+  const r = { id: uid(), org_id: a.org_id, agent_id: a.id, mode_id: m.id, agent_name: a.title, mode: { ...structuredClone(m), next: mem.agent_modes.find((x) => x.id === m.next_id)?.title }, started_by, inbox_id, note, earlier, status: 'queued', summary: null, log: [], actions: [], wants_id: null, steps: 0, pence: 0, created_at: now(), updated_at: now() }
+  mem.agent_runs.push(r)
+  return r
+}
+function closeRow(r) { const x = mem.inbox.find((i) => i.id === r.inbox_id); if (x && !x.done) { Object.assign(x, { done: true, updated_at: now() }); if (x.run_id) stepTicked(x) } }
+function agentAct(r, a) {
+  if (a.kind === 'budget') { const m = mem.money.find((x) => x.id === a.data.id); if (m) m.budget_id = a.data.budget_id; return !!m }
+  return a.kind === 'email'
+}
+function demoWork(r) {
+  const t = r.mode.tools || {}, mine = mem.money.filter((x) => x.org_id === r.org_id), budget = mine.find((x) => x.kind === 'budget'), actions = []
+  const bills = mine.filter((x) => x.kind === 'bill'), owed = mine.filter((x) => x.kind === 'owed' && !x.done)
+  if (r.mode.level !== 'read' && t.budgets === 'change' && budget) for (const b of bills.filter((x) => !x.budget_id)) actions.push({ kind: 'budget', label: `${b.title} → ${budget.title}`, detail: `£${b.amount} · made-up reason, as this is the demo`, data: { id: b.id, budget_id: budget.id } })
+  if (r.mode.level !== 'read' && t.email) for (const o of owed.length ? owed : [{ title: 'Example: repair invoice', amount: 85 }]) actions.push({ kind: 'email', label: 'Example customer', detail: `${o.title}, £${o.amount}`, data: { to: '', subject: 'A quick reminder', body: `Hi,\n\nJust a reminder that £${o.amount} is still to pay. If it's already on its way, please ignore this.\n\nThanks,\n[Your name]` } })
+  const alone = r.mode.level === 'alone', waits = actions.some((a) => !alone || a.kind === 'email')
+  if (alone) for (const a of actions) if (a.kind !== 'email') a.state = agentAct(r, a) ? 'done' : 'missed'
+  Object.assign(r, { status: waits ? 'waiting' : 'done', actions, steps: 3, pence: 2, updated_at: now(), log: [{ title: 'Read the money', note: `${bills.length} bills, ${owed.length} owed to you` }],
+    summary: `This is an example, made without Claude. ${actions.length ? 'Here is what I would do.' : 'Nothing needs you.'}` })
+  if (waits && !r.inbox_id) { const x = { id: uid(), org_id: r.org_id, title: `${r.agent_name} needs you`, note: null, due: null, bucket: 'attention', queue_id: null, done: false, by_agent: true, position: Date.now() / 1000, created_at: now(), updated_at: now() }; mem.inbox.push(x); r.inbox_id = x.id }
+  if (!waits) closeRow(r)
+}
+const openRun = (id) => { const r = db().agent_runs.find((x) => x.id === id && ['waiting', 'limit', 'failed'].includes(x.status)); if (!r) throw new Error('That\'s already been dealt with.'); return r }
+const endRuns = (inboxId) => { for (const r of mem.agent_runs || []) if (r.inbox_id === inboxId && !['done', 'closed'].includes(r.status)) r.status = 'closed' }
 function stepTicked(row) {
   const run = findRun(row.run_id)
   if (!run || run.status === 'stopped') return
@@ -367,7 +435,10 @@ const local = {
       tracker_logs: { amount: 1 },
       components: { status: 'active', progress: 0, manual_progress: false, details: null },
       component_tasks: { lane: 'now', done: false },
-      process_steps: { bucket: 'attention', queue_id: null },
+      process_steps: { bucket: 'attention', queue_id: null, mode_id: null },
+      agents: { about: null, paused: false },
+      agent_modes: { instructions: null, level: 'read', tools: {}, max_steps: 15, max_pence: 25, next_id: null, position: Date.now() / 1000 },
+      agent_automations: { at_time: '08:00', day: 1, mode_id: null, process_id: null, enabled: true },
       roadmap: { start_on: null, end_on: null, lane: null, done: false, color: null, notes: null },
       routine: { at_time: null, days: [1, 2, 3, 4, 5, 6, 7], ended_on: null },
       events: { start_time: null, end_time: null, repeat: 'once', repeat_until: null, skips: [], missed: [], color: null, notes: null },
@@ -380,11 +451,20 @@ const local = {
     const x = db()[table].find((y) => y.id === id)
     const ticked = table === 'inbox' && x.run_id && 'done' in r && r.done !== x.done
     Object.assign(x, r, { updated_at: now() })
+    if (table === 'inbox' && r.done) endRuns(id)
     if (ticked) stepTicked(x)
     commit(); return later(x)
   },
   async remove(table, id) {
     mem[table] = db()[table].filter((r) => r.id !== id)
+    if (table === 'inbox') endRuns(id)
+    if (table === 'agents') mem.agent_modes = mem.agent_modes.filter((m) => m.agent_id !== id)
+    if (table === 'agents' || table === 'agent_modes') {
+      const gone = (m) => m && !mem.agent_modes.some((x) => x.id === m)
+      mem.agent_automations = mem.agent_automations.filter((a) => !gone(a.mode_id))
+      for (const x of mem.process_steps) if (gone(x.mode_id)) x.mode_id = null
+      for (const x of mem.agent_modes) if (gone(x.next_id)) x.next_id = null
+    }
     if (table === 'components') for (const t of ['component_tasks', 'component_activity']) mem[t] = mem[t].filter((r) => r.component_id !== id)
     if (table === 'items') {
       for (const r of mem.inbox) { if (r.project_id === id) r.project_id = null; if (r.run_id && findRun(r.run_id)?.process_id === id) r.run_id = null }
@@ -396,6 +476,25 @@ const local = {
   },
 
   async projectsReady() { return true },
+
+  async listAgentRuns() { return local.list('agent_runs') },
+  async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },
+  async fireAutomations() { return 0 }, // schedules only run on the live site
+  async runAgent(mode) { const r = queueAgent(mode, 'you'); if (!r) throw new Error('That agent is paused. Resume it first.'); commit(); return later(r) },
+  async acceptAgent(id, picks) {
+    const r = openRun(id)
+    r.actions.forEach((a, i) => { if (!a.state) a.state = !picks.includes(i) ? 'no' : agentAct(r, a) ? 'done' : 'missed' })
+    r.status = 'done'; closeRow(r); commit(); return later(r)
+  },
+  async closeAgent(id) {
+    const r = db().agent_runs.find((x) => x.id === id)
+    r.status = 'closed'
+    if (!mem.inbox.find((i) => i.id === r.inbox_id)?.run_id) closeRow(r)
+    commit()
+  },
+  async againAgent(id, note, change) { const r = openRun(id), n = queueAgent(change ? r.wants_id : r.mode_id, 'again', r.inbox_id, note); if (!n) throw new Error('That agent is paused, or the mode has been deleted.'); r.status = 'closed'; commit(); return later(n) },
+  async agentSetup() { return { allowed: true, ready: true, limit: 500 } },
+  async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); await new Promise((d) => setTimeout(d, 900)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
 
   async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
   async listEventTicks(from, to) { return later(db().schedule_ticks.filter((t) => t.event_id && t.day >= from && t.day <= to)) },
@@ -409,7 +508,7 @@ const local = {
     const p = db().items.find((i) => i.id === id), list = mem.process_steps.filter((s) => s.process_id === id).sort((a, b) => a.position - b.position)
     if (!list.length) throw new Error('Add a step to the process first.')
     const number = Math.max(0, ...mem.process_runs.filter((r) => r.process_id === id).map((r) => r.number)) + 1
-    const run = { id: uid(), org_id: p.org_id, process_id: id, number, steps: list.map(({ title, queue_id, bucket }) => ({ title, queue_id, bucket })), step: 1, status: 'running', created_at: now(), updated_at: now() }
+    const run = { id: uid(), org_id: p.org_id, process_id: id, number, steps: list.map(({ title, queue_id, bucket, mode_id }) => ({ title, queue_id, bucket, mode_id })), step: 1, status: 'running', created_at: now(), updated_at: now() }
     mem.process_runs.push(run); landStep(run, 1); commit(); return later(run)
   },
   async stopRun(id) {

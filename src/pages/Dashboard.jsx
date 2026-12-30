@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { useList } from '../lib/useList.js'
 import { rowsIn, useQueues } from '../lib/useQueues.js'
 import { useProjects } from '../lib/useProjects.js'
+import { useAgentNews, useAgents } from '../lib/agents.js'
+import { headline } from '../lib/agentModes.js'
 import { useProcesses } from '../lib/useProcesses.js'
 import { safeUrl } from '../lib/constants.js'
 import { pinnedApps } from '../lib/apps.js'
@@ -41,6 +43,9 @@ export default function Dashboard() {
   const items = useList('items')
   const projects = useProjects(items, inbox)
   const processes = useProcesses(items, inbox, queues)
+  const agents = useAgents()
+  // Leaves out steps an agent is busy with: they only show if it needs you.
+  const inboxNow = { ...inbox, rows: inbox.rows?.filter((r) => !agents.working(r)) }
   const [openProcess, setOpenProcess] = useKept('dash-process', null)
   const [openProject, setOpenProject] = useKept('dash-project', null)
   const events = useList('events')
@@ -53,6 +58,7 @@ export default function Dashboard() {
   const money = useList('money')
   const bank = useBank(money)
   const launches = useList('launches')
+  useAgentNews(useCallback(() => { processes.reload(); money.reload() }, [processes.reload, money.reload])) // eslint-disable-line react-hooks/exhaustive-deps
   const trackers = useList('trackers')
   const logs = useList('tracker_logs')
   const [logDay, setLogDay] = useKept('dash-log-day', todayIs)
@@ -84,7 +90,7 @@ export default function Dashboard() {
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1) }
   }
 
-  const rows = inbox.rows || []
+  const rows = inboxNow.rows || []
   const open = (b) => rows.filter((i) => !i.done && !i.queue_id && i.bucket === b).length
   const needsYou = rowsIn(rows, queues, 'inbox')
   const mine = queues.queues.filter((q) => !q.bucket && !q.hidden)
@@ -128,15 +134,15 @@ export default function Dashboard() {
             <h2>Next up</h2>
             <List empty="Nothing needs you right now.">
               {[
-                ...needsYou.slice(0, 3).map((i) => <NextRow key={i.id} item={i} step={processes.stepInfo(i)} />),
-                ...heads.slice(0, 4).map(({ q, list }) => <NextRow key={list[0].id} item={list[0]} queue={q} step={processes.stepInfo(list[0])} />),
+                ...needsYou.slice(0, 3).map((i) => <NextRow key={i.id} item={i} step={processes.stepInfo(i)} run={agents.waiting(i)} />),
+                ...heads.slice(0, 4).map(({ q, list }) => <NextRow key={list[0].id} item={list[0]} queue={q} step={processes.stepInfo(list[0])} run={agents.waiting(list[0])} />),
               ]}
             </List>
           </section>
         </section>
 
         <section className="slide" aria-label="Inbox">
-          <InboxQueues list={inbox} queues={queues} projects={projects} processes={processes} focusAdd={focusAdd} show={showQueue}
+          <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} focusAdd={focusAdd} show={showQueue}
             onOpenProject={(id) => { setOpenProject(id); setSection('Projects'); go(PANELS.length - 1) }}
             onOpenProcess={(id) => { setOpenProcess(id); setSection('Processes'); go(PANELS.length - 1) }} />
         </section>
@@ -219,12 +225,12 @@ function PinnedRow({ link }) {
 }
 
 // A row in Next up. `queue` is set when it's the first in one of your queues.
-function NextRow({ item, queue, step }) {
+function NextRow({ item, queue, step, run }) {
   const { orgById } = useApp()
   const o = orgById(item.org_id)
   return (
     <div className="li">
-      <div className="t"><b>{item.title}</b>{step && <ProcessTag step={step} />}<small><OrgDot org={o} />{o?.name}{queue ? ` · next in ${queue.name}` : item.note ? ` · ${item.note}` : ''}</small></div>
+      <div className="t"><b>{run ? headline(run) : item.title}</b>{step && <ProcessTag step={step} />}<small><OrgDot org={o} />{o?.name}{queue ? ` · next in ${queue.name}` : item.note ? ` · ${item.note}` : ''}</small></div>
       {item.due && <span className="due">{item.due}</span>}
     </div>
   )

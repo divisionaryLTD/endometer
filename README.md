@@ -29,7 +29,8 @@ The navigation has three sections, the same on desktop (sidebar) and mobile (bot
 - **Features:** everything Endometer does (the list lives in `src/lib/features.js`), with your 0 to 5 star ratings and notes. A second tab holds your feature requests, marked New, Planned or Done. Requests can also start a Claude Code chat once that's set up: see `docs/claude-chats.md`.
 - **Changelog:** every change, newest first. Add a line to `src/lib/changelog.js` with each change.
 - **Integrations:** the bank feed. Connects accounts from Lunch Flow, so Money has the real balance and transactions. Anything that looks like a bill you've already entered waits to be matched. Setup is in `docs/bank-feed.md`.
-- Analytics, Agents & automations, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
+- **Agents & automations:** assistants that work in modes. A mode sets an agent's instructions, what it can use, how far it can go alone and its limits. Run one yourself, give it a step of a process, or start it with an automation. Anything that needs you lands in the inbox, and Activity keeps a record. Setup is in `docs/agents.md`.
+- Analytics, Calendar & travel, Documents, Notes & ideas and Tools & calculators show as coming soon. The list lives in `src/pages/more/sections.js`.
 
 **Day and Night.** The moon/sun button in the sidebar (top bar on mobile).
 
@@ -49,7 +50,7 @@ npm run dev
 
 1. Create a project at supabase.com. Pick the **London (eu-west-2)** region.
 2. **SQL Editor → New query**, paste all of `supabase/migrations/20261221000000_init.sql`, and **Run**. It creates the tables and the rules that let each user see only their own organisations' data. It's safe to run again.
-   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money), then `supabase/migrations/20261224200000_tracking.sql` (Tracking and Performance), then `supabase/migrations/20261224210000_components.sql` (Status), then `supabase/migrations/20261225100000_component_in_progress.sql` (the In progress status), then `supabase/migrations/20261228210000_component_issue.sql` (the Issue status), then `supabase/migrations/20261228220000_component_warning.sql` (the Warning status), then `supabase/migrations/20261228230000_component_manual_progress.sql` (progress from cards, or given by hand), then `supabase/migrations/20261228240000_component_backlog.sql` (the Backlog column), then `supabase/migrations/20261229100000_project_tasks.sql` (tasks in projects), then `supabase/migrations/20261229110000_processes.sql` (processes), then `supabase/migrations/20261229190000_events.sql` (the calendar), then `supabase/migrations/20261229200000_events_missed.sql` (marking events as didn't happen), then `supabase/migrations/20261229210000_routine.sql` (the daily routine and ticking off), then `supabase/migrations/20261229220000_roadmap.sql` (the roadmap and project dates), then `supabase/migrations/20261229230000_bank_feed.sql` (the bank feed).
+   Then do the same with `supabase/migrations/20261221120000_launches.sql` (the Launch app's table), then `supabase/migrations/20261222090000_org_icons_hidden.sql` (organisation icons and hiding), then `supabase/migrations/20261224000000_features.sql` (feature ratings and requests), then `supabase/migrations/20261224150000_queues.sql` (queues), then `supabase/migrations/20261224170000_money.sql` (Money), then `supabase/migrations/20261224200000_tracking.sql` (Tracking and Performance), then `supabase/migrations/20261224210000_components.sql` (Status), then `supabase/migrations/20261225100000_component_in_progress.sql` (the In progress status), then `supabase/migrations/20261228210000_component_issue.sql` (the Issue status), then `supabase/migrations/20261228220000_component_warning.sql` (the Warning status), then `supabase/migrations/20261228230000_component_manual_progress.sql` (progress from cards, or given by hand), then `supabase/migrations/20261228240000_component_backlog.sql` (the Backlog column), then `supabase/migrations/20261229100000_project_tasks.sql` (tasks in projects), then `supabase/migrations/20261229110000_processes.sql` (processes), then `supabase/migrations/20261229190000_events.sql` (the calendar), then `supabase/migrations/20261229200000_events_missed.sql` (marking events as didn't happen), then `supabase/migrations/20261229210000_routine.sql` (the daily routine and ticking off), then `supabase/migrations/20261229220000_roadmap.sql` (the roadmap and project dates), then `supabase/migrations/20261229230000_bank_feed.sql` (the bank feed), then `supabase/migrations/20261230120000_agents.sql` (agents).
 3. **Authentication → URL Configuration:**
    - Site URL: `https://endometer.com`
    - Redirect URLs: add `https://endometer.com/**` and `http://localhost:5173/**`
@@ -98,6 +99,9 @@ Open endometer.com, then **Share → Add to Home Screen** (iPhone) or **⋮ → 
 - `feature_feedback`: your rating (0 to 5) and notes on each feature.
 - `feature_requests`: title, details, status (`new`, `planned`, `done`).
 - `claude_chats`: links to Claude chats started from a request.
+- `agents`: title, about, paused. `agent_modes`: agent_id, title, instructions, level (`read`, `suggest`, `approve`, `alone`), tools, max_steps, max_pence, next_id (the mode it may ask to change to).
+- `agent_runs`: agent_id, mode (its own copy), inbox_id (the step it's doing, or where it needs you), status (`queued`, `running`, `waiting`, `done`, `limit`, `failed`, `closed`), summary, log, actions, steps, pence. Changed only by the functions in the agents SQL.
+- `agent_automations`: kind (`transaction`, `inbox`, `daily`, `weekly`, `monthly`), at_time, day, mode_id or process_id, enabled. `process_steps.mode_id` is the agent that does a step (empty = you).
 
 The three Features tables and your queues belong to you, and only you can see them. Every other row belongs to an organisation. Row level security is on for every table: you only see and change data in organisations you're a member of. "All organisations" simply lists everything you can see.
 
@@ -108,6 +112,7 @@ The three Features tables and your queues belong to you, and only you can see th
 - `src/lib/useQueues.js`: your queues, and which one each inbox row is in.
 - `src/lib/useProjects.js`: projects, and linking tasks to them.
 - `src/lib/useProcesses.js`: processes, their steps and runs.
+- `src/lib/agents.js`: agents, and starting their runs while the app is open. `src/lib/agentModes.js`: levels, tools and ready-made agents. `api/agent.js`: does a run with Claude.
 - `src/App.jsx`: sign-in, organisations, theme, and the sidebar/bottom bar.
 - `src/pages/`: Dashboard, Admin, More, and `more/` for each section.
 - `public/`: logo, favicon (the E from the wordmark), app icons and web manifest.
@@ -116,5 +121,5 @@ The three Features tables and your queues belong to you, and only you can see th
 
 - Connect Outlook (Microsoft Graph) for the Schedule panel and mail into the inbox.
 - Analytics: time and money across organisations.
-- Agents & automations: a morning brief and rules that file things into the inbox.
+- Agents: run while Endometer is closed, and send email once Outlook is connected.
 - Bring the artifacts and items from the demo into your live account (the demo keeps them in the browser only).
