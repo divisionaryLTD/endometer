@@ -181,6 +181,14 @@ export const INSIGHTS = {
   agents: {
     idea: 'An agent is who does the work. A mode is how it\'s working right now, including how much you trust it to do alone.',
     flow: ['Something starts it', 'It looks things up', 'It gets changes ready', 'You say yes or no', 'It\'s written in Activity'],
+    tables: [
+      { title: 'How far each level can go alone', head: ['Level', 'What it does', 'What you do'], rows: [
+        ['Read only', 'Looks and reports back. It can\'t change anything', 'Read it'],
+        ['Suggest', 'Proposes changes, with nothing ticked', 'Pick which to make'],
+        ['Act with approval', 'Gets it all ready, with everything ticked', 'Press go'],
+        ['Act alone', 'Makes the changes and tells you afterwards', 'Nothing, except send any emails it drafts'],
+      ] },
+    ],
     numbers: [['60 days', 'that a mode remembers'], ['1 min', 'between checks for work while Endometer is closed'], ['£5', 'a week before new runs stop, unless you\'ve changed it'], ['10 mins', 'before a stuck run is given up on']],
     decisions: [
       ['How far it can go is set on the mode, not the agent', 'You might trust Finance to watch alone, but not to chase a customer.', '30 Dec 2026'],
