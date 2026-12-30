@@ -1,5 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '30 December 2026', items: [
+    'On a phone, the organisation switcher stays at the top as you scroll',
+  ] },
   { date: '29 December 2026', items: [
     'Bank feed: connect your bank through Lunch Flow in More, Integrations, for your real balance and transactions in Money',
     'Bank transactions that look like something you already entered wait for you to match them, so nothing counts twice',
