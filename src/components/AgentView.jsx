@@ -124,6 +124,7 @@ function ModeName({ m, save }) {
 }
 
 function Mode({ m, a, agents, modes, save, onDelete }) {
+  const { notify } = useApp()
   return (
     <div className="cols">
       <section className="card stack" aria-label={m.title}>
@@ -143,7 +144,9 @@ function Mode({ m, a, agents, modes, save, onDelete }) {
           <h2>How it runs</h2>
           <Rest m={m} modes={modes} save={save} />
           <p className="note">If it fails, hits a limit or wants to change mode, it stops and lands in your inbox.</p>
-          <button type="button" className="q-done" onClick={onDelete}>Delete this mode</button>
+          <p className="note">It remembers what it's told you and what you've said no to for 60 days, so it only brings you what's new.</p>
+          <div className="row wrap"><button type="button" className="q-done" onClick={async () => { if (window.confirm(`Make ${m.title} forget what it's told you? Its next run starts fresh.`)) { await save({ forget_before: new Date().toISOString() }); notify('Forgotten') } }}>Start fresh</button>
+            <button type="button" className="q-done" onClick={onDelete}>Delete this mode</button></div>
         </section>
       </div>
     </div>

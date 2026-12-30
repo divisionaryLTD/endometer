@@ -135,7 +135,7 @@ function Automations({ agents }) {
           </select></label>
           <button className="btn primary">Add automation</button>
         </form>
-        <p className="note">Automations run while Endometer is open on any device. {DEMO ? 'In demo mode they don\'t run.' : 'If one comes due while it\'s closed, it runs once when you next open it.'}</p>
+        <p className="note">{DEMO ? 'In demo mode automations don\'t run.' : 'Automations run even while Endometer is closed. If one needs you, it lands in your inbox, and on your phone if notifications are on.'}</p>
       </section>
       <section className="card s-card" aria-label="Your automations">
         <div className="s-tools ag-between"><h2>Your automations</h2><span className="muted small">{(list.rows || []).filter((a) => a.enabled).length} on</span></div>

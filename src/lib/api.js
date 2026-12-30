@@ -5,6 +5,7 @@
 // Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
 import { createClient } from '@supabase/supabase-js'
 import { plusDays } from './dates.js'
+import { currentSubscription, makeKeys, timeZone } from './push.js'
 import { TEMPLATES } from './agentModes.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -35,7 +36,7 @@ const FIELDS = {
   process_steps: ['org_id', 'process_id', 'title', 'queue_id', 'bucket', 'position', 'mode_id'],
   process_runs: [], // changed only by startProcess, stopRun and resumeRun
   agents: ['org_id', 'title', 'about', 'paused'],
-  agent_modes: ['org_id', 'agent_id', 'title', 'instructions', 'level', 'tools', 'max_steps', 'max_pence', 'next_id', 'position'],
+  agent_modes: ['org_id', 'agent_id', 'title', 'instructions', 'level', 'tools', 'max_steps', 'max_pence', 'next_id', 'position', 'forget_before'],
   agent_automations: ['org_id', 'title', 'kind', 'at_time', 'day', 'mode_id', 'process_id', 'enabled'],
   agent_runs: [], // changed only by the agent functions below
 }
@@ -88,6 +89,22 @@ const orgPatch = (patch) => {
 const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
 const needOrg = (row) => { if (!row.org_id) throw new Error('Choose an organisation first.') }
 
+// Notifications (More → Notifications).
+const DEVICE_COLS = 'id, endpoint, label, last_status, last_at, created_at'
+const timesFor = (p) => (p ? Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k.endsWith('_time') ? v.slice(0, 5) : v])) : {})
+function checkNotify(res) {
+  if (['42P01', '42883', 'PGRST202', 'PGRST205'].includes(res.error?.code)) throw new Error('Notifications isn\'t switched on yet. Run supabase/migrations/20261224200000_notifications.sql in Endometer\'s Supabase project, then reload this page.')
+  return check(res)
+}
+// Signing out stops this device getting your notifications.
+async function forgetDevice() {
+  const sub = await currentSubscription()
+  if (!sub) return
+  await supabase.from('push_devices').delete().eq('endpoint', sub.endpoint)
+  await sub.unsubscribe()
+}
+const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
+
 async function callAgent(method, body) {
   const { data } = await supabase.auth.getSession()
   let r
@@ -112,7 +129,11 @@ const remote = {
     return { needsConfirm: !d.session }
   },
   async magicLink(email) { check(await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin } })) },
-  async signOut() { await supabase.auth.signOut() },
+  async signOut() {
+    // Never let a slow connection stop you signing out.
+    await Promise.race([forgetDevice().catch(() => {}), new Promise((ok) => setTimeout(ok, 3000))])
+    await supabase.auth.signOut()
+  },
 
   // Pinned apps are kept on your account, so they're the same on every device.
   async getPins() { return check(await supabase.auth.getUser()).user?.user_metadata?.app_pins },
@@ -158,6 +179,35 @@ const remote = {
   async stopRun(id) { checkTable('process', await supabase.rpc('stop_run', { run: id })) },
   async resumeRun(id) { checkTable('process', await supabase.rpc('resume_run', { run: id })) },
 
+  // More → Notifications. Devices, choices and history belong to you, not to an organisation.
+  async getNotify() {
+    const [prefs, devices, recent] = await Promise.all([
+      supabase.from('notify_prefs').select('*').maybeSingle(),
+      supabase.from('push_devices').select(DEVICE_COLS).order('created_at'),
+      supabase.from('notifications').select('id, title, body, url, created_at').order('created_at', { ascending: false }).limit(30),
+    ])
+    return { prefs: { ...NOTIFY_DEFAULTS, ...timesFor(checkNotify(prefs)) }, devices: checkNotify(devices), recent: checkNotify(recent) }
+  },
+  async listDevices() { return checkNotify(await supabase.from('push_devices').select(DEVICE_COLS).order('created_at')) },
+  async saveNotifyPrefs(prefs) {
+    const row = Object.fromEntries([...Object.keys(NOTIFY_DEFAULTS), ...('agents' in prefs ? ['agents'] : [])].map((k) => [k, prefs[k]]))
+    const { data } = await supabase.auth.getSession()
+    checkNotify(await supabase.from('notify_prefs').upsert({ ...row, user_id: data.session?.user.id, tz: timeZone(), updated_at: new Date().toISOString() }))
+  },
+  // The public signing key, made by the first device to get here.
+  async pushKey() {
+    const have = checkNotify(await supabase.rpc('push_key'))
+    if (have) return have
+    const k = await makeKeys()
+    return checkNotify(await supabase.rpc('push_key', { p_public: k.publicKey, p_private: k.privateKey }))
+  },
+  async addDevice(sub, label) {
+    const { endpoint, keys } = sub.toJSON()
+    checkNotify(await supabase.rpc('push_register', { p_endpoint: endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth, p_label: label, p_tz: timeZone() }))
+  },
+  async removeDevice(id) { checkNotify(await supabase.from('push_devices').delete().eq('id', id)) },
+  async testNotify() { checkNotify(await supabase.rpc('push_test')) },
+
   // Agents. A run waits its turn in the database until workAgent sends it to /api/agent: see src/lib/agents.js.
   async listAgentRuns() {
     let q = supabase.from('agent_runs').select('*').order('created_at', { ascending: false }).limit(300)
@@ -166,6 +216,8 @@ const remote = {
     return checkTable('agent_runs', await q)
   },
   async queuedAgents() { return checkTable('agent_runs', await supabase.from('agent_runs').select('id').eq('status', 'queued').order('created_at').limit(20)) },
+  // Changes whenever any run does, so the app can tell when the background has done something.
+  async agentPulse() { return checkTable('agent_runs', await supabase.from('agent_runs').select('id, updated_at').order('updated_at', { ascending: false }).limit(1))[0]?.updated_at || '' },
   async fireAutomations() { return checkTable('agent', await supabase.rpc('fire_automations')) },
   async runAgent(mode) { return checkTable('agent', await supabase.rpc('run_agent', { p_mode: mode })) },
   async acceptAgent(run, picks) { return checkTable('agent', await supabase.rpc('accept_agent_run', { p_run: run, p_picks: picks })) },
@@ -479,6 +531,10 @@ const local = {
 
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },
+  // Notifications need the live site, so demo mode only remembers the choices.
+  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, ...db().notify }, devices: [], recent: [] }) },
+  async saveNotifyPrefs(prefs) { db().notify = structuredClone(prefs); commit() },
+  async agentPulse() { return '' },
   async fireAutomations() { return 0 }, // schedules only run on the live site
   async runAgent(mode) { const r = queueAgent(mode, 'you'); if (!r) throw new Error('That agent is paused. Resume it first.'); commit(); return later(r) },
   async acceptAgent(id, picks) {

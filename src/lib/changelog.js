@@ -1,6 +1,11 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '30 December 2026', items: [
+    'Agents remember what they\'ve told you, what you said no to and your notes, so they only bring you what\'s new. Start fresh makes a mode forget',
+    'Agents, automations and processes carry on while Endometer is closed',
+    'A notification when an agent needs you while Endometer is closed. Switch it off in More, Notifications',
+    'The bank feed updates by itself about every six hours, even while Endometer is closed',
+    'Fixed: the Notifications page works again. An earlier update had removed part of it',
     'Agents, in More: assistants that work in modes. Each mode has its own instructions, what it can use, how far it can go alone, and its limits',
     'Start with a ready-made Finance agent: Watch looks for anything odd, Review suggests budgets, and Chase drafts reminders for what you\'re owed',
     'An agent can do a step of a process. The next step comes in when it\'s done, and the step only lands in your queue if it needs you',

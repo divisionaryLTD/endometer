@@ -50,7 +50,15 @@ export const FEATURE_GROUPS = [
   { name: 'Agents', to: '/more/agents', features: [
     { id: 'agents-modes', name: 'Agents and modes', desc: 'Assistants that work in modes. Each mode has its own instructions, what it can use, how far it can go alone, and its limits.' },
     { id: 'agents-auto', name: 'Automations', desc: 'Run an agent or start a process on a schedule, when a bank transaction arrives, or when something lands in the inbox.' },
+    { id: 'agents-memory', name: 'Agent memory', desc: 'Each mode remembers what it\'s told you and what you said no to, so it only brings you what\'s new.' },
+    { id: 'agents-closed', name: 'Runs while closed', desc: 'Agents, automations and the bank feed carry on while Endometer is closed, and send a notification if they need you.' },
     { id: 'agents-activity', name: 'Agent activity', desc: 'Every run, with what it found, what changed, its steps and about what it cost.' },
+  ] },
+  { name: 'Notifications', to: '/more/notifications', features: [
+    { id: 'note-daily', name: 'Daily summary', desc: 'What\'s in your inbox and queues, sent at the time you choose.' },
+    { id: 'note-money', name: 'Bills and payments', desc: 'A reminder before a bill is due, and when money owed to you is expected.' },
+    { id: 'note-launch', name: 'Launch days', desc: 'A reminder on the day something is planned to go live.' },
+    { id: 'note-devices', name: 'Devices', desc: 'Turn notifications on for the Mac Dock app, a browser or your phone. They arrive even when Endometer is closed.' },
   ] },
   { name: 'Artifacts', to: '/more/artifacts', features: [
     { id: 'art-links', name: 'Saved links', desc: 'Save links to experiments, hosted pages and artifacts, and open them on the go.' },
