@@ -13,6 +13,7 @@ export const FEATURE_GROUPS = [
     { id: 'money-flow', name: 'In and out this month', desc: 'Money in and out so far and still to come, and the surplus or shortfall it leaves. Switch on Show due to list what\'s still due in and out.' },
     { id: 'money-transactions', name: 'Transactions', desc: 'Everything paid and received, month by month. Filter by in or out, or add one by hand.' },
     { id: 'money-subs', name: 'Subscriptions', desc: 'Every subscription and bill found in your payments, month by month, with price changes and missed payments. Filter by account or by monthly, quarterly, yearly and one-off, say how often something is paid, and choose which rows show.' },
+    { id: 'money-run', name: 'Payment Run', desc: 'Put the month\'s payments in order by dragging them, see the balance after each one, and plan money in where there won\'t be enough.' },
     { id: 'money-budget', name: 'Budgets', desc: 'Set a monthly limit for things like food or fuel, and see what\'s spent, still due and left. Sort anything that isn\'t in a budget yet.' },
     { id: 'money-bank', name: 'Bank feed', to: '/more/integrations', desc: 'Your real balance and transactions, read through Lunch Flow. Match them to bills you\'ve entered so nothing counts twice.' },
     { id: 'dash-status', name: 'Status', desc: 'The components of each organisation, like a website or portal, with a status, progress worked out from its cards (or given by hand) and how far along everything is overall. Click an open component\'s name for a list to jump between them.' },

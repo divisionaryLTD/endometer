@@ -153,9 +153,16 @@ const remote = {
   // How often you've said one is paid, by code: { code: 'Yearly' }.
   async getSubOften() { return check(await supabase.auth.getUser()).user?.user_metadata?.sub_often },
   async saveSubOften(often) { check(await supabase.auth.updateUser({ data: { sub_often: often } })) },
+  // Payment Run: your plan for each month, and one called 'settings'. ready is false until its SQL has been run.
+  async listPlans() {
+    const res = await supabase.from('payment_runs').select('month, plan').order('month', { ascending: false }).limit(60)
+    if (['42P01', 'PGRST205'].includes(res.error?.code)) return { ready: false, plans: {} }
+    return { ready: true, plans: Object.fromEntries(check(res).map((r) => [r.month, r.plan])) }
+  },
+  async savePlan(month, plan) { check(await supabase.from('payment_runs').upsert({ month, plan, updated_at: new Date().toISOString() }, { onConflict: 'user_id,month' })) },
   // Which bank account each Money row was paid from. Empty until the bank feed SQL has been run.
   async listPaidFrom() {
-    const accounts = await supabase.from('bank_accounts').select('id, name, institution').order('created_at').order('id')
+    const accounts = await supabase.from('bank_accounts').select('id, name, institution, money_id').order('created_at').order('id')
     if (['42P01', 'PGRST205'].includes(accounts.error?.code)) return { accounts: [], of: {} }
     const of = {}, size = 1000
     for (let n = 0; ; n += size) {
@@ -434,6 +441,7 @@ function seed() {
     money: [
       parts, subs,
       row('money', 'Personal', { kind: 'account', title: 'Current account', amount: 1000, due: null, repeat: 'once', done: false }),
+      row('money', 'Easy Repair', { kind: 'account', title: 'Business account', amount: 20, due: null, repeat: 'once', done: false }),
       row('money', 'Easy Repair', { kind: 'bill', title: 'Example: van insurance', amount: 60, due: inDays(4), repeat: 'monthly', done: false }),
       row('money', 'Personal', { kind: 'bill', title: 'Example: phone', amount: 20, due: inDays(9), repeat: 'monthly', done: false, subscription: true, budget_id: subs.id }),
       row('money', 'Zensite', { kind: 'owed', title: 'Example: website deposit', amount: 150, repeat: 'once', done: true, done_on: inDays(0) }),
@@ -557,11 +565,13 @@ const local = {
 
   async getPins() { return later(db().pins || null) },
   async savePins(pins) { db().pins = structuredClone(pins); commit() },
+  async listPlans() { return later({ ready: true, plans: db().plans || {} }) },
+  async savePlan(month, plan) { (db().plans ||= {})[month] = structuredClone(plan); commit() },
   async getSubRows() { return later(db().sub_rows || null) },
   async saveSubRows(rows) { db().sub_rows = structuredClone(rows); commit() },
   async getSubOften() { return later(db().sub_often || null) },
   async saveSubOften(often) { db().sub_often = structuredClone(often); commit() },
-  async listPaidFrom() { return later({ accounts: ['Current account', 'Business account'].map((name) => ({ id: name, name })), of: Object.fromEntries(db().money.filter((r) => r.paid_from).map((r) => [r.id, r.paid_from])) }) },
+  async listPaidFrom() { return later({ accounts: ['Current account', 'Business account'].map((name) => ({ id: name, name, money_id: db().money.find((r) => r.kind === 'account' && r.title === name)?.id })), of: Object.fromEntries(db().money.filter((r) => r.paid_from).map((r) => [r.id, r.paid_from])) }) },
 
   async listOrgs() { return later([...db().orgs].sort((a, b) => a.name.localeCompare(b.name))) },
   async createOrg(name, color) {

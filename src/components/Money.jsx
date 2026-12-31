@@ -6,6 +6,7 @@ import { budgets, flow, paidOn, pounds, summary, thisMonth, transactions } from 
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
+import PaymentRun from './PaymentRun.jsx'
 import Subscriptions, { useSubscriptions } from './Subscriptions.jsx'
 import { useKept } from '../lib/useKept.js'
 
@@ -24,12 +25,13 @@ export default function Money(props) {
   return (
     <div className="stack">
       <div className="tabs-line" role="group" aria-label="Money">
-        {['Overview', 'Transactions', 'Subscriptions', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
+        {['Overview', 'Transactions', 'Subscriptions', 'Payment Run', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
       <BankCheck bank={props.bank} />
       {tab === 'Overview' ? <Overview {...props} onTransactions={() => setTab('Transactions')} />
         : tab === 'Transactions' ? <Transactions list={props.list} bank={props.bank} subs={subs} />
-        : tab === 'Subscriptions' ? <Subscriptions subs={subs} /> : <Budget list={props.list} />}
+        : tab === 'Subscriptions' ? <Subscriptions subs={subs} />
+        : tab === 'Payment Run' ? <PaymentRun list={props.list} subs={subs} /> : <Budget list={props.list} />}
     </div>
   )
 }
