@@ -1,6 +1,9 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
+    'Subscriptions: switch off Show price changes and orange tiles show as paid, in green',
+    'Subscriptions: filter by monthly, quarterly, yearly or one-off. One-off lists payments of £50 or more to somewhere you\'ve paid once or twice',
+    'Subscriptions: change how often a row is paid, so a bill you\'ve only paid once can be yearly. Quarterly and yearly bills show when the next one is expected, into next year',
     'Subscriptions has its own tab in Money, after Transactions: every subscription and bill found in your payments, with a tile for each month. Green was paid, orange changed price, red was missed, blue is still due',
     'Subscriptions: show one bank account or all of them, and choose which rows you see with the button that says how many are shown',
     'Subscriptions paid, in Transactions, now adds up the subscriptions and bills found in your payments, not just the ones you marked. The Subscriptions filter there has gone, as the new tab replaces it',

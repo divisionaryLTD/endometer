@@ -150,6 +150,9 @@ const remote = {
   // Subscriptions you've shown or hidden, by code: { code: true or false }. Kept on your account too.
   async getSubRows() { return check(await supabase.auth.getUser()).user?.user_metadata?.sub_rows },
   async saveSubRows(rows) { check(await supabase.auth.updateUser({ data: { sub_rows: rows } })) },
+  // How often you've said one is paid, by code: { code: 'Yearly' }.
+  async getSubOften() { return check(await supabase.auth.getUser()).user?.user_metadata?.sub_often },
+  async saveSubOften(often) { check(await supabase.auth.updateUser({ data: { sub_often: often } })) },
   // Which bank account each Money row was paid from. Empty until the bank feed SQL has been run.
   async listPaidFrom() {
     const accounts = await supabase.from('bank_accounts').select('id, name, institution').order('created_at').order('id')
@@ -345,6 +348,7 @@ function seed() {
     ...paid('Personal', 'Current account', 'rent', 950, 1), ...paid('Personal', 'Current account', 'broadband', 36, 20, { change: [6, 32] }),
     ...paid('Personal', 'Current account', 'gym', 29.99, 3, { missed: 3 }), ...paid('Personal', 'Current account', 'water', 96, 11, { every: 3 }),
     ...paid('Personal', 'Current account', 'music', 11.99, 28), ...paid('Personal', 'Current account', 'credit card', 120, 24),
+    ...paid('Easy Repair', 'Business account', 'breakdown cover', 142, 12, { ended: 5, start: 5 }), ...paid('Personal', 'Current account', 'new washing machine', 329, 17, { ended: 3, start: 3 }),
     ...paid('Zensite', 'Business account', 'web hosting', 23.99, 9), ...paid('Dialbase', 'Business account', 'design app', 14, 14, { ended: 4 }),
   ]
   const logs = []
@@ -555,6 +559,8 @@ const local = {
   async savePins(pins) { db().pins = structuredClone(pins); commit() },
   async getSubRows() { return later(db().sub_rows || null) },
   async saveSubRows(rows) { db().sub_rows = structuredClone(rows); commit() },
+  async getSubOften() { return later(db().sub_often || null) },
+  async saveSubOften(often) { db().sub_often = structuredClone(often); commit() },
   async listPaidFrom() { return later({ accounts: ['Current account', 'Business account'].map((name) => ({ id: name, name })), of: Object.fromEntries(db().money.filter((r) => r.paid_from).map((r) => [r.id, r.paid_from])) }) },
 
   async listOrgs() { return later([...db().orgs].sort((a, b) => a.name.localeCompare(b.name))) },
