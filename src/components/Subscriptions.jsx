@@ -64,7 +64,7 @@ export function useSubscriptions(list) {
     if (await save(often)) notify(`${x.name} is now ${often.toLowerCase()}`, () => save(x.often))
   }, [notify])
 
-  return { ready: !!(list.rows && from && picks && said), found, from, isOn, choose, setOften, shown, paidIn }
+  return { ready: !!(list.rows && from && picks && said), found, from, picks, isOn, choose, setOften, shown, paidIn }
 }
 
 // Money → Subscriptions: a row for each one, with a tile a month.

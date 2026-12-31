@@ -383,7 +383,7 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .m-cards > .card { flex: 1 1 min(420px, 100%); }
 .m-in { color: #17784a; }
 [data-theme='night'] .m-in { color: #5fd39b; }
-.tabs-line button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.tabs-line button { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 500; white-space: nowrap; cursor: pointer; }
 .tabs-line button:hover { color: var(--text); }
 .tabs-line button[aria-pressed='true'] { color: var(--text); border-bottom-color: var(--text); font-weight: 600; }
 .m-verdict { margin: 4px 0 0; font-size: 15px; }
@@ -706,7 +706,7 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .q-t .pr-tag b, .li .t .pr-tag b { font-size: inherit; font-weight: 700; }
 .q-row.next .pr-tag { color: inherit; }
 .li.done .t .pr-tag b { text-decoration: none; }
-.pr-row { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
+.pr-row { position: relative; display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); }
 .pr-open { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 60px; padding: 10px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pr-open:hover { background: var(--hl); }
 .pr-open > small { font-size: 13px; color: var(--muted); }
@@ -1160,4 +1160,61 @@ button.rm-row:hover { background: var(--bg); }
   .sb-subs table { min-width: 860px; }
   .sb-subs th select + span { display: none; }
   .sb-subs thead th:first-child { width: 150px; }
+}
+
+/* Money → Payment Run. Same colours as Performance. */
+.pr-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; background: var(--p-good); border-color: var(--p-good); color: var(--p-good-text); }
+.pr-verdict.tight { background: var(--p-okay); border-color: var(--p-okay); color: var(--p-okay-text); }
+.pr-verdict.short { background: var(--p-bad); border-color: var(--p-bad); color: var(--p-bad-text); }
+.pr-verdict > div { flex: 1 1 320px; }
+.pr-verdict strong { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+.pr-verdict p { margin: 4px 0 0; }
+.pr-verdict .btn { border-color: currentColor; background: transparent; color: inherit; white-space: normal; }
+.pr-set { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; }
+.pr-start { display: flex; flex-direction: column; margin-right: auto; }
+.pr-start span { font-size: 13px; color: var(--muted); }
+.pr-start b { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pr-num { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; }
+.pr-num .input { width: 92px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-head { margin-bottom: 14px; }
+.pr-head h2, .pr-head p { margin: 0; }
+.pr-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.pr-chart { position: relative; display: grid; gap: 4px; min-width: 620px; }
+.pr-chart > div { padding-bottom: 4px; border-radius: 6px; text-align: center; }
+.pr-chart > div.on { background: var(--hl); }
+.pr-chart span { position: relative; display: block; }
+.pr-chart span i { position: absolute; left: 0; right: 0; border-radius: 4px; background: var(--p-good); }
+.pr-chart span i.tight { background: var(--p-okay); }
+.pr-chart span i.short { background: var(--p-bad); }
+.pr-chart b { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pr-chart em { display: flex; justify-content: center; gap: 3px; height: 8px; }
+.pr-chart em i { width: 7px; height: 7px; border-radius: 50%; background: var(--text); }
+.pr-chart em i.in { background: #17a35b; }
+.pr-limit { position: absolute; left: 0; right: 0; z-index: 1; border-top: 2px dashed var(--text); }
+.pr-list { display: flex; flex-direction: column; gap: 8px; }
+.pr-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 6px 8px 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); cursor: grab; user-select: none; }
+.pr-row:hover { border-color: var(--muted); }
+.pr-row.in { border-color: color-mix(in srgb, #17a35b 45%, var(--card)); background: color-mix(in srgb, #17a35b 8%, var(--card)); }
+.pr-row.planned { border: 1px dashed var(--muted); }
+.pr-row.held { outline: 2px solid var(--text); box-shadow: var(--shadow); cursor: grabbing; }
+.pr-grip { flex: none; display: grid; place-items: center; width: 34px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); cursor: inherit; touch-action: none; }
+.pr-when { flex: 0 0 52px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pr-row .t { flex: 1; }
+.pr-row .t b { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.pr-row .t small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: 12px; color: var(--muted); }
+.pr-row .t .input { max-width: 260px; font-weight: 500; }
+.pr-from { max-width: 150px; min-height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); font-size: 12px; font-weight: 500; cursor: pointer; }
+.pr-from option { background: var(--panel); color: var(--text); }
+.pr-amt { flex: 0 0 92px; text-align: right; }
+.pr-bal { flex: 0 0 104px; padding: 5px 9px; border-radius: 8px; background: var(--p-good); color: var(--p-good-text); font-size: 14px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.pr-bal.tight { background: var(--p-okay); color: var(--p-okay-text); }
+.pr-bal.short { background: var(--p-bad); color: var(--p-bad-text); }
+@media (max-width: 600px) {
+  .pr-start { flex: 1 1 100%; }
+  .pr-set .pr-num { flex: 1 1 100%; justify-content: flex-end; } .pr-set .pr-num .input { margin-left: 2px; }
+  .pr-row { flex-wrap: wrap; gap: 4px 8px; }
+  .pr-row .t { flex: 1 1 calc(100% - 150px); }
+  .pr-row .x { order: 1; }
+  .pr-row :is(.pr-amt, .pr-num) { order: 2; flex: 1 1 0; justify-content: flex-end; }
+  .pr-row .pr-bal { order: 3; margin-right: 8px; }
 }
