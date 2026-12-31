@@ -2,6 +2,7 @@
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
     'Performance uses Endometer\'s own colours everywhere: green for good days and hits, orange for okay days, red for off days and misses',
+    'Performance: a day still in progress has blue words, border and button on a plain background, as it isn\'t decided yet',
     'Performance: each target is now its own box, like an event in Schedule. Green when it\'s hit, red if it was missed, plain while there\'s still time. The heading says how many are complete',
     'The arrows beside the organisation name only go through your organisations. For All organisations, press the name and pick it from the list',
     'Queue groups: keep related queues together, like everything for getting 10x bigger. Each group belongs to one organisation',
