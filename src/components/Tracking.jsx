@@ -12,6 +12,7 @@ const PICKS = [
   { title: 'Reading', kind: 'count', unit: 'minutes', target: 20 },
   { title: 'Calls made', kind: 'count', unit: 'calls', target: 5 },
   { title: 'Inbox zero', kind: 'inbox_zero' },
+  { title: 'Schedule done', kind: 'schedule' },
   { title: 'Inbox things done', kind: 'inbox', target: 5 },
 ]
 const dayName = (d) => (d === today() ? 'Today' : d === shiftDay(today(), -1) ? 'Yesterday' : new Date(`${d}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' }))
@@ -62,6 +63,7 @@ export default function Tracking({ tracking, trackers, logs, done, day, onDay })
   const row = (t) => {
     const o = orgById(t.org_id), k = kindOf(t), r = t.period === 'day' ? { n: amount(t, day), target: tracking.targetOn(t, day) } : tracking.inSpan(t, day)
     const hit = r.n >= r.target, ticked = t.kind === 'check' && amount(t, day) > 0, streak = t.period === 'day' ? tracking.streak(t, day) : 0
+    const plan = t.kind === 'schedule' && tracking.plan(day)
     const simple = isYes(t) && t.period === 'day'
     return (
       <div key={t.id} className="t-row">
@@ -71,7 +73,8 @@ export default function Tracking({ tracking, trackers, logs, done, day, onDay })
           <small><OrgDot org={o} /><span>{[orgName(t, o), !simple && targetText(t, r.target), daysText(t), streak > 1 && `${streak} in a row`].filter(Boolean).join(' · ')}</span></small>
         </div>
         {!simple && <span className="t-n"><b className={hit ? 'm-in' : ''}>{amountText(t, r.n)}</b> / {amountText(t, r.target)}{hit && <span className="m-in"> ✓<span className="sr"> target hit</span></span>}</span>}
-        {simple && k.auto ? <span className={hit ? 'm-in small' : 'muted small'}>{hit ? `✓ ${lastClear(zeros)}` : day < now ? 'Not cleared' : 'Not yet'}</span> : k.auto && <span className="muted small">Counts itself</span>}
+        {simple && t.kind === 'schedule' ? <span className={hit ? 'm-in small' : 'muted small'}>{plan ? `${hit ? '✓ ' : ''}${plan.done} of ${plan.total} ticked off` : 'Nothing on the Schedule'}</span>
+          : simple && k.auto ? <span className={hit ? 'm-in small' : 'muted small'}>{hit ? `✓ ${lastClear(zeros)}` : day < now ? 'Not cleared' : 'Not yet'}</span> : k.auto && <span className="muted small">Counts itself</span>}
         {t.kind === 'count' && <LogForm t={t} onLog={(n) => log(t, n)} />}
         {!simple && <Bar n={r.n} target={r.target} />}
       </div>
@@ -171,7 +174,7 @@ function AddTracker({ onAdd }) {
           })}
         </div>
       )}
-      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'inbox_zero' ? 'Ticks itself once your Inbox is empty at any point in the day, and keeps the time. Finishing, moving to a queue and deleting all count. It looks at the organisation\'s own inbox, or all of them together in All organisations.' : kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
+      {KINDS.find((k) => k.id === kind).auto && <p className="note" style={{ margin: 0 }}>{kind === 'schedule' ? 'Ticks itself once 75% or more of the day\'s Schedule is ticked off, from today. It follows the Schedule you\'re looking at: one organisation\'s, or all of them in All organisations. Days with nothing on it don\'t count.' : kind === 'inbox_zero' ? 'Ticks itself once your Inbox is empty at any point in the day, and keeps the time. Finishing, moving to a queue and deleting all count. It looks at the organisation\'s own inbox, or all of them together in All organisations.' : kind === 'changelog' ? 'Counts the lines added to Endometer\'s changelog, from today. Reload to pick up new ones.' : 'Counts what\'s finished in the organisation you choose, from today.'}</p>}
       <div className="chips" role="group" aria-label="Quick picks">{PICKS.map((p) => <button key={p.title} type="button" onClick={() => pick(p)}>{p.title}</button>)}</div>
     </form>
   )

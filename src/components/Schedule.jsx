@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useApp } from '../App.jsx'
-import { shiftDay, today as todayIs, weekday } from '../lib/dates.js'
-import { clock, countdown, occurrences } from '../lib/events.js'
+import { shiftDay, today as todayIs } from '../lib/dates.js'
+import { clock, countdown } from '../lib/events.js'
+import { scheduleRows } from '../lib/schedule.js'
 import { useNow } from '../lib/useCountdown.js'
 import { useKept } from '../lib/useKept.js'
 import { useTicks } from '../lib/useTicks.js'
@@ -16,7 +17,6 @@ const EVERY = [1, 2, 3, 4, 5, 6, 7], WORK = [1, 2, 3, 4, 5]
 const HOW = [['every', 'Every day'], ['work', 'Weekdays'], ['some', 'Choose days'], ['once', 'Just this day']]
 const isOnce = (r) => r.ended_on === shiftDay(r.start_on, 1)
 const howOf = (r) => (isOnce(r) ? 'once' : r.days.length === 7 ? 'every' : String(r.days) === String(WORK) ? 'work' : 'some')
-const onDay = (r, d) => r.start_on <= d && (!r.ended_on || d < r.ended_on) && r.days.includes(weekday(d))
 
 // The Schedule panel's first tab: one day as a list to tick off, with your routine and the calendar's events in time order.
 export default function Schedule({ events, inbox, routine, counting }) {
@@ -30,16 +30,7 @@ export default function Schedule({ events, inbox, routine, counting }) {
   const go = (d) => setPicked(d === now ? null : d)
   if (!events.rows && !events.error) return <div className="card"><p className="empty">Loading…</p></div>
 
-  const rows = [
-    ...occurrences(events.rows || [], day, day).map((x) => ({
-      id: x.event.id, x, title: x.event.title, org_id: x.event.org_id, at: x.from === day ? x.event.start_time?.slice(0, 5) : null,
-      ref: { event_id: x.event.id }, plain: x.missed || x.from !== x.to, // a trip over several days isn't something to tick off
-    })),
-    ...(routine.rows || []).filter((r) => onDay(r, day)).map((r) => ({ id: r.id, r, title: r.title, org_id: r.org_id, at: r.at_time?.slice(0, 5), ref: { routine_id: r.id } })),
-  ]
-  // All-day events first, then by time, then routine for any time of day.
-  const rank = (a) => (a.at ? 1 : a.x ? 0 : 2)
-  rows.sort((a, b) => rank(a) - rank(b) || (a.at || '').localeCompare(b.at || '') || (a.r && b.r ? a.r.created_at.localeCompare(b.r.created_at) : a.title.localeCompare(b.title)))
+  const rows = scheduleRows(events.rows, routine.rows, day)
   const list = ready ? rows.filter((a) => !a.plain) : [], done = list.filter((a) => ticks.has(a.id)).length
 
   // Taking it out of the routine keeps the days it's already been on.

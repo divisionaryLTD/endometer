@@ -2,6 +2,7 @@
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
     'Bills, next 30 days in Money and Admin now includes everything found in Subscriptions, and so does Free to spend. It shows how many are settled this month, like 10 of 17. Press it to open Subscriptions',
+    'Tracking can count your Schedule: choose Schedule 75% complete or more under Endometer counts it. It ticks itself, and Performance shows how much of the day was done',
     'Payment Run, in Money: line up the month\'s payments and see the balance after each one. It says if there won\'t be enough, how much more you need and by when',
     'Payment Run: drag a payment to move it, up or down the list or onto a day in the chart. It\'s a plan, so ask the company to change the real date',
     'Payment Run: add money you plan to get in, and see all accounts together or one at a time. Overdrafts and everyday spending like food and fuel are counted',
