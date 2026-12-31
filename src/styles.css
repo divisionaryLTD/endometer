@@ -437,8 +437,8 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 @media (max-width: 600px) { .li:has(> .b-match) { flex-wrap: wrap; } .li:has(> .b-match) .t { flex-basis: 30%; } .input.b-match { order: 1; flex: 0 1 170px; margin: -4px 0 0 64px; } .b-new .field { flex: 1 1 100%; } }
 
 /* ------------------------------------------------ Tracking and Performance */
-:root { --good: #17784a; --good-text: #fff; --okay: #f3cf7a; --okay-text: #3d2c00; --off: #fbe3df; --off-text: #8a1c12; }
-[data-theme='night'] { --good: #2f9d68; --good-text: #04140c; --okay: #6b5316; --okay-text: #ffe9b5; --off: #3a1512; --off-text: #ffb4a8; }
+:root { --good: #17784a; --good-text: #fff; --off: #fbe3df; --off-text: #8a1c12; }
+[data-theme='night'] { --good: #2f9d68; --good-text: #04140c; --off: #3a1512; --off-text: #ffb4a8; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .t-sum { margin: 0; font-size: 14px; color: var(--muted); }
 .t-sum b { color: var(--text); font-weight: 600; }
@@ -466,6 +466,9 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .t-off { margin-top: 10px; }
 .t-off summary { min-height: 36px; font-size: 13px; color: var(--muted); cursor: pointer; }
 
+/* Endometer's own green, orange and red, by day and at night: good or hit, okay, off or missed. The red is a little darker so white words are easy to read. */
+:root { --p-good: #2bff3a; --p-good-text: #111; --p-okay: #ff8a00; --p-okay-text: #111; --p-bad: #e8123a; --p-bad-text: #fff; --p-busy: #176ef0; }
+[data-theme='night'] { --p-busy: #7db2ff; } /* lighter, as it's words on black */
 .p-name { min-width: 11em; }
 .p-views { flex: 0 1 320px; }
 .p-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
@@ -477,10 +480,13 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .p-day small { font-size: 12px; font-variant-numeric: tabular-nums; }
 .p-date { font-size: 13px; font-weight: 500; }
 .p-date em { display: block; font-style: normal; font-weight: 400; }
-.p-day.good, .p-key.good, .p-dots .good { background: var(--good); border-color: var(--good); color: var(--good-text); }
-.p-day.okay, .p-key.okay, .p-dots .okay { background: var(--okay); border-color: var(--okay); color: var(--okay-text); }
-.p-day.off, .p-key.off, .p-dots .off { background: var(--off); border-color: var(--off-text); color: var(--off-text); }
+.p-day.good, .p-key.good, .p-dots .good { background: var(--p-good); border-color: var(--p-good); color: var(--p-good-text); }
+.p-day.okay, .p-key.okay, .p-dots .okay { background: var(--p-okay); border-color: var(--p-okay); color: var(--p-okay-text); }
+.p-day.off, .p-key.off, .p-dots .off { background: var(--p-bad); border-color: var(--p-bad); color: var(--p-bad-text); }
 .p-day.now, .p-dots .now { outline: 2px solid var(--text); outline-offset: 1px; }
+/* In progress is only so far, so it's blue words and borders with no fill. */
+.p-day.busy, .p-dots .busy, .p-marks .open, .p-verdict.busy { border-color: var(--p-busy); color: var(--p-busy); }
+.p-day.busy, .p-dots .busy { outline-color: var(--p-busy); }
 .p-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); }
 .p-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .p-legend b { font-weight: 600; color: var(--text); }
@@ -502,8 +508,8 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .p-marks li { position: relative; display: flex; flex-direction: column; align-items: center; padding: 5px 2px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .p-marks i { font-style: normal; font-size: 11px; opacity: .85; }
 .p-marks b { min-height: 1.3em; font-weight: 600; }
-.p-marks .hit, .p-tag.hit { background: var(--good); border-color: var(--good); color: var(--good-text); }
-.p-marks .miss, .p-tag.miss { background: var(--off); border-color: var(--off-text); color: var(--off-text); }
+.p-marks .hit, .p-tag.hit { background: var(--p-good); border-color: var(--p-good); color: var(--p-good-text); }
+.p-marks .miss, .p-tag.miss { background: var(--p-bad); border-color: var(--p-bad); color: var(--p-bad-text); }
 .p-marks .none { border-color: transparent; color: var(--muted); }
 .p-tag { min-width: 76px; padding: 4px 8px; border-radius: 8px; background: var(--line); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }
 /* Each target is a box, like an event in Schedule: the logo's green once it's hit, its red if it was missed. */
@@ -514,8 +520,6 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .p-box.hit { --muted: var(--text3); background: color-mix(in srgb, #2bff3a 20%, var(--card)); border-color: color-mix(in srgb, #2bff3a 60%, var(--card)); }
 .p-box.miss { --muted: var(--text3); background: color-mix(in srgb, #ff1640 10%, var(--card)); border-color: color-mix(in srgb, #ff1640 40%, var(--card)); }
 .p-box .t b { font-weight: 600; }
-.p-box .p-tag.hit { background: #2bff3a; color: #111; }
-.p-box .p-tag.miss { background: #e8123a; color: #fff; }
 .p-box:is(.hit, .miss) .t-bar { background: color-mix(in srgb, var(--text) 12%, transparent); }
 .p-box.hit .t-bar span { background: #2bff3a; }
 .p-box.miss .t-bar span { background: #e8123a; }
@@ -523,10 +527,10 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .p-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .p-verdict strong { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .p-verdict p { margin: 4px 0 0; }
-.p-verdict.good { background: var(--good); border-color: var(--good); color: var(--good-text); }
-.p-verdict.okay { background: var(--okay); border-color: var(--okay); color: var(--okay-text); }
-.p-verdict.off { background: var(--off); border-color: var(--off-text); color: var(--off-text); }
-.p-verdict.good .btn, .p-verdict.okay .btn, .p-verdict.off .btn { border-color: currentColor; color: inherit; }
+.p-verdict.good { background: var(--p-good); border-color: var(--p-good); color: var(--p-good-text); }
+.p-verdict.okay { background: var(--p-okay); border-color: var(--p-okay); color: var(--p-okay-text); }
+.p-verdict.off { background: var(--p-bad); border-color: var(--p-bad); color: var(--p-bad-text); }
+.p-verdict.good .btn, .p-verdict.okay .btn, .p-verdict.off .btn, .p-verdict.busy .btn { border-color: currentColor; color: inherit; }
 .p-done { padding: 10px 2px; border-top: 1px solid var(--line); }
 .p-done h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .p-done ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }

@@ -21,6 +21,8 @@ const PERIOD = {
   Year: { range: (d) => [`${d.slice(0, 4)}-01-01`, `${d.slice(0, 4)}-12-31`], move: (d, n) => `${+d.slice(0, 4) + n}-01-01`, name: (d) => d.slice(0, 4) },
 }
 const status = (x) => (x.future ? 'To come' : x.verdict ? VERDICTS[x.verdict].label : x.targets.length ? 'In progress' : 'No daily targets')
+// Today until it's decided: blue words and border, with no fill.
+const look = (x) => x.verdict || (!x.future && x.targets.length ? 'busy' : '')
 
 // The dashboard's Performance section: how each day, week, month and year went against your targets.
 export default function Performance({ tracking, trackers, logs, done, onLog }) {
@@ -79,7 +81,7 @@ function Legend() {
 function DayCell({ x, onOpen, named }) {
   const label = `${say(x.d, { weekday: 'long', day: 'numeric', month: 'long' })}: ${status(x)}${x.targets.length ? `, ${x.hits} of ${x.targets.length} targets hit` : ''}`
   return (
-    <button type="button" className={`p-day ${x.verdict || ''}${x.today ? ' now' : ''}`} disabled={x.future} aria-label={label} title={label} onClick={() => onOpen(x.d)}>
+    <button type="button" className={`p-day ${look(x)}${x.today ? ' now' : ''}`} disabled={x.future} aria-label={label} title={label} onClick={() => onOpen(x.d)}>
       <span className="p-date">{named && <em>{say(x.d, { weekday: 'short' })}</em>}{+x.d.slice(8)}</span>
       {x.targets.length > 0 && <><b>{x.verdict ? VERDICTS[x.verdict].short : 'So far'}</b><small>{x.hits}/{x.targets.length}</small></>}
     </button>
@@ -133,7 +135,7 @@ function Year({ tracking, from, onOpen }) {
           <button key={m} type="button" className="card p-mini" disabled={m > today()} onClick={() => onOpen(m, 'Month')}
             aria-label={`${name}: ${r.rated ? `${r.count.good} good, ${r.count.okay} okay and ${r.count.off} off days` : 'no rated days'}`}>
             <span className="p-mini-h"><b>{name}</b>{r.rated > 0 && <small>{r.count.good} good</small>}</span>
-            <span className="p-dots" aria-hidden="true">{span(m, monthEnd(m)).map((d, i) => <i key={d} className={`${tracking.day(d).verdict || ''}${d === today() ? ' now' : ''}`} style={i === 0 ? { gridColumnStart: weekday(d) } : undefined} />)}</span>
+            <span className="p-dots" aria-hidden="true">{span(m, monthEnd(m)).map((d, i) => <i key={d} className={`${look(tracking.day(d))}${d === today() ? ' now' : ''}`} style={i === 0 ? { gridColumnStart: weekday(d) } : undefined} />)}</span>
           </button>
         )
       })}
@@ -177,7 +179,7 @@ function Day({ tracking, logs, done, d, onLog }) {
   const total = groups.reduce((n, [, l]) => n + l.length, 0)
   return (
     <>
-      <section className={`card p-verdict ${x.verdict || ''}`}>
+      <section className={`card p-verdict ${look(x)}`}>
         <div><strong>{x.targets.length || x.future ? status(x) : 'Not rated'}</strong>
           <p>{x.targets.length ? `${x.hits} of ${x.targets.length} daily targets hit${x.today && x.hits < x.targets.length ? ' so far' : ''}` : 'No daily targets were due.'}</p></div>
         <button type="button" className="btn ghost sm" onClick={() => onLog(d)}>{x.today ? 'Log something' : 'Log or fix this day'}</button>
