@@ -25,6 +25,7 @@ import Tracking from '../components/Tracking.jsx'
 import Performance from '../components/Performance.jsx'
 import { activity, buildTracking, inView } from '../lib/tracking.js'
 import { useZeros } from '../lib/useZeros.js'
+import { useScheduleDays } from '../lib/schedule.js'
 import { today as todayIs } from '../lib/dates.js'
 import { useBank } from '../lib/bank.js'
 import { useKept } from '../lib/useKept.js'
@@ -68,8 +69,9 @@ export default function Dashboard() {
   const logs = useList('tracker_logs')
   const [logDay, setLogDay] = useKept('dash-log-day', todayIs)
   const zeros = useZeros(inbox.rows, trackers.rows)
+  const schedule = useScheduleDays(events.rows, routine.rows, trackers.rows)
   const now = todayIs()
-  const done = useMemo(() => activity({ inbox: inbox.rows, zeros, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, zeros, items.rows, launches.rows, money.rows, now]) // eslint-disable-line react-hooks/exhaustive-deps
+  const done = useMemo(() => activity({ inbox: inbox.rows, zeros, schedule, items: items.rows, launches: launches.rows, money: money.rows }), [inbox.rows, zeros, schedule, items.rows, launches.rows, money.rows, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const tracking = useMemo(() => buildTracking(inView(trackers.rows || [], org), logs.rows || [], done), [trackers.rows, org, logs.rows, done, now]) // eslint-disable-line react-hooks/exhaustive-deps
   const [why, setWhy] = useState(null) // the title whose thinking is open. Moving to another section closes it
   const [section, setSection] = useKept('dash-section', SECTIONS[0])

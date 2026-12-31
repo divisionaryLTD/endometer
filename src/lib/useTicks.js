@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { useApp } from '../App.jsx'
+import { TICKED } from './schedule.js'
 
 const keyOf = (t) => t.routine_id || t.event_id
 
@@ -24,7 +25,7 @@ export function useTicks(day, ready) {
   async function set(row, on) {
     const id = keyOf(row)
     setState((s) => (s.day === day ? { day, ids: on ? [...s.ids.filter((x) => x !== id), id] : s.ids.filter((x) => x !== id) } : s))
-    try { await api.setTick({ ...row, day }, on) } catch (e) { notify(e.message); load() }
+    try { await api.setTick({ ...row, day }, on); window.dispatchEvent(new Event(TICKED)) } catch (e) { notify(e.message); load() }
   }
   return { loaded: state.day === day, has: (id) => state.day === day && state.ids.includes(id), set }
 }

@@ -124,9 +124,10 @@ export const INSIGHTS = {
       ['Changing a target only affects today onwards', 'Past days are judged by the target you had then.', '24 Dec 2026'],
       ['Inbox zero means the Inbox, not your queues', 'Sorting something into a queue is dealing with it, so it counts as cleared.', '30 Dec 2026'],
       ['Inbox zero follows the inbox you\'re looking at', 'In one organisation it\'s that inbox. In All organisations, every inbox has to be clear.', '30 Dec 2026'],
+      ['Finishing the Schedule is one target, hit at 75%', 'A long routine shouldn\'t drown out your other targets, and missing one thing shouldn\'t spoil the day.', '31 Dec 2026'],
       ['A daily target can skip days', 'A rest day shouldn\'t break a streak.', '24 Dec 2026'],
     ],
-    know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.', 'Changelog entries count for the whole of Endometer, whichever organisation the target is in.', 'If the inbox is still clear from yesterday, today counts too.'],
+    know: ['Today never breaks a streak. It can only add to one.', 'Yes or no counts once a day, however many times you press it.', 'Log an earlier day and the target starts from then.', 'Stop tracking something and its past days stay.', 'Changelog entries count for the whole of Endometer, whichever organisation the target is in.', 'If the inbox is still clear from yesterday, today counts too.', 'A day with nothing on the Schedule isn\'t counted for or against you.', 'The Schedule target uses your routine as it is now, so changing which days something is due also changes past days.'],
   },
   performance: {
     idea: 'It turns your daily targets into a picture you can read from across the room.',
