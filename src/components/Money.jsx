@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { MONEY_REPEATS as REPEATS, dayOf, fmtDate, nextDate, today } from '../lib/dates.js'
+import { billsAhead, settledNow } from '../lib/paymentRun.js'
 import { budgets, flow, paidOn, pounds, summary, thisMonth, transactions } from '../lib/money.js'
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
@@ -28,7 +29,7 @@ export default function Money(props) {
         {['Overview', 'Transactions', 'Subscriptions', 'Payment Run', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
       <BankCheck bank={props.bank} />
-      {tab === 'Overview' ? <Overview {...props} onTransactions={() => setTab('Transactions')} />
+      {tab === 'Overview' ? <Overview {...props} subs={subs} onTransactions={() => setTab('Transactions')} onSubscriptions={() => setTab('Subscriptions')} />
         : tab === 'Transactions' ? <Transactions list={props.list} bank={props.bank} subs={subs} />
         : tab === 'Subscriptions' ? <Subscriptions subs={subs} />
         : tab === 'Payment Run' ? <PaymentRun list={props.list} subs={subs} /> : <Budget list={props.list} />}
@@ -306,7 +307,7 @@ function Transactions({ list, bank, subs }) {
 }
 
 // Money at a glance: what's free to spend, how the month is going, and what's due.
-function Overview({ list, bank, toSort, onOpenQueue, onTransactions }) {
+function Overview({ list, bank, subs, toSort, onOpenQueue, onTransactions, onSubscriptions }) {
   const { org, orgById, notify } = useApp()
   const [kind, setKind] = useState('bill')
   const [title, setTitle] = useState('')
@@ -317,7 +318,8 @@ function Overview({ list, bank, toSort, onOpenQueue, onTransactions }) {
   const [orgId, setOrgId] = useState('')
   const busy = useRef(false) // so a double tap doesn't add or pay something twice
 
-  const m = summary(list.rows || [])
+  const m = summary(list.rows || []), ready = list.rows && subs.ready
+  const ahead = ready ? billsAhead(subs.shown) : 0, settled = ready ? settledNow(subs.shown) : { of: 0 }
   const k = KINDS.find((x) => x.id === kind)
   const none = !m.accounts.length
 
@@ -368,10 +370,13 @@ function Overview({ list, bank, toSort, onOpenQueue, onTransactions }) {
       <div className="m-top">
         <section className="card m-free" aria-label="Free to spend">
           <span>Free to spend</span>
-          <strong>{!list.rows || none ? '–' : pounds(m.free)}</strong>
+          <strong>{!ready || none ? '–' : pounds(m.free - ahead)}</strong>
           <small>{none ? 'Add an account below to see this.' : `${pounds(m.balance)} in accounts, less bills due in the next 30 days`}</small>
         </section>
-        <section className="card stat"><span>Bills, next 30 days</span><strong>{list.rows ? pounds(m.billsTotal) : '–'}</strong><small>going out</small></section>
+        <button type="button" className="card stat m-ahead" onClick={onSubscriptions}>
+          <span>Bills, next 30 days</span><strong>{ready ? pounds(m.billsTotal + ahead) : '–'}</strong>
+          {settled.of > 0 ? <><small>{settled.paid} of {settled.of} settled in {new Date().toLocaleDateString('en-GB', { month: 'long' })}</small><i aria-hidden="true"><i style={{ width: `${(settled.paid / settled.of) * 100}%` }} /></i></> : <small>going out</small>}
+        </button>
         <section className="card stat"><span>Owed to you</span><strong>{list.rows ? pounds(m.owedTotal) : '–'}</strong><small>not counted until it arrives</small></section>
       </div>
 

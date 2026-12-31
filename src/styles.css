@@ -373,6 +373,10 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .m-free span, .m-free small { font-size: 13px; opacity: .85; }
 .m-free strong { font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .m-top .stat { flex: 1 1 170px; }
+button.m-ahead { text-align: left; cursor: pointer; }
+.m-ahead:hover { border-color: var(--muted); }
+.m-ahead > i { display: block; height: 6px; margin-top: 4px; border-radius: 99px; background: var(--hl); overflow: hidden; }
+.m-ahead > i i { display: block; height: 100%; border-radius: 99px; background: var(--p-good); }
 .m-top .stat strong, .m-amount { font-variant-numeric: tabular-nums; }
 .m-amount { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .m-late { color: #9e2b26; font-weight: 600; }

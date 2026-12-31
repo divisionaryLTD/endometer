@@ -6,12 +6,16 @@ import { pounds, summary } from '../../lib/money.js'
 import OrgTile, { OrgDot } from '../../components/OrgTile.jsx'
 import OrgSelect from '../../components/OrgSelect.jsx'
 import { InsightPanel, InsightTitle } from '../../components/Insights.jsx'
+import { useSubscriptions } from '../../components/Subscriptions.jsx'
+import { billsAhead } from '../../lib/paymentRun.js'
 
 export default function Admin() {
   const { org, orgs, orgById } = useApp()
   const items = useList('items')
   const money = useList('money')
-  const m = summary(money.rows || [])
+  const m = summary(money.rows || []), subs = useSubscriptions(money), ready = money.rows && subs.ready
+  const ahead = ready ? billsAhead(subs.shown) : 0
+  const monthly = ready ? subs.shown.filter((x) => x.often === 'Monthly' && !x.ended && !x.entered).reduce((n, x) => n + x.amount, 0) : 0
   const [title, setTitle] = useState('')
   const [orgId, setOrgId] = useState('')
   const [showWhy, setShowWhy] = useState(false)
@@ -57,8 +61,8 @@ export default function Admin() {
 
         <section className="card">
           <h2>Money</h2>
-          {[['Bills, next 30 days', m.billsTotal], ['Owed to you', m.owedTotal], ['Monthly bills', m.monthly]].map(([l, n]) => (
-            <div key={l} className="kv"><span>{l}</span><span>{money.rows ? pounds(n) : 'Not set'}</span></div>
+          {[['Bills, next 30 days', m.billsTotal + ahead], ['Owed to you', m.owedTotal], ['Monthly bills', m.monthly + monthly]].map(([l, n]) => (
+            <div key={l} className="kv"><span>{l}</span><span>{ready ? pounds(n) : '–'}</span></div>
           ))}
           <p className="note">Add and pay these on the Dashboard, in the last panel.</p>
         </section>
