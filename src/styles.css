@@ -506,6 +506,20 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .p-marks .miss, .p-tag.miss { background: var(--off); border-color: var(--off-text); color: var(--off-text); }
 .p-marks .none { border-color: transparent; color: var(--muted); }
 .p-tag { min-width: 76px; padding: 4px 8px; border-radius: 8px; background: var(--line); font-size: 12px; font-weight: 600; text-align: center; white-space: nowrap; }
+/* Each target is a box, like an event in Schedule: the logo's green once it's hit, its red if it was missed. */
+.p-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.p-top span { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p-boxes { gap: 8px; }
+.p-box { padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; }
+.p-box.hit { --muted: var(--text3); background: color-mix(in srgb, #2bff3a 20%, var(--card)); border-color: color-mix(in srgb, #2bff3a 60%, var(--card)); }
+.p-box.miss { --muted: var(--text3); background: color-mix(in srgb, #ff1640 10%, var(--card)); border-color: color-mix(in srgb, #ff1640 40%, var(--card)); }
+.p-box .t b { font-weight: 600; }
+.p-box .p-tag.hit { background: #2bff3a; color: #111; }
+.p-box .p-tag.miss { background: #e8123a; color: #fff; }
+.p-box:is(.hit, .miss) .t-bar { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.p-box.hit .t-bar span { background: #2bff3a; }
+.p-box.miss .t-bar span { background: #e8123a; }
+@media (max-width: 600px) { .p-box .t { flex-basis: calc(100% - 100px); } .p-box .t-n { order: 1; flex: 1 0 100%; } .p-box .t-bar { order: 2; } }
 .p-verdict { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .p-verdict strong { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .p-verdict p { margin: 4px 0 0; }
