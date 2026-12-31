@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
+    'Schedule: ticks are Endometer\'s own green, softened a little to go with the crossed out row. Done events in the Calendar have the same green tick',
     'Subscriptions: switch off Show price changes and orange tiles show as paid, in green',
     'Subscriptions: filter by monthly, quarterly, yearly or one-off. One-off lists payments of £50 or more to somewhere you\'ve paid once or twice',
     'Subscriptions: change how often a row is paid, so a bill you\'ve only paid once can be yearly. Quarterly and yearly bills show when the next one is expected, into next year',
