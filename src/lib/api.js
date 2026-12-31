@@ -68,7 +68,7 @@ function checkTable(table, res) {
   if (table === 'component_tasks' && res.error?.code === '23514' && res.error.message?.includes('lane')) throw new Error('Backlog isn\'t switched on yet. Run supabase/migrations/20261228240000_component_backlog.sql in Endometer\'s Supabase project, then try again.')
   if (table.startsWith('component') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Status isn\'t switched on yet. Run supabase/migrations/20261224210000_components.sql in Endometer\'s Supabase project, then reload this page.')
   if (table.startsWith('tracker') && ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Tracking and Performance aren\'t switched on yet. Run supabase/migrations/20261224200000_tracking.sql in Endometer\'s Supabase project, then reload this page.')
-  if (table === 'trackers' && res.error?.code === '23514' && res.error.message?.includes('kind')) throw new Error('That way of counting isn\'t switched on yet. Run supabase/migrations/20261230250000_inbox_zero.sql in Endometer\'s Supabase project, then try again.')
+  if (table === 'trackers' && res.error?.code === '23514' && res.error.message?.includes('kind')) throw new Error('That way of counting isn\'t switched on yet. Run supabase/migrations/20261231190000_tracking_schedule.sql in Endometer\'s Supabase project, then try again.')
   if (table === 'money' && ['42P01', '42703', '23514', 'PGRST204', 'PGRST205'].includes(res.error?.code)) throw new Error('Money isn\'t fully switched on yet. Run the latest supabase/migrations/20261224170000_money.sql in Endometer\'s Supabase project, then reload this page.')
   return check(res)
 }
@@ -273,6 +273,14 @@ const remote = {
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
+  async listTicksFrom(from) {
+    const all = [], size = 1000 // the most Supabase sends at a time
+    for (;;) {
+      const rows = checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('day, routine_id, event_id').gte('day', from).order('id').range(all.length, all.length + size - 1))
+      all.push(...rows)
+      if (rows.length < size) return all
+    }
+  },
   async listEventTicks(from, to) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('day, event_id').not('event_id', 'is', null).gte('day', from).lte('day', to)) },
   async setTick({ org_id, day, routine_id, event_id }, on) {
     const [key, id] = routine_id ? ['routine_id', routine_id] : ['event_id', event_id], table = supabase.from('schedule_ticks')
@@ -668,6 +676,7 @@ const local = {
   async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); if (r?.status === 'queued') { agentCard(r, 'starts', 'busy', 'is running', `In ${r.mode.title}`, 'View run'); commit() } await new Promise((d) => setTimeout(d, 4000)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
 
   async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
+  async listTicksFrom(from) { return later(db().schedule_ticks.filter((t) => t.day >= from)) },
   async listEventTicks(from, to) { return later(db().schedule_ticks.filter((t) => t.event_id && t.day >= from && t.day <= to)) },
   async setTick({ org_id, day, routine_id = null, event_id = null }, on) {
     mem.schedule_ticks = db().schedule_ticks.filter((t) => !(t.day === day && t.routine_id === routine_id && t.event_id === event_id))

@@ -10,6 +10,7 @@ export const KINDS = [
   { id: 'count', label: 'A number I log' },
   { id: 'inbox', label: 'Inbox things finished', auto: true, unit: 'finished' },
   { id: 'inbox_zero', label: 'Inbox zero reached', auto: true, yes: true },
+  { id: 'schedule', label: 'Schedule 75% complete or more', auto: true, yes: true },
   { id: 'items', label: 'Items finished', auto: true, unit: 'finished' },
   { id: 'launches', label: 'Launches gone live', auto: true, unit: 'live' },
   { id: 'money_in', label: 'Money received', auto: true },
@@ -30,6 +31,7 @@ export const VERDICTS = {
   okay: { label: 'Okay day', short: 'Okay', rule: '50% or more' },
   off: { label: 'Off day', short: 'Off', rule: 'under 50%' },
 }
+export const SCHEDULE_SHARE = 0.75 // how much of a day's Schedule has to be ticked off to hit its target
 const verdictOf = (share) => (share >= 0.75 ? 'good' : share >= 0.5 ? 'okay' : 'off')
 
 // The changelog's dates are written out, like '30 December 2026'. It belongs to Endometer rather than an
@@ -49,10 +51,13 @@ function clearDays(zeros) {
 }
 
 // What's happened in Endometer, by the day it happened.
-export function activity({ inbox, zeros, items, launches, money }) {
+export function activity({ inbox, zeros, schedule, items, launches, money }) {
   return {
     inbox: (inbox || []).filter((r) => r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
     inbox_zero: clearDays(zeros),
+    // The Schedule is already the one you're looking at, so there's no org_id to match.
+    schedule: (schedule || []).filter((x) => x.done / x.total >= SCHEDULE_SHARE).map((x) => ({ id: x.day, day: x.day, n: 1 })),
+    schedule_days: new Map((schedule || []).map((x) => [x.day, x])),
     items: (items || []).filter((r) => r.status === 'done').map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: dayOf(r.updated_at), n: 1 })),
     launches: (launches || []).filter((r) => r.live && r.live_on).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: r.live_on, n: 1 })),
     money_in: (money || []).filter((r) => r.kind === 'owed' && r.done).map((r) => ({ id: r.id, org_id: r.org_id, title: r.title, day: paidOn(r), n: Number(r.amount) })),
@@ -60,19 +65,21 @@ export function activity({ inbox, zeros, items, launches, money }) {
   }
 }
 
-// Inbox zero follows the inbox you're looking at. In All organisations that's all of them together, so there's one
-// target for it there, however many organisations have their own.
+// Inbox zero and the Schedule follow what you're looking at. In All organisations that's all of them together, so
+// there's one target for each there, however many organisations have their own.
+const FOLLOWS = ['inbox_zero', 'schedule']
 export function inView(trackers, org) {
   if (org) return trackers
   const seen = new Set()
   return [...trackers].sort((a, b) => a.created_at.localeCompare(b.created_at)).flatMap((t) => {
-    if (t.kind !== 'inbox_zero' || t.ended_on) return [t]
-    if (seen.has(t.period)) return []
-    seen.add(t.period)
+    const key = `${t.kind} ${t.period}`
+    if (!FOLLOWS.includes(t.kind) || t.ended_on) return [t]
+    if (seen.has(key)) return []
+    seen.add(key)
     return [{ ...t, org_id: null }]
   })
 }
-export const orgName = (t, o) => o?.name || (t.kind === 'inbox_zero' ? 'All organisations' : '')
+export const orgName = (t, o) => o?.name || (FOLLOWS.includes(t.kind) ? 'All organisations' : '')
 
 // Everything Tracking and Performance need to know, worked out from the rows.
 export function buildTracking(trackers, logs, done) {
@@ -96,7 +103,9 @@ export function buildTracking(trackers, logs, done) {
   }))
   const list = [...trackers].sort((a, b) => a.created_at.localeCompare(b.created_at))
   const active = (t, day) => day >= starts.get(t.id) && (!t.ended_on || day < t.ended_on)
-  const due = (t, day) => t.period === 'day' && active(t, day) && (t.days?.length ? t.days : EVERY_DAY).includes(weekday(day))
+  // How much of the Schedule was ticked off that day. With nothing on it, there's nothing to hit.
+  const plan = (day) => done.schedule_days?.get(day)
+  const due = (t, day) => (t.kind !== 'schedule' || !!plan(day)) && t.period === 'day' && active(t, day) && (t.days?.length ? t.days : EVERY_DAY).includes(weekday(day))
   // Past days are judged by the target you had then.
   const targetOn = (t, day) => Number([...(t.history || [])].sort((a, b) => a.before.localeCompare(b.before)).find((h) => day < h.before)?.target ?? t.target)
   const amount = (t, from, to = from) => sum([...(totals.get(t.id) || [])].filter(([d]) => d >= from && d <= to).map(([, n]) => n))
@@ -167,5 +176,5 @@ export function buildTracking(trackers, logs, done) {
     return n
   }
 
-  return { list, active, due, amount, day, inSpan, range, streak, targetOn }
+  return { list, active, due, plan, amount, day, inSpan, range, streak, targetOn }
 }

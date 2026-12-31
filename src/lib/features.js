@@ -23,7 +23,7 @@ export const FEATURE_GROUPS = [
     { id: 'dash-processes', name: 'Processes', desc: 'Blueprints for things you do the same way each time. Set the steps and which queue each lands in, then run it as often as you like and see how far each run has got.' },
     { id: 'process-steps', name: 'Process steps in your queues', desc: 'A run\'s steps arrive one at a time, labelled with the process, run number and place, like Step 3 of 4. Finishing one brings in the next.' },
     { id: 'process-agents', name: 'Agents in processes', desc: 'Choose who does each step: you, or an agent in one of its modes. Its step only lands in your queue if it needs you.' },
-    { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak.' },
+    { id: 'dash-tracking', name: 'Tracking', desc: 'Log habits and numbers for any day, against a daily, weekly or monthly target. Daily ones can skip the days you choose, and show your streak. Some count themselves, like inbox zero or finishing 75% of your Schedule.' },
     { id: 'track-auto', name: 'Targets that count themselves', desc: 'Set a target for inbox zero, inbox things finished, items finished, launches, money received or changelog entries added, and Endometer keeps the count.' },
     { id: 'dash-performance', name: 'Performance', desc: 'A calendar by day, week, month or year. Each day is good, okay or off by how many targets you hit, and a day opens to show what got done.' },
     { id: 'dash-pinned', name: 'Pinned panel', desc: 'Sections for the dashboard: Money first, then Status, Projects, Processes, Tracking, Performance, and the apps and artifacts you\'ve pinned.' },

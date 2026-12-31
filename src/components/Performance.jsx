@@ -157,15 +157,17 @@ function Longer({ tracking, from, to, view }) {
   )
 }
 
-function Result({ x, open, when }) {
+function Result({ x, open, when, plan }) {
   const { orgById } = useApp()
   const { t, n, target, hit } = x, o = orgById(t.org_id), yes = isYes(t) && t.period === 'day'
   return (
     <div className={`t-row p-box ${hit ? 'hit' : open ? '' : 'miss'}`}>
       <div className="t"><b>{t.title}</b><small><OrgDot org={o} /><span>{[orgName(t, o), when].filter(Boolean).join(' · ')}</span></small></div>
       {!yes && <span className="t-n">{amountText(t, n)} / {amountText(t, target)} {unitOf(t)}</span>}
+      {plan && <span className="t-n">{plan.done} of {plan.total} ticked off</span>}
       <span className={`p-tag ${hit ? 'hit' : open ? '' : 'miss'}`}>{hit ? '✓ Hit' : open ? 'Not yet' : '✕ Missed'}</span>
       {!yes && <Bar n={n} target={target} />}
+      {plan && <Bar n={plan.done} target={plan.total} />}
     </div>
   )
 }
@@ -186,7 +188,7 @@ function Day({ tracking, logs, done, d, onLog }) {
       </section>
       <div className="cols m-cards">
         <section className="card"><div className="p-top"><h2>Targets</h2>{x.targets.length > 0 && <span>{x.hits} of {x.targets.length} complete</span>}</div><div className="list p-boxes">
-          {x.targets.map((r) => <Result key={r.t.id} x={r} open={x.today} />)}
+          {x.targets.map((r) => <Result key={r.t.id} x={r} open={x.today} plan={r.t.kind === 'schedule' && tracking.plan(d)} />)}
           {extra.map((t) => <div key={t.id} className="li"><div className="t"><b>{t.title}</b><small><OrgDot org={orgById(t.org_id)} />{t.period === 'day' ? 'Not due, but logged' : `Counts towards the ${t.period}`}</small></div><span className="m-amount">{t.kind === 'check' ? 'Done' : `${amountText(t, tracking.amount(t, d))} ${unitOf(t)}`}</span></div>)}
           {!x.targets.length && !extra.length && <p className="empty">Nothing was due or logged.</p>}
         </div></section>
