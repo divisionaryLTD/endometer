@@ -31,6 +31,7 @@ export const FEATURE_GROUPS = [
   { name: 'Inbox', to: '/inbox', features: [
     { id: 'dash-inbox', name: 'Inbox', desc: 'The main place things land. Tick to finish, add new ones with a due note, or move them to a queue.' },
     { id: 'dash-queues', name: 'Queues', desc: 'Your own ordered lists beside the inbox, worked from the top. Add, rename, hide, reorder or delete them, for one organisation or all.' },
+    { id: 'queue-groups', name: 'Queue groups', desc: 'Keep an organisation\'s related queues together, like 10X. Open one to see its queues, or show just that group side by side.' },
     { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
     { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
     { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },

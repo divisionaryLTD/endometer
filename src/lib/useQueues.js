@@ -10,10 +10,10 @@ const byPos = (a, b) => (a.position ?? 0) - (b.position ?? 0)
 // so anything that only knows about buckets (like the Chrome extension) still files things correctly.
 export function useQueues() {
   const { notify } = useApp()
-  const [state, setState] = useState({ ready: false, loaded: false, queues: [] })
+  const [state, setState] = useState({ ready: false, loaded: false, queues: [], groups: [], groupsReady: false })
 
   const reload = useCallback(() => api.listQueues()
-    .then((r) => setState({ ...r, loaded: true, queues: [...r.queues].sort(byPos) }))
+    .then((r) => setState({ groupsReady: false, ...r, loaded: true, queues: [...r.queues].sort(byPos), groups: [...(r.groups || [])].sort(byPos) }))
     .catch((e) => { setState((s) => ({ ...s, loaded: true })); notify(e.message) }), [notify])
   useEffect(() => { reload() }, [reload])
 
@@ -23,8 +23,22 @@ export function useQueues() {
   }, [notify, reload])
 
   const add = (q) => attempt(async () => { const r = await api.addQueue(q); set((l) => [...l, r]); return r })
-  const update = (id, patch) => { set((l) => l.map((q) => (q.id === id ? { ...q, ...patch } : q))); return attempt(() => api.updateQueue(id, patch)) }
+  // A group only holds its own organisation's queues, so one that changes organisation leaves it.
+  const update = (id, change) => {
+    const g = 'org_id' in change && state.groups.find((x) => x.id === state.queues.find((q) => q.id === id)?.group_id)
+    const patch = g && g.org_id !== change.org_id ? { group_id: null, ...change } : change
+    set((l) => l.map((q) => (q.id === id ? { ...q, ...patch } : q))); return attempt(() => api.updateQueue(id, patch))
+  }
   const remove = (id) => attempt(async () => { await api.deleteQueue(id); set((l) => l.filter((q) => q.id !== id)); return true })
+
+  const setGroups = (fn) => setState((s) => ({ ...s, groups: fn(s.groups).sort(byPos) }))
+  const addGroup = (g) => attempt(async () => { const r = await api.addGroup(g); setGroups((l) => [...l, r]); return r })
+  const updateGroup = (id, patch) => { setGroups((l) => l.map((g) => (g.id === id ? { ...g, ...patch } : g))); return attempt(() => api.updateGroup(id, patch)) }
+  const removeGroup = (id) => attempt(async () => {
+    await api.deleteGroup(id)
+    setGroups((l) => l.filter((g) => g.id !== id)); set((l) => l.map((q) => (q.group_id === id ? { ...q, group_id: null } : q)))
+    return true
+  })
 
   const find = useMemo(() => {
     const ids = new Map(state.queues.map((q) => [q.id, q]))
@@ -35,7 +49,7 @@ export function useQueues() {
   // What to save on a row to put it in a queue.
   const fieldsFor = (q) => ({ bucket: q.bucket || 'attention', ...(state.ready ? { queue_id: q.id === 'inbox' || q.bucket ? null : q.id } : {}) })
 
-  return { ...state, add, update, remove, find, fieldsFor }
+  return { ...state, add, update, remove, addGroup, updateGroup, removeGroup, find, fieldsFor }
 }
 
 // The rows waiting in one queue, in order. The inbox shows the newest first; queues are worked from the oldest.
