@@ -1,5 +1,10 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '31 December 2026', items: [
+    'Queue groups: keep related queues together, like everything for getting 10x bigger. Each group belongs to one organisation',
+    'Press a group in the inbox to see its queues. Side by side can show just one group, and the Move menu lists queues by group',
+    'Drag something onto a group to open it, then drop it on the queue you want',
+  ] },
   { date: '30 December 2026', items: [
     'Inbox has its own place in the main menu, between Dashboard and More, instead of being a panel on the dashboard',
     'Admin has moved into More. The phone bottom bar is now Dashboard, Inbox and More',

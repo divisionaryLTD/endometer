@@ -76,8 +76,15 @@ function checkTable(table, res) {
 const BUILT_IN = [{ name: 'Waiting', bucket: 'waiting', position: 1 }, { name: 'Money', bucket: 'money', position: 2 }]
 const queuePatch = (patch) => {
   const out = {}
-  for (const k of ['id', 'name', 'org_id', 'hidden', 'position']) if (k in patch) out[k] = patch[k]
+  for (const k of ['id', 'name', 'org_id', 'group_id', 'hidden', 'position']) if (k in patch) out[k] = patch[k]
   if ('name' in out && !out.name?.trim()) throw new Error('Give the queue a name first.')
+  if (out.name) out.name = out.name.trim().slice(0, 60)
+  return out
+}
+const groupPatch = (patch) => {
+  const out = {}
+  for (const k of ['id', 'name', 'org_id', 'position']) if (k in patch) out[k] = patch[k]
+  if ('name' in out && !out.name?.trim()) throw new Error('Give the group a name first.')
   if (out.name) out.name = out.name.trim().slice(0, 60)
   return out
 }
@@ -268,8 +275,14 @@ const remote = {
       check(await supabase.from('queues').upsert(missing, { onConflict: 'user_id,bucket', ignoreDuplicates: true }))
       queues = check(await get())
     }
-    return { ready: true, queues }
+    // Groups. Until their SQL has been run, queues work as before without them.
+    const groups = await supabase.from('queue_groups').select('*').order('position')
+    if (['42P01', 'PGRST205'].includes(groups.error?.code)) return { ready: true, queues, groups: [], groupsReady: false }
+    return { ready: true, queues, groups: check(groups), groupsReady: true }
   },
+  async addGroup(g) { return check(await supabase.from('queue_groups').insert(groupPatch(g)).select().single()) },
+  async updateGroup(id, patch) { check(await supabase.from('queue_groups').update(groupPatch(patch)).eq('id', id)) },
+  async deleteGroup(id) { check(await supabase.from('queue_groups').delete().eq('id', id)) },
   async addQueue(q) { return check(await supabase.from('queues').insert(queuePatch(q)).select().single()) },
   async updateQueue(id, patch) { check(await supabase.from('queues').update(queuePatch(patch)).eq('id', id)) },
   async deleteQueue(id) { check(await supabase.from('queues').delete().eq('id', id)) },
@@ -299,6 +312,8 @@ function seed() {
   const row = (table, org, fields) => ({ id: uid(), org_id: by[org], created_at: now(), updated_at: now(), ...fields })
   const queue = (name, org, position) => ({ id: uid(), name, org_id: org ? by[org] : null, bucket: null, hidden: false, position })
   const calls = queue('Calls to return', 'Easy Repair', 3), jobs = queue('Repair jobs', 'Easy Repair', 4)
+  const example = { id: uid(), name: 'Example group', org_id: by['Easy Repair'], position: 1 }
+  jobs.group_id = example.id
   const queued = (q, position, title, note, due) => row('inbox', 'Easy Repair', { title, note, due, bucket: 'attention', done: false, queue_id: q.id, position })
   const budget = (org, title, amount) => row('money', org, { kind: 'budget', title, amount, due: null, repeat: 'once', done: false })
   const parts = budget('Easy Repair', 'Example: tools and parts', 100), subs = budget('Personal', 'Example: subscriptions', 30)
@@ -357,6 +372,7 @@ function seed() {
     trackers: [calls5, move, read, quotes, tracker('Easy Repair', 'Example: inbox things finished', { kind: 'inbox', target: 2, start_on: plusDays(0) })],
     tracker_logs: logs,
     queues: [...BUILT_IN.map((q) => ({ ...q, id: uid(), org_id: null, hidden: false })), calls, jobs],
+    queue_groups: [example],
     inbox: [
       stepRow(1, true), stepRow(2, false),
       queued(calls, 1, 'Customer asking about a quote', 'second time calling', 'Today'),
@@ -636,10 +652,20 @@ const local = {
     const list = (db().queues ||= [])
     for (const b of BUILT_IN) if (!list.some((q) => q.bucket === b.bucket)) list.push({ ...b, id: uid(), org_id: null, hidden: false })
     commit()
-    return later({ ready: true, queues: list })
+    return later({ ready: true, queues: list, groups: (db().queue_groups ||= []), groupsReady: true })
+  },
+  async addGroup(g) {
+    const x = { id: uid(), position: Date.now() / 1000, ...groupPatch(g) }
+    ;(db().queue_groups ||= []).push(x); commit(); return later(x)
+  },
+  async updateGroup(id, patch) { Object.assign(db().queue_groups.find((g) => g.id === id), groupPatch(patch)); commit() },
+  async deleteGroup(id) {
+    mem.queue_groups = db().queue_groups.filter((g) => g.id !== id)
+    for (const q of mem.queues) if (q.group_id === id) q.group_id = null
+    commit()
   },
   async addQueue(q) {
-    const x = { id: uid(), org_id: null, bucket: null, hidden: false, position: Date.now() / 1000, ...queuePatch(q) }
+    const x = { id: uid(), org_id: null, group_id: null, bucket: null, hidden: false, position: Date.now() / 1000, ...queuePatch(q) }
     db().queues.push(x); commit(); return later(x)
   },
   async updateQueue(id, patch) { Object.assign(db().queues.find((q) => q.id === id), queuePatch(patch)); commit() },
