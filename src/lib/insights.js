@@ -257,6 +257,7 @@ export const INSIGHTS = {
     decisions: [
       ['One login for everything, with a switcher', 'Life and work overlap, so you can see them together or one at a time.', ''],
       ['You hide an organisation instead of deleting it', 'It leaves your lists but keeps all its data, so you can change your mind.', '22 Dec 2026'],
+      ['The arrows skip All organisations', 'You rarely need it, so it\'s only in the list and doesn\'t get in the way of switching.', '31 Dec 2026'],
       ['Each has its own colour, shown as a dot', 'When you\'re viewing everything together, you can still tell what belongs where.', ''],
     ],
     know: ['The database checks who you are on every request, so nobody can see an organisation they aren\'t in.', 'Switching organisation keeps you on the same tab.'],

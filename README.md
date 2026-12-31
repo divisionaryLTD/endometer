@@ -5,7 +5,7 @@ React (Vite) on Vercel, with Supabase for sign-in and data. Same stack as Dialba
 
 ## What's in it
 
-**Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one. Everything you add belongs to an organisation, and each has its own colour. Manage them in More → Settings (or **Manage organisations** in the selector): add, rename, recolour, upload an icon, or hide one. Hidden organisations leave the selector, lists and dashboard, but keep all their data.
+**Organisations.** Each business or part of life is an organisation, such as Easy Repair, Zensite, Dialbase, Endometer or Personal. On first sign-in you pick the ones to start with. The selector under the logo shows **All organisations** together or focuses on one; its arrows only go through single organisations. Everything you add belongs to an organisation, and each has its own colour. Manage them in More → Settings (or **Manage organisations** in the selector): add, rename, recolour, upload an icon, or hide one. Hidden organisations leave the selector, lists and dashboard, but keep all their data.
 
 The navigation has three sections (Dashboard, Inbox and More), the same on desktop (sidebar) and mobile (bottom bar, with the E logo).
 

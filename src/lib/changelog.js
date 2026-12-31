@@ -1,5 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '31 December 2026', items: [
+    'The arrows beside the organisation name only go through your organisations. For All organisations, press the name and pick it from the list',
+  ] },
   { date: '30 December 2026', items: [
     'Inbox has its own place in the main menu, between Dashboard and More, instead of being a panel on the dashboard',
     'Admin has moved into More. The phone bottom bar is now Dashboard, Inbox and More',
