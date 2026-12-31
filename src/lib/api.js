@@ -4,7 +4,7 @@
 //
 // Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
 import { createClient } from '@supabase/supabase-js'
-import { plusDays } from './dates.js'
+import { dayOf, plusDays } from './dates.js'
 import { currentSubscription, makeKeys, timeZone } from './push.js'
 import { TEMPLATES } from './agentModes.js'
 
@@ -147,6 +147,20 @@ const remote = {
   // Pinned apps are kept on your account, so they're the same on every device.
   async getPins() { return check(await supabase.auth.getUser()).user?.user_metadata?.app_pins },
   async savePins(pins) { check(await supabase.auth.updateUser({ data: { app_pins: pins } })) },
+  // Subscriptions you've shown or hidden, by code: { code: true or false }. Kept on your account too.
+  async getSubRows() { return check(await supabase.auth.getUser()).user?.user_metadata?.sub_rows },
+  async saveSubRows(rows) { check(await supabase.auth.updateUser({ data: { sub_rows: rows } })) },
+  // Which bank account each Money row was paid from. Empty until the bank feed SQL has been run.
+  async listPaidFrom() {
+    const accounts = await supabase.from('bank_accounts').select('id, name, institution').order('created_at').order('id')
+    if (['42P01', 'PGRST205'].includes(accounts.error?.code)) return { accounts: [], of: {} }
+    const of = {}, size = 1000
+    for (let n = 0; ; n += size) {
+      const rows = check(await supabase.from('bank_transactions').select('money_id, account_id').not('money_id', 'is', null).order('id').range(n, n + size - 1))
+      for (const r of rows) of[r.money_id] = r.account_id
+      if (rows.length < size) return { accounts: check(accounts), of }
+    }
+  },
 
   async listOrgs() {
     const get = (cols) => supabase.from('organisations').select(cols).order('name')
@@ -322,6 +336,17 @@ function seed() {
   const calls5 = tracker('Easy Repair', 'Example: calls made', { unit: 'calls', target: 5, days: [1, 2, 3, 4, 5] })
   const move = tracker('Personal', 'Example: exercise', { kind: 'check' }), read = tracker('Personal', 'Example: reading', { unit: 'minutes', target: 20 })
   const quotes = tracker('Zensite', 'Example: quotes sent', { unit: 'quotes', target: 3, period: 'week' })
+  // Over a year of made-up payments, so Subscriptions has something to show. change is [months ago, the amount before].
+  const paid = (org, from, title, amount, day, { change, missed, ended = 0, every = 1, start = 14 } = {}) => Array.from({ length: start + 1 }, (_, ago) => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - ago); d.setDate(day)
+    return ago < ended || ago === missed || ago % every || d > new Date() ? null : row('money', org, { kind: 'bill', title: `Example: ${title}`, amount: change && ago >= change[0] ? change[1] : amount, due: null, repeat: 'once', done: true, done_on: dayOf(d), paid_from: from })
+  }).filter(Boolean)
+  const history = [
+    ...paid('Personal', 'Current account', 'rent', 950, 1), ...paid('Personal', 'Current account', 'broadband', 36, 20, { change: [6, 32] }),
+    ...paid('Personal', 'Current account', 'gym', 29.99, 3, { missed: 3 }), ...paid('Personal', 'Current account', 'water', 96, 11, { every: 3 }),
+    ...paid('Personal', 'Current account', 'music', 11.99, 28), ...paid('Personal', 'Current account', 'credit card', 120, 24),
+    ...paid('Zensite', 'Business account', 'web hosting', 23.99, 9), ...paid('Dialbase', 'Business account', 'design app', 14, 14, { ended: 4 }),
+  ]
   const logs = []
   for (let i = 1; i <= 45; i++) {
     const log = (t, amount) => logs.push(row('tracker_logs', t === calls5 ? 'Easy Repair' : t === quotes ? 'Zensite' : 'Personal', { tracker_id: t.id, day: plusDays(-i), amount }))
@@ -411,6 +436,7 @@ function seed() {
       row('money', 'Personal', { kind: 'bill', title: 'Example: software', amount: 12, repeat: 'once', done: true, done_on: inDays(0), subscription: true, budget_id: subs.id }),
       row('money', 'Easy Repair', { kind: 'bill', title: 'Example: parts', amount: 45, repeat: 'once', done: true, done_on: inDays(0) }),
       row('money', 'Zensite', { kind: 'owed', title: 'Example: website invoice', amount: 199, due: inDays(6), repeat: 'once', done: false }),
+      ...history,
     ],
     launches: [
       row('launches', 'Easy Repair', { title: 'New Easy Repair town page', kind: 'page', go_live: inDays(1), repeat: 'weekly', url: null, live: false, live_on: null }),
@@ -527,6 +553,9 @@ const local = {
 
   async getPins() { return later(db().pins || null) },
   async savePins(pins) { db().pins = structuredClone(pins); commit() },
+  async getSubRows() { return later(db().sub_rows || null) },
+  async saveSubRows(rows) { db().sub_rows = structuredClone(rows); commit() },
+  async listPaidFrom() { return later({ accounts: ['Current account', 'Business account'].map((name) => ({ id: name, name })), of: Object.fromEntries(db().money.filter((r) => r.paid_from).map((r) => [r.id, r.paid_from])) }) },
 
   async listOrgs() { return later([...db().orgs].sort((a, b) => a.name.localeCompare(b.name))) },
   async createOrg(name, color) {
