@@ -2,6 +2,12 @@
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
     'Schedule: ticks are Endometer\'s own green, softened a little to go with the crossed out row. Done events in the Calendar have the same green tick',
+    'Subscriptions: switch off Show price changes and orange tiles show as paid, in green',
+    'Subscriptions: filter by monthly, quarterly, yearly or one-off. One-off lists payments of £50 or more to somewhere you\'ve paid once or twice',
+    'Subscriptions: change how often a row is paid, so a bill you\'ve only paid once can be yearly. Quarterly and yearly bills show when the next one is expected, into next year',
+    'Subscriptions has its own tab in Money, after Transactions: every subscription and bill found in your payments, with a tile for each month. Green was paid, orange changed price, red was missed, blue is still due',
+    'Subscriptions: show one bank account or all of them, and choose which rows you see with the button that says how many are shown',
+    'Subscriptions paid, in Transactions, now adds up the subscriptions and bills found in your payments, not just the ones you marked. The Subscriptions filter there has gone, as the new tab replaces it',
     'Performance uses Endometer\'s own colours everywhere: green for good days and hits, orange for okay days, red for off days and misses',
     'Performance: a day still in progress has blue words, border and button on a plain background, as it isn\'t decided yet',
     'Performance: each target is now its own box, like an event in Schedule. Green when it\'s hit, red if it was missed, plain while there\'s still time. The heading says how many are complete',

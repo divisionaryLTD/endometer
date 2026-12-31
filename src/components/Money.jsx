@@ -6,6 +6,7 @@ import { budgets, flow, paidOn, pounds, summary, thisMonth, transactions } from 
 import { IconLeft, IconRight } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
+import Subscriptions, { useSubscriptions } from './Subscriptions.jsx'
 import { useKept } from '../lib/useKept.js'
 
 const KINDS = [
@@ -18,15 +19,17 @@ const KINDS = [
 // The dashboard's Money section. Overview is always first.
 export default function Money(props) {
   const [tab, setTab] = useKept('money-tab', 'Overview')
+  const subs = useSubscriptions(props.list)
   if (props.list.error) return <p className="notice" style={{ margin: 0 }}>{props.list.error}</p>
   return (
     <div className="stack">
       <div className="tabs-line" role="group" aria-label="Money">
-        {['Overview', 'Transactions', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
+        {['Overview', 'Transactions', 'Subscriptions', 'Budget'].map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
       <BankCheck bank={props.bank} />
       {tab === 'Overview' ? <Overview {...props} onTransactions={() => setTab('Transactions')} />
-        : tab === 'Transactions' ? <Transactions list={props.list} bank={props.bank} /> : <Budget list={props.list} />}
+        : tab === 'Transactions' ? <Transactions list={props.list} bank={props.bank} subs={subs} />
+        : tab === 'Subscriptions' ? <Subscriptions subs={subs} /> : <Budget list={props.list} />}
     </div>
   )
 }
@@ -107,7 +110,7 @@ function MonthFlow({ rows, onMore }) {
 }
 
 // Everything paid or received, a month at a time: settled bills, subscriptions and invoices, plus any added by hand.
-const FILTERS = [['All', () => true], ['In', (r) => r.kind === 'owed'], ['Out', (r) => r.kind === 'bill'], ['Subscriptions', (r) => r.subscription]]
+const FILTERS = [['All', () => true], ['In', (r) => r.kind === 'owed'], ['Out', (r) => r.kind === 'bill']]
 const shift = (month, n) => { const d = new Date(+month.slice(0, 4), +month.slice(5) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }
 
 // Goes back and forth through the months, up to this one.
@@ -215,7 +218,7 @@ function Budget({ list }) {
   )
 }
 
-function Transactions({ list, bank }) {
+function Transactions({ list, bank, subs }) {
   const { org, orgById, notify } = useApp()
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [budgetId, setBudgetId] = useState('')
@@ -263,7 +266,7 @@ function Transactions({ list, bank }) {
         <section className="card stat"><span>Money in</span><strong>{pounds(f.cashIn)}</strong></section>
         <section className="card stat"><span>Money out</span><strong>{pounds(f.cashOut)}</strong></section>
         <section className="card stat"><span>{f.net === 0 ? 'Left over' : netLabel(f.net)}</span><strong className={f.net < 0 ? 'm-late' : f.net > 0 ? 'm-in' : ''}>{pounds(Math.abs(f.net))}</strong></section>
-        <section className="card stat"><span>Subscriptions paid</span><strong>{pounds(f.subs)}</strong></section>
+        <section className="card stat"><span>Subscriptions paid</span><strong>{subs.ready ? pounds(subs.paidIn(month)) : '–'}</strong></section>
       </div>
       <section className="card">
         <div className="list">
