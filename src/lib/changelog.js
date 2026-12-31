@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
+    'The arrows beside the organisation name only go through your organisations. For All organisations, press the name and pick it from the list',
     'Queue groups: keep related queues together, like everything for getting 10x bigger. Each group belongs to one organisation',
     'Press a group in the inbox to see its queues. Side by side can show just one group, and the Move menu lists queues by group',
     'Drag something onto a group to open it, then drop it on the queue you want',

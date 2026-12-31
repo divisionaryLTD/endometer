@@ -24,9 +24,10 @@ export default function OrgSwitcher() {
   }, [open])
 
   const current = orgs.find((o) => o.id === org) || ALL
-  // The arrows go through the same list as the menu, round and round.
-  const list = [ALL, ...orgs], at = list.findIndex((o) => o.id === current.id)
-  const near = (by) => list[(at + by + list.length) % list.length]
+  // The arrows go round the organisations only. All organisations is just in the menu, and from there
+  // the next arrow starts at the first organisation and the previous one at the last.
+  const at = orgs.findIndex((o) => o.id === current.id)
+  const near = (by) => orgs[at < 0 ? (by > 0 ? 0 : orgs.length - 1) : (at + by + orgs.length) % orgs.length]
   const choose = (id) => { setOpen(false); if (id !== org) switchOrg(id) }
 
   return (
@@ -35,14 +36,14 @@ export default function OrgSwitcher() {
         <button type="button" className="org-btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
           <OrgTile org={current} /><span className="org-name" aria-live="polite">{current.name}</span>
         </button>
-        {list.length > 1 && <>
+        {orgs.some((o) => o.id !== current.id) && <>
           <button type="button" className="org-step" aria-label={`Previous organisation: ${near(-1).name}`} title={near(-1).name} onClick={() => choose(near(-1).id)}><IconLeft /></button>
           <button type="button" className="org-step" aria-label={`Next organisation: ${near(1).name}`} title={near(1).name} onClick={() => choose(near(1).id)}><IconRight /></button>
         </>}
       </div>
       {open && (
         <div className="menu" role="menu">
-          {list.map((o) => (
+          {[ALL, ...orgs].map((o) => (
             <button key={o.id || 'all'} type="button" role="menuitemradio" aria-checked={o.id === org} onClick={() => choose(o.id)}>
               <OrgTile org={o} /><span className="org-name">{o.name}</span>{o.id === org && <span className="menu-check" aria-hidden="true">✓</span>}
             </button>
