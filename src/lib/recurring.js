@@ -64,8 +64,10 @@ function byAmount(l) {
   return out.map((g) => g.sort((a, b) => a.day.localeCompare(b.day)))
 }
 
-// Every subscription and bill in your Money rows. accountOf gives the bank account each row was paid from, by row id.
-export function recurring(rows, accountOf = {}) {
+const ONE_OFF = 50 // smaller ones are everyday spending
+// Every subscription and bill in your Money rows, and the bigger one-offs. accountOf gives the bank account each row was paid
+// from, by row id. often is how often you've said something is paid, by code: { code: 'Yearly' }.
+export function recurring(rows, accountOf = {}, said = {}) {
   const groups = new Map(), open = new Map()
   for (const r of rows) {
     if (r.kind !== 'bill' || IGNORE.test(r.title)) continue
@@ -80,7 +82,7 @@ export function recurring(rows, accountOf = {}) {
   for (const [key, { name, numbered, list }] of groups) {
     list.sort((a, b) => a.day.localeCompare(b.day))
     const entered = open.get(key)?.r
-    const add = (l, often, k = key, n = name) => found.push(describe({ key: k, name: pretty(n), often, list: l, entered, numbered }))
+    const add = (l, often, k = key, n = name) => found.push(describe({ key: k, name: pretty(n), often: (!entered && said[codeOf(k)]) || often, auto: often, list: l, entered, numbered }))
     // One you've marked as a subscription, or set to repeat, always counts.
     if (entered || list.some((p) => p.said)) { add(list, { weekly: 'Weekly', yearly: 'Yearly' }[entered?.repeat] || pattern(list)?.often || 'Monthly'); continue }
     const whole = !numbered && pattern(list, { loose: true })
@@ -89,20 +91,23 @@ export function recurring(rows, accountOf = {}) {
     const good = parts.map((l) => [l, pattern(l, numbered ? { perMonth: 2 } : {})]).filter(([, p]) => p && p.often !== 'On and off')
     // Somewhere you shop all the time will have some amounts in common. Real ones make up a fair share of what goes there.
     for (const [l, p] of good) if (numbered || l.length >= list.length * 0.4) add(l, p.often, good.length > 1 ? `${key} ${Math.round(l.at(-1).amount)}` : key)
+    // Paid once or twice. A yearly bill looks like this until it's been going for years, so you can say that it is one.
+    if (!good.length && (said[codeOf(key)] || (list.length <= 2 && list.some((p) => p.amount >= ONE_OFF)))) add(list, 'One-off')
   }
   return found.sort((a, b) => a.name.localeCompare(b.name))
 }
 
-const EVERY = { Weekly: 1, Fortnightly: 1, Monthly: 1, 'On and off': 0, Quarterly: 3, Yearly: 12 }
+const EVERY = { Weekly: 1, Fortnightly: 1, Monthly: 1, 'On and off': 0, Quarterly: 3, Yearly: 12, 'One-off': 0 }
 
-function describe({ key, name, often, list, entered, numbered }) {
+function describe({ key, name, often, auto, list, entered, numbered }) {
   const last = list.at(-1), days = list.map((p) => +p.day.slice(8)), step = EVERY[often]
   const jumps = list.slice(1).map((p, i) => Math.abs(p.amount / list[i].amount - 1))
-  const ended = !entered && !!last && daysApart(last.day, today()) > (step || 2) * 31 + 31
+  const oneOff = often === 'One-off', ended = !entered && !oneOff && !!last && daysApart(last.day, today()) > (step || 2) * 31 + 31
   return {
-    key, code: codeOf(key), name, often, step, numbered, ended, entered, list,
+    key, code: codeOf(key), name, often, auto, oneOff, step, numbered, ended, entered, list,
     org_id: entered?.org_id || last.org_id, account: last?.account, amount: last ? last.amount : Number(entered.amount),
     day: entered?.due ? +entered.due.slice(8) : days.length ? Math.round(median(days)) : null,
+    next: step > 1 && !ended && last ? monthOf(monthNo(last.day) + step) : null,
     varies: jumps.length > 2 && median(jumps) >= 0.1, // a usage bill is different every time, so a change isn't news
     bill: !NOT_BILLS.test(list.map((p) => p.title).join(' ') || name),
   }
@@ -114,13 +119,15 @@ export function tile(x, month) {
   const paid = x.list.filter((p) => p.day.startsWith(month)), sum = pence(paid.reduce((t, p) => t + p.amount, 0))
   if (paid.length) {
     const before = x.list.filter((p) => p.day < `${month}-01`).at(-1), latest = paid.at(-1)
-    const changed = !x.varies && before && Math.abs(latest.amount / before.amount - 1) >= 0.1
+    const changed = !x.varies && !x.oneOff && before && Math.abs(latest.amount / before.amount - 1) >= 0.1
     return { state: changed ? 'changed' : 'paid', sum, was: before?.amount, times: paid.length }
   }
-  if (x.entered?.due?.startsWith(month)) return { state: month < monthOf(now) ? 'missed' : 'due', sum: Number(x.entered.amount) }
+  if (x.entered?.due?.startsWith(month)) return { state: n < now ? 'missed' : n > now ? 'next' : 'due', sum: Number(x.entered.amount) }
   const first = x.list[0], last = x.list.at(-1)
-  if (!first || !x.step || n > now || n < monthNo(first.day)) return { state: 'none' }
+  if (!first || !x.step || n < monthNo(first.day)) return { state: 'none' }
   const at = monthNo(last.day)
+  // Quarterly and yearly ones show what's coming. Monthly ones would only fill the page.
+  if (n > now) return x.step > 1 && !x.ended && !x.entered && (n - at) % x.step === 0 ? { state: 'next', sum: x.amount } : { state: 'none' }
   if (x.ended && n > at) return { state: 'none' }
   if (x.step > 1) { // quarterly and yearly: only their own months count
     const from = monthNo(x.list.filter((p) => monthNo(p.day) < n).at(-1).day)
