@@ -1,6 +1,6 @@
 // Works out Money → Payment Run: what's due in a month, in what order, and the balance after each one.
 // It only plans. Nothing here can move money or change when a company takes a payment.
-import { nextDate, shiftDay, today } from './dates.js'
+import { nextDate, plusDays, shiftDay, today } from './dates.js'
 import { monthOf, tile } from './recurring.js'
 
 const pence = (n) => Math.round(n * 100) / 100
@@ -64,6 +64,19 @@ export function itemsIn(month, { rows, found, picks, of }) {
     add({ ...base, id: `s:${x.code}`, date: dayOn(month, x.day), why: picks[x.code] === false ? 'Hidden in Subscriptions' : quiet ? (now ? 'Not paid every month' : 'Not paid lately') : null })
   }
   return out
+}
+
+// Subscriptions and bills found in your payments that should go out in the next 30 days. Ones entered by hand are in summary().
+export function billsAhead(shown) {
+  const end = plusDays(30), out = []
+  for (let m = monthNow(); m <= end.slice(0, 7); m = nextMonth(m)) out.push(...itemsIn(m, { rows: [], found: shown, picks: {}, of: {} }).filter((x) => !x.why && x.date <= end))
+  return pence(out.reduce((n, x) => n - x.amt, 0))
+}
+
+// How many of this month's subscriptions and bills have been paid. Only ones expected this month are counted.
+export function settledNow(shown) {
+  const states = shown.map((x) => tile(x, monthNow()).state), paid = states.filter((s) => s === 'paid' || s === 'changed').length
+  return { paid, of: paid + states.filter((s) => s === 'due').length }
 }
 
 export const settingFor = (map, auto, at, accounts) => map?.[at] ?? (at ? auto?.[at] || 0 : accounts.reduce((n, a) => n + (map?.[a.id] ?? auto?.[a.id] ?? 0), 0))
