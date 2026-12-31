@@ -780,7 +780,13 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
   .cal-more span { display: none; }
 }
 .cal-ev.past, .cal-li.past { opacity: .6; }
-.cal-ev.ticked, .cal-li.ticked { opacity: .5; }
+/* Done: the event fades and its tick is the same soft green as in Schedule, so the fade is on the parts, not the whole event. */
+.cal-ev.ticked, .cal-li.ticked { opacity: 1; color: color-mix(in srgb, var(--text) 50%, var(--card)); }
+.cal-ev.bar.ticked { background: color-mix(in srgb, var(--ev) 50%, var(--card)); color: color-mix(in srgb, var(--ink, #fff) 50%, var(--card)); }
+.cal-ev.ticked .cal-count, .cal-li.ticked :is(.cal-dot, small, .count) { opacity: .5; }
+.cal-ev.ticked svg, .cal-li.ticked b svg { color: #48d151; }
+.cal-ev.bar.ticked svg { color: #2bff3a; } /* brighter on a filled event, or it's lost against the colour */
+@media (max-width: 760px) { .cal-ev.ticked:not(.bar) { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--ev) 50%, var(--card)); } }
 .cal-ev.ticked:not(.bar)::before { display: none; }
 .cal-ev svg { flex: none; }
 .cal-li b svg { margin-right: 5px; vertical-align: -1px; }
@@ -816,17 +822,20 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .rt-prog .pj-bar { max-width: 240px; flex: 1; }
 .rt-list { display: flex; flex-direction: column; gap: 8px; }
 .rt-row { display: flex; align-items: center; min-height: 48px; padding: 2px 14px; border-radius: 12px; }
-.rt-row.done, .rt-row.missed { opacity: .55; }
+.rt-row.missed { opacity: .55; }
 /* Black by day, white at night. A calendar icon marks the ones from the calendar. */
 .rt-row { background: var(--btn); color: var(--btn-text); }
 .rt-row :is(.rt-time, .rt-org, .rt-cal, .count, b) { color: inherit; }
+/* Ticked off: the row fades, and its tick a little less, so it's still clearly the logo's green. */
+.rt-row.done { background: color-mix(in srgb, var(--btn) 55%, var(--card)); color: color-mix(in srgb, var(--btn-text) 55%, var(--card)); }
 [data-theme='night'] .rt-row input { color-scheme: light; }
 .rt-row:hover .rt-title b { text-decoration: underline; }
 .rt-row:is(.done, .missed):hover .rt-title b { text-decoration: line-through; }
 .rt-time { flex: 0 0 68px; font-size: 13px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rt-box { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
 label.rt-box { cursor: pointer; }
-.rt-box input { width: 21px; height: 21px; margin: 0; accent-color: var(--good); cursor: pointer; }
+.rt-box input { width: 21px; height: 21px; margin: 0; accent-color: #2bff3a; cursor: pointer; }
+.rt-row.done .rt-box input { opacity: .65; }
 .rt-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 44px; padding: 4px 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
 .rt-title b { font-weight: 500; overflow-wrap: anywhere; }
 .rt-name { display: flex; align-items: center; gap: 8px; min-width: 0; }

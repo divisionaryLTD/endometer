@@ -1,6 +1,7 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '31 December 2026', items: [
+    'Schedule: ticks are Endometer\'s own green, softened a little to go with the crossed out row. Done events in the Calendar have the same green tick',
     'Performance uses Endometer\'s own colours everywhere: green for good days and hits, orange for okay days, red for off days and misses',
     'Performance: a day still in progress has blue words, border and button on a plain background, as it isn\'t decided yet',
     'Performance: each target is now its own box, like an event in Schedule. Green when it\'s hit, red if it was missed, plain while there\'s still time. The heading says how many are complete',
