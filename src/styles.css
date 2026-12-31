@@ -317,11 +317,26 @@ textarea.input { min-height: 88px; padding: 10px 12px; resize: vertical; display
 .q-done:hover { background: var(--hl); }
 .q-manage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .q-manage > .input:first-child { flex: 2 1 180px; font-weight: 600; }
-.q-manage > select { flex: 1 1 160px; }
+.q-manage > select { flex: 1 1 130px; }
+.q-manage > select:disabled { opacity: .6; }
 .q-manage > .small { flex: 0 0 76px; }
 .q-manage .x { min-height: 44px; min-width: 44px; }
 .q-manage .x:disabled { opacity: .3; cursor: default; }
 .q-manage .q-built { width: 62px; font-size: 13px; text-align: center; }
+.q-gtab svg { flex: none; margin-left: -4px; transform: rotate(-90deg); }
+.q-gtab[aria-expanded='true'] svg { transform: none; }
+.q-tabs button.q-gtab[aria-expanded='true'] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.q-group { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--hl); }
+.q-group p { margin: 0; padding: 0 4px; font-size: 13px; color: var(--text2); }
+.q-group p b { font-weight: 600; color: var(--text); }
+.q-head { padding: 8px 8px 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.q-gm { margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+.q-gm > .q-manage, .q-gm > .empty { padding-left: 12px; padding-right: 12px; }
+.q-gh { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 60px; padding: 8px 12px; background: var(--hl); }
+.q-gh > .input { flex: 1 1 180px; font-weight: 600; }
+.q-gh .x { min-height: 44px; min-width: 44px; }
+.q-gh .x.small { font-size: 13px; }
+.q-gh .x:disabled { opacity: .3; cursor: default; }
 .q-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; cursor: pointer; }
 .q-check input { width: 20px; height: 20px; accent-color: var(--btn); }
 .q-cols { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 2px 14px; }

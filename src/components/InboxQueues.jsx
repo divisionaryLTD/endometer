@@ -25,6 +25,10 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const [view, setViewState] = useState(saved)
   const [sel, setSel] = useKept('inbox-queue', 'inbox')
   const [panel, setPanel] = useState('') // '', 'new' or 'manage'
+  const [newIn, setNewIn] = useState('') // the group a new queue is for
+  const [opened, setOpened] = useState(null) // id of a group opened without choosing a queue in it. Otherwise the open group is the one your queue is in
+  const [last, setLast] = useKept('inbox-group-last', {}) // the queue you last used in each group
+  const [cols, setCols] = useKept('inbox-side-group', '') // Side by side: '' for everything, 'none' for queues in no group, or a group id
   const [drag, setDrag] = useState(null) // id of the row being dragged
   const [over, setOver] = useState(null) // what it's over: a row id, or q: and a queue id
   const [menu, setMenu] = useState(null) // { id, el } of the open Move menu. With projects: true it's choosing a project
@@ -37,13 +41,13 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   // + Add to inbox at the top of the page
   useEffect(() => {
     if (!focusAdd) return
-    setSel('inbox'); setPanel('')
+    setSel('inbox'); setPanel(''); setOpened(null)
     const t = setTimeout(() => inboxInput.current?.focus({ preventScroll: true }), 350)
     return () => clearTimeout(t)
   }, [focusAdd])
 
   // Opened at a particular queue, e.g. from Money
-  useEffect(() => { if (show) { setSel(show.id); setPanel('') } }, [show])
+  useEffect(() => { if (show) { setSel(show.id); setPanel(''); setOpened(null); setCols('') } }, [show])
 
   const rows = list.rows || []
   const all = [INBOX, ...queues.queues]
@@ -58,6 +62,27 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const shown = all.filter(fits)
   const cur = shown.find((q) => q.id === sel) || INBOX
   const hidden = queues.queues.filter((q) => q.hidden).length
+  // Groups for the organisation in view, and the queues in them. A queue whose group isn't in view stands on its own.
+  const groups = queues.groups.filter((g) => (org ? g.org_id === org : orgs.some((o) => o.id === g.org_id)))
+  const groupOf = (q) => groups.find((g) => g.id === q.group_id)
+  const inGroup = (g) => shown.filter((q) => q.group_id === g.id)
+  const loose = shown.filter((q) => !groupOf(q))
+  const openGroup = groups.find((g) => g.id === opened) || groupOf(cur)
+  const waiting = (list) => list.reduce((n, q) => n + visible(q.id).length, 0)
+  const side = cols === 'none' || groups.some((g) => g.id === cols) ? cols : ''
+  const columns = !side || !groups.length ? shown : [INBOX, ...(side === 'none' ? loose.filter(isQueue) : inGroup({ id: side }))]
+
+  function choose(q) {
+    setSel(q.id); setPanel(''); setOpened(null)
+    if (groupOf(q)) setLast({ ...last, [q.group_id]: q.id })
+  }
+  function toggleGroup(g) {
+    const list = inGroup(g)
+    if (panel !== 'manage' && openGroup?.id === g.id) { setOpened(null); if (groupOf(cur)) choose(INBOX) }
+    else if (list.length) choose(list.find((q) => q.id === last[g.id]) || list[0])
+    else { setPanel(''); setOpened(g.id) }
+  }
+  const startNew = (groupId = '') => { setNewIn(groupId); setPanel(groupId ? 'new' : 'pick') }
 
   // Puts a row into a queue: before or after another row, or at the end (the top, for the inbox).
   function place(row, q, target, after) {
@@ -86,7 +111,9 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const putBack = (row) => (processes.stepInfo(row) ? processes.putBack(row) : list.update(row.id, { done: false }))
   const removeRow = (row) => { list.remove(row.id); notify('Removed', () => list.add(row).catch(() => {})) }
 
-  const stop = () => { setDrag(null); setOver(null) }
+  const stop = () => { setDrag(null); setOver(null); if (drag) setOpened(null) }
+  // Dragging something onto a group opens it, so you can drop it on the right queue.
+  const hoverGroup = (g) => (e) => { hover(`g:${g.id}`)(e); if (drag && openGroup?.id !== g.id) setOpened(g.id) }
   const hover = (key) => (e) => { if (!drag) return; e.preventDefault(); e.stopPropagation(); if (over !== key) setOver(key) }
   const dropOn = (q, target) => (e) => {
     e.preventDefault(); e.stopPropagation()
@@ -120,7 +147,11 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     if (!row) return []
     if (menu.projects) return projectItems(row)
     const q = all.find((x) => x.id === queues.find(row)), order = visible(q.id), k = order.indexOf(row)
-    const items = shown.filter((x) => x.id !== q.id).map((x) => ({ label: x.name, run: () => place(row, x) }))
+    const to = (l) => l.filter((x) => x.id !== q.id).map((x) => ({ label: x.name, org: groups.length && !org && isQueue(x) ? orgs.find((o) => o.id === x.org_id) || {} : null, run: () => place(row, x) }))
+    const named = (head, l) => (l.length ? [{ head }, ...l] : [])
+    const places = !groups.length ? [to(shown)] : [to([INBOX]),
+      ...groups.map((g) => named(org ? g.name : `${g.name}, ${orgs.find((o) => o.id === g.org_id)?.name}`, to(inGroup(g)))),
+      named('Not in a group', to(loose.filter(isQueue)))]
     const more = []
     if (queues.ready && k > 0) more.push({ label: 'Move to the front', run: () => place(row, q, order[0]) }, { label: 'Move up', run: () => place(row, q, order[k - 1]) })
     if (queues.ready && k < order.length - 1) more.push({ label: 'Move down', run: () => place(row, q, order[k + 1], true) })
@@ -133,7 +164,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       mine.push({ label: p ? 'Change project…' : 'Add to project…', run: () => setMenu({ ...menu, projects: true }) })
       if (p) mine.push({ label: 'Remove from project', run: () => projects.link(row, null) })
     }
-    return [items, mine, more]
+    return [...places, mine, more]
   }
 
   async function removeQueue(q) {
@@ -145,9 +176,30 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       await Promise.all(ids.map((id) => list.update(id, { queue_id: q.id })))
     })
   }
+  async function removeGroup(g) {
+    const ids = queues.queues.filter((q) => q.group_id === g.id).map((q) => q.id)
+    if (!(await queues.removeGroup(g.id))) return
+    notify('Group deleted. Its queues are still here.', async () => {
+      if (await queues.addGroup(g)) await Promise.all(ids.map((id) => queues.update(id, { group_id: g.id })))
+    })
+  }
+  async function createGroup({ name, org_id, ids }) {
+    const g = await queues.addGroup({ name, org_id })
+    if (!g) return
+    await Promise.all(ids.map((id) => queues.update(id, { group_id: g.id })))
+    setPanel(''); setCols(g.id)
+    const first = queues.queues.find((q) => ids.includes(q.id) && !q.hidden)
+    if (first) { setSel(first.id); setOpened(null) } else setOpened(g.id)
+  }
 
   const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
-  const newButton = <button type="button" className="q-new" onClick={() => setPanel('new')} disabled={!queues.ready}>+ New queue</button>
+  const newButton = <button type="button" className="q-new" onClick={() => startNew(view === 'side' && groups.some((g) => g.id === side) ? side : '')} disabled={!queues.ready}>{queues.groupsReady ? '+ New' : '+ New queue'}</button>
+  const queueTab = (q) => (
+    <button key={q.id} type="button" className={over === `q:${q.id}` ? 'over' : undefined} aria-pressed={q.id === cur.id && panel !== 'manage'}
+      onClick={() => choose(q)} onDragOver={hover(`q:${q.id}`)} onDragLeave={() => setOver(null)} onDrop={dropOn(q)}>
+      {!isQueue(q) && <IconInbox />}{q.name}<span className="n">{visible(q.id).length}</span>
+    </button>
+  )
   const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
 
   return (
@@ -174,19 +226,49 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       {queues.loaded && !queues.ready && <p className="notice" style={{ margin: 0 }}>Adding your own queues isn't switched on yet. Run <b>supabase/migrations/20261224150000_queues.sql</b> in Endometer's Supabase project, then reload this page.</p>}
 
       {view === 'tabs' && (
-        <Tabs current={panel === 'manage' ? null : cur.id}>
-          {shown.map((q) => (
-            <button key={q.id} type="button" className={over === `q:${q.id}` ? 'over' : undefined} aria-pressed={q.id === cur.id && panel !== 'manage'}
-              onClick={() => { setSel(q.id); setPanel('') }} onDragOver={hover(`q:${q.id}`)} onDragLeave={() => setOver(null)} onDrop={dropOn(q)}>
-              {!isQueue(q) && <IconInbox />}{q.name}<span className="n">{visible(q.id).length}</span>
+        <Tabs current={panel === 'manage' ? null : `${openGroup?.id} ${cur.id}`}>
+          {queueTab(INBOX)}
+          {groups.map((g) => (
+            <button key={g.id} type="button" className={`q-gtab${over === `g:${g.id}` ? ' over' : ''}`} aria-expanded={openGroup?.id === g.id && panel !== 'manage'}
+              onClick={() => toggleGroup(g)} onDragOver={hoverGroup(g)} onDragLeave={() => setOver(null)} onDrop={(e) => { e.preventDefault(); e.stopPropagation(); stop() }}>
+              <IconChevron />{!org && <OrgDot org={orgs.find((o) => o.id === g.org_id)} />}{g.name}<span className="n">{waiting(inGroup(g))}</span>
             </button>
           ))}
+          {loose.filter(isQueue).map(queueTab)}
           {newButton}
         </Tabs>
       )}
+      {view === 'tabs' && panel !== 'manage' && openGroup && (
+        <div className="q-group">
+          <p><b>{openGroup.name}</b> · {orgs.find((o) => o.id === openGroup.org_id)?.name}{!inGroup(openGroup).length && ' · No queues in it yet'}</p>
+          <Tabs label={`Queues in ${openGroup.name}`} current={cur.id}>
+            {inGroup(openGroup).map(queueTab)}
+            <button type="button" className="q-new" onClick={() => startNew(openGroup.id)}>+ Queue</button>
+          </Tabs>
+        </div>
+      )}
+      {view === 'side' && panel !== 'manage' && groups.length > 0 && (
+        <Tabs label="Which queues to show" current={side}>
+          {[{ id: '', name: 'Everything' }, ...groups, { id: 'none', name: 'Not in a group' }].map((g) => (
+            <button key={g.id} type="button" aria-pressed={side === g.id} onClick={() => setCols(g.id)}>
+              {g.org_id && !org && <OrgDot org={orgs.find((o) => o.id === g.org_id)} />}{g.name}{g.id && <span className="n">{waiting(g.org_id ? inGroup(g) : loose.filter(isQueue))}</span>}
+            </button>
+          ))}
+        </Tabs>
+      )}
 
-      {panel === 'new' && <NewQueue org={org} orgs={orgs} onClose={() => setPanel('')} onCreate={async (q) => { const r = await queues.add(q); if (r) { setSel(r.id); setPanel('') } }} />}
-      {panel === 'manage' && <Manage queues={queues} orgs={orgs} count={(id) => inQueue(id).length} onNew={() => setPanel('new')} onRemove={removeQueue} onClose={() => setPanel('')} />}
+      {(panel === 'new' || panel === 'pick' || panel === 'group') && (
+        <section className="card stack">
+          {panel !== 'new' && queues.groupsReady && <div className="row"><div className="seg q-view" role="group" aria-label="What to add">
+            <button type="button" aria-pressed={panel === 'pick'} onClick={() => setPanel('pick')}>Queue</button>
+            <button type="button" aria-pressed={panel === 'group'} onClick={() => setPanel('group')}>Group</button>
+          </div></div>}
+          {panel === 'group' ? <NewGroup org={org} orgs={orgs} queues={queues} onClose={() => setPanel('')} onCreate={createGroup} />
+            : <NewQueue key={newIn} group={panel === 'new' ? queues.groups.find((g) => g.id === newIn) : null} org={org} orgs={orgs} onClose={() => setPanel('')}
+              onCreate={async (q) => { const r = await queues.add(q); if (r) { setSel(r.id); if (r.group_id) setLast({ ...last, [r.group_id]: r.id }); setPanel(''); setOpened(null); if (side && side !== r.group_id) setCols('') } }} />}
+        </section>
+      )}
+      {panel === 'manage' && <Manage queues={queues} orgs={orgs} count={(id) => inQueue(id).length} onNew={() => startNew()} onNewGroup={() => setPanel('group')} onRemove={removeQueue} onRemoveGroup={removeGroup} onClose={() => setPanel('')} />}
 
       {panel !== 'manage' && view === 'tabs' && (
         <section className="card stack" aria-label={cur.name} onDragOver={hover(`q:${cur.id}`)} onDrop={dropOn(cur)}>
@@ -202,7 +284,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
 
       {panel !== 'manage' && view === 'side' && (
         <div className="q-cols">
-          {shown.map((q) => {
+          {columns.map((q) => {
             const order = visible(q.id)
             return (
               <section key={q.id} className={`q-col${isQueue(q) ? '' : ' main-inbox'}${over === `q:${q.id}` ? ' over' : ''}`} aria-label={q.name}
@@ -228,13 +310,13 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
 }
 
 // Keeps the chosen tab in view when there are more than fit (phones).
-function Tabs({ current, children }) {
+function Tabs({ current, label = 'Inbox and queues', children }) {
   const ref = useRef(null)
   useEffect(() => {
-    const el = ref.current, on = el.querySelector('[aria-pressed="true"]')
+    const el = ref.current, on = el.querySelector('[aria-pressed="true"], [aria-expanded="true"]')
     if (on) el.scrollLeft = on.offsetLeft - 16
   }, [current])
-  return <div className="q-tabs" role="group" aria-label="Inbox and queues" ref={ref}>{children}</div>
+  return <div className="q-tabs" role="group" aria-label={label} ref={ref}>{children}</div>
 }
 
 function Row({ row, project, step, run, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
@@ -287,7 +369,7 @@ function Menu({ el, groups, onClose }) {
     <div className="menu q-menu" role="menu" ref={ref} style={pos}>
       {groups.map((g, i) => g.length > 0 && (
         <div key={i}>{groups.slice(0, i).some((x) => x.length > 0) && <div className="menu-sep" />}
-          {g.map((x, k) => <button key={k} type="button" role="menuitem" onClick={() => { onClose(); x.run() }}>{x.label}</button>)}
+          {g.map((x, k) => (x.head ? <div key={k} className="q-head">{x.head}</div> : <button key={k} type="button" role="menuitem" onClick={() => { onClose(); x.run() }}>{x.org && <OrgDot org={x.org} />}{x.label}</button>))}
         </div>
       ))}
     </div>, document.body)
@@ -352,16 +434,16 @@ export function DoneList({ rows, onBack, onRemove, stepInfo, removeLabel = (r) =
 
 const OrgOptions = ({ orgs }) => <><option value="">All organisations</option>{orgs.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}</>
 
-function NewQueue({ org, orgs, onCreate, onClose }) {
+function NewQueue({ group, org, orgs, onCreate, onClose }) {
   const [name, setName] = useState('')
   const [orgId, setOrgId] = useState(org || '')
   const [busy, setBusy] = useState(false)
   return (
-    <form className="card stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onCreate({ name, org_id: orgId || null }); setBusy(false) }}>
-      <h2 style={{ margin: 0 }}>New queue</h2>
+    <form className="stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onCreate(group ? { name, org_id: group.org_id, group_id: group.id } : { name, org_id: orgId || null }); setBusy(false) }}>
+      <h2 style={{ margin: 0 }}>{group ? `New queue in ${group.name}` : 'New queue'}</h2>
       <div className="form-row">
         <label className="field grow"><span>Name</span><input className="input" autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Quotes to send" /></label>
-        <label className="field"><span>Show for</span><select className="input" value={orgId} onChange={(e) => setOrgId(e.target.value)}><OrgOptions orgs={orgs} /></select></label>
+        {!group && <label className="field"><span>Show for</span><select className="input" value={orgId} onChange={(e) => setOrgId(e.target.value)}><OrgOptions orgs={orgs} /></select></label>}
         <button className="btn primary" disabled={busy || !name.trim()}>Create queue</button>
         <button type="button" className="btn ghost" onClick={onClose}>Cancel</button>
       </div>
@@ -370,30 +452,94 @@ function NewQueue({ org, orgs, onCreate, onClose }) {
   )
 }
 
-function Manage({ queues, orgs, count, onNew, onRemove, onClose }) {
-  const list = queues.queues
-  const swap = (a, b) => { queues.update(a.id, { position: b.position }); queues.update(b.id, { position: a.position }) }
+// A group belongs to one organisation, and holds only that organisation's queues.
+function NewGroup({ org, orgs, queues, onCreate, onClose }) {
+  const [name, setName] = useState('')
+  const [orgId, setOrgId] = useState(org || orgs[0]?.id || '')
+  const [ids, setIds] = useState([])
+  const [busy, setBusy] = useState(false)
+  const mine = queues.queues.filter((q) => q.org_id === orgId), o = orgs.find((x) => x.id === orgId)
+  const flip = (id) => setIds(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
+  return (
+    <form className="stack" onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onCreate({ name, org_id: orgId, ids }); setBusy(false) }}>
+      <h2 style={{ margin: 0 }}>New group</h2>
+      <div className="form-row">
+        <label className="field grow"><span>Name</span><input className="input" autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. 10X" /></label>
+        <label className="field"><span>Organisation</span><select className="input" value={orgId} onChange={(e) => { setOrgId(e.target.value); setIds([]) }}>{orgs.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+      </div>
+      {mine.length > 0 ? (
+        <div>
+          <p className="sub" style={{ margin: '0 0 8px' }}>{o?.name}'s queues to put in it. You can add more later.</p>
+          <div className="q-tabs" role="group" aria-label="Queues to put in it">{mine.map((q) => {
+            const from = queues.groups.find((g) => g.id === q.group_id)
+            return <button key={q.id} type="button" aria-pressed={ids.includes(q.id)} onClick={() => flip(q.id)}>{q.name}{from && <span className="n">in {from.name}</span>}</button>
+          })}</div>
+        </div>
+      ) : <p className="sub" style={{ margin: 0 }}>{o?.name} has no queues of its own yet. Create the group, then add some to it.</p>}
+      <div className="row"><button className="btn primary" disabled={busy || !name.trim() || !orgId}>Create group</button><button type="button" className="btn ghost" onClick={onClose}>Cancel</button></div>
+    </form>
+  )
+}
+
+function Manage({ queues, orgs, count, onNew, onNewGroup, onRemove, onRemoveGroup, onClose }) {
+  const { orgById, notify } = useApp()
+  const { groups } = queues
+  const swap = (save, a, b) => { save(a.id, { position: b.position }); save(b.id, { position: a.position }) }
+  function changeOrg(q, org_id) {
+    const g = groups.find((x) => x.id === q.group_id)
+    queues.update(q.id, { org_id })
+    if (g && g.org_id !== org_id) notify(`${q.name} has left ${g.name}, which is ${orgById(g.org_id)?.name || 'another organisation'}'s`, () => queues.update(q.id, { org_id: q.org_id, group_id: g.id }))
+  }
+  const rename = (x, save) => ({
+    maxLength: 60, defaultValue: x.name, onKeyDown: (e) => { if (e.key === 'Enter') e.currentTarget.blur() },
+    onBlur: (e) => { const name = e.target.value.trim(); if (!name) e.target.value = x.name; else if (name !== x.name) save(x.id, { name }) },
+  })
+  const rowsOf = (list) => list.map((q, k) => (
+    <div className="q-manage" key={q.id}>
+      <input key={q.name} className="input" aria-label="Queue name" {...rename(q, queues.update)} />
+      <span className="muted small">{count(q.id)} waiting</span>
+      <select className="input" aria-label={`Show ${q.name} for`} value={q.org_id || ''} onChange={(e) => changeOrg(q, e.target.value || null)}><OrgOptions orgs={orgs} /></select>
+      {groups.length > 0 && (
+        <select className="input" aria-label={`Group for ${q.name}`} value={q.group_id || ''} disabled={!q.org_id} title={q.org_id ? undefined : 'Choose one organisation first. Groups only hold one organisation\'s queues.'} onChange={(e) => queues.update(q.id, { group_id: e.target.value || null })}>
+          <option value="">No group</option>{groups.filter((g) => g.org_id === q.org_id).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+      )}
+      <label className="q-check"><input type="checkbox" checked={!q.hidden} onChange={(e) => queues.update(q.id, { hidden: !e.target.checked })} />Shown</label>
+      <div className="row" style={{ gap: 0 }}>
+        <button type="button" className="x" aria-label={`Move ${q.name} earlier`} disabled={!k} onClick={() => swap(queues.update, q, list[k - 1])}>↑</button>
+        <button type="button" className="x" aria-label={`Move ${q.name} later`} disabled={k === list.length - 1} onClick={() => swap(queues.update, q, list[k + 1])}>↓</button>
+        {q.bucket ? <span className="q-built muted small">Built in</span> : <button type="button" className="x q-built small" onClick={() => onRemove(q)}>Delete</button>}
+      </div>
+    </div>
+  ))
+  const alone = queues.queues.filter((q) => !groups.some((g) => g.id === q.group_id))
   return (
     <section className="card" aria-label="Manage queues">
       <div className="row between wrap" style={{ marginBottom: 12 }}>
         <div><h2 style={{ margin: 0 }}>Manage queues</h2><p className="sub">Hidden queues keep what's in them. Inbox always stays first.</p></div>
-        <div className="row"><button type="button" className="btn ghost" onClick={onNew}>+ New queue</button><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
+        <div className="row wrap">{queues.groupsReady && <button type="button" className="btn ghost" onClick={onNewGroup}>+ New group</button>}<button type="button" className="btn ghost" onClick={onNew}>+ New queue</button><button type="button" className="btn primary" onClick={onClose}>Done</button></div>
       </div>
-      {list.map((q, k) => (
-        <div className="q-manage" key={q.id}>
-          <input key={q.name} className="input" aria-label="Queue name" maxLength={60} defaultValue={q.name}
-            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
-            onBlur={(e) => { const name = e.target.value.trim(); if (!name) e.target.value = q.name; else if (name !== q.name) queues.update(q.id, { name }) }} />
-          <span className="muted small">{count(q.id)} waiting</span>
-          <select className="input" aria-label={`Show ${q.name} for`} value={q.org_id || ''} onChange={(e) => queues.update(q.id, { org_id: e.target.value || null })}><OrgOptions orgs={orgs} /></select>
-          <label className="q-check"><input type="checkbox" checked={!q.hidden} onChange={(e) => queues.update(q.id, { hidden: !e.target.checked })} />Shown</label>
-          <div className="row" style={{ gap: 0 }}>
-            <button type="button" className="x" aria-label={`Move ${q.name} earlier`} disabled={!k} onClick={() => swap(q, list[k - 1])}>↑</button>
-            <button type="button" className="x" aria-label={`Move ${q.name} later`} disabled={k === list.length - 1} onClick={() => swap(q, list[k + 1])}>↓</button>
-            {q.bucket ? <span className="q-built muted small">Built in</span> : <button type="button" className="x q-built small" onClick={() => onRemove(q)}>Delete</button>}
-          </div>
-        </div>
-      ))}
+      {queues.ready && !queues.groupsReady && <p className="notice" style={{ margin: '0 0 12px' }}>Groups aren't switched on yet. Run <b>supabase/migrations/20261231150000_queue_groups.sql</b> in Endometer's Supabase project, then reload this page.</p>}
+      {!groups.length ? rowsOf(alone) : <>
+        {groups.map((g, k) => {
+          const list = queues.queues.filter((q) => q.group_id === g.id)
+          return (
+            <div className="q-gm" key={g.id} role="group" aria-label={g.name}>
+              <div className="q-gh">
+                <input key={g.name} className="input" aria-label="Group name" {...rename(g, queues.updateGroup)} />
+                <span className="row small"><OrgDot org={orgById(g.org_id)} />{orgById(g.org_id)?.name}</span>
+                <div className="row" style={{ gap: 0 }}>
+                  <button type="button" className="x" aria-label={`Move ${g.name} earlier`} disabled={!k} onClick={() => swap(queues.updateGroup, g, groups[k - 1])}>↑</button>
+                  <button type="button" className="x" aria-label={`Move ${g.name} later`} disabled={k === groups.length - 1} onClick={() => swap(queues.updateGroup, g, groups[k + 1])}>↓</button>
+                  <button type="button" className="x small" onClick={() => onRemoveGroup(g)}>Delete group</button>
+                </div>
+              </div>
+              {list.length ? rowsOf(list) : <p className="empty">No queues in it yet. Choose this group beside one of {orgById(g.org_id)?.name || 'its organisation'}'s queues.</p>}
+            </div>
+          )
+        })}
+        {alone.length > 0 && <div className="q-gm" role="group" aria-label="Not in a group"><div className="q-gh"><b>Not in a group</b></div>{rowsOf(alone)}</div>}
+      </>}
     </section>
   )
 }
