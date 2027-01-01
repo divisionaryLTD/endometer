@@ -54,10 +54,11 @@ export default function Inbox() {
       <div className="beta">
         <span className="beta-tag">Beta</span>
         <div className="seg" role="group" aria-label="Where new Claude chats happen">
-          <button type="button" aria-pressed={prefs.engine === 'own'} onClick={() => prefs.set({ engine: 'own' })}>Chat in Endometer</button>
-          <button type="button" aria-pressed={prefs.engine === 'claude'} onClick={() => prefs.set({ engine: 'claude' })}>Chat in Claude</button>
+          <button type="button" aria-pressed={prefs.engine === 'own'} onClick={() => prefs.set({ engine: 'own' })} aria-label="Chat in Endometer"><span>Chat in </span>Endometer</button>
+          <button type="button" aria-pressed={prefs.engine === 'claude'} onClick={() => prefs.set({ engine: 'claude' })} aria-label="Chat in Claude"><span>Chat in </span>Claude</button>
+          <button type="button" aria-pressed={prefs.engine === 'app'} onClick={() => prefs.set({ engine: 'app' })} aria-label="Chat in Claude app"><span>Chat in </span>Claude app</button>
         </div>
-        <p>{prefs.engine === 'own' ? 'New chats happen right here, and use your API credit.' : 'New chats open in a Claude window, and use your Claude plan.'}</p>
+        <p>{{ own: 'New chats happen right here, and use your API credit.', claude: 'New chats open in a Claude window, and use your Claude plan.', app: 'New chats open in the Claude app for you to send, and use your Claude plan.' }[prefs.engine]}</p>
       </div>
       <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} chats={chats} onSettings={() => setSettings(true)} focusAdd={focusAdd} show={show}
         onOpenProject={openInDash('projects')} onOpenProcess={openInDash('processes')} />

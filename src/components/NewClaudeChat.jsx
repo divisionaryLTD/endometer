@@ -9,7 +9,7 @@ export default function NewClaudeChat({ row, said, onStart, onClose }) {
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}>
       <form className="modal" style={{ maxWidth: 520 }} role="dialog" aria-modal="true" aria-labelledby="new-chat-title" onSubmit={(e) => { e.preventDefault(); onClose(); onStart(message.trim()) }}>
         <h2 id="new-chat-title">Start a new chat in Claude</h2>
-        <p className="note" style={{ margin: 0 }}>“{row.title}” will open the new chat from now on. The old one isn't deleted, but what was said in it doesn't carry over.</p>
+        <p className="note" style={{ margin: 0 }}>“{row.title}” will open the new chat once it's started. The old one isn't deleted, but what was said in it doesn't carry over.</p>
         <label className="field"><span>Message to Claude</span>
           <textarea ref={box} className="input" rows={4} maxLength={10000} value={message} onChange={(e) => setMessage(e.target.value)} /></label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>

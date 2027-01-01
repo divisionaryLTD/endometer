@@ -115,9 +115,9 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const finish = (row) => (agents.waiting(row) ? setReview(row.id) : processes.stepInfo(row) ? processes.finish(row) : projects.finish(row))
   const putBack = (row) => (processes.stepInfo(row) ? processes.putBack(row) : list.update(row.id, { done: false }))
   // One that lives in Claude opens a window there. Any other opens here.
-  const openChat = (row) => { setMenu(null); if (chats.of(row)?.in_claude) chats.inClaude(row); else setChatId(row.id) }
+  const openChat = (row) => { setMenu(null); const c = chats.of(row); if (chats.unlinked(c)) chats.inApp(row); else if (c?.in_claude) chats.inClaude(row); else setChatId(row.id) }
   // Turns a task into a chat about it. It keeps its place.
-  const askAbout = async (row) => { if (chats.engine === 'claude') chats.inClaude(row); else if (await chats.start(row.id)) setChatId(row.id) }
+  const askAbout = async (row) => { if (chats.engine === 'app') chats.inApp(row); else if (chats.engine === 'claude') chats.inClaude(row); else if (await chats.start(row.id)) setChatId(row.id) }
   const canAsk = (row) => chats.usable && !chats.of(row) && !row.about && !processes.stepInfo(row) && !agents.runFor(row)
   const removeRow = (row) => {
     // A chat can't be put back, so it asks first.
@@ -331,7 +331,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
           {newButton}
         </div>
       )}
-      {renew && <NewClaudeChat row={renew} said={chats.of(renew)?.in_claude ? renew.title : 'Carry on from here.'} onStart={(message) => chats.inClaude(renew, message, null, true)} onClose={() => setAnew(null)} />}
+      {renew && <NewClaudeChat row={renew} said={chats.of(renew)?.in_claude ? renew.note || renew.title : 'Carry on from here.'} onStart={(message) => (chats.engine === 'app' ? chats.inApp(renew, message) : chats.inClaude(renew, message, null, true))} onClose={() => setAnew(null)} />}
       {asking && <AgentReview key={asking.id} run={asking} agents={agents} step={processes.stepInfo(rows.find((r) => r.id === review))} onClose={() => setReview(null)} />}
       {menu && <Menu key={menu.projects ? 'projects' : 'move'} el={menu.el} groups={menuItems()} onClose={() => setMenu(null)} />}
     </div>
@@ -364,7 +364,7 @@ function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, 
           {!chat.in_claude && <IconChat />}
           <span className="q-t">
             <b className={chat.unread ? 'new' : undefined}>{row.title}</b>
-            <small><OrgDot org={o} />{next && !small ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {chat.in_claude ? <span className="q-out">Opens in Claude <IconOut /></span> : small || !chat.last ? 'Claude chat' : chat.last.replace(/[*_`#]|\[\d+\]\([^)]*\)/g, '')}</small>
+            <small><OrgDot org={o} />{next && !small ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {chat.in_claude ? <span className="q-out">{chat.url ? 'Opens in Claude' : 'Press send in Claude'} <IconOut /></span> : small || !chat.last ? 'Claude chat' : chat.last.replace(/[*_`#]|\[\d+\]\([^)]*\)/g, '')}</small>
           </span>
           {news && <span className="q-news">{news}</span>}
         </button>
@@ -451,6 +451,12 @@ export function AddForm({ q, list, queues, order, inputRef, compact, project, pr
     if (chatting) {
       if (chats.blocked || !said) return
       let r = null
+      if (chats.engine === 'app') {
+        // The note keeps the whole message, in case you need to send it again.
+        if (said !== row.title) row.note = said
+        if (await chats.inApp(null, said, async () => (r = await list.add(row)))) { setTitle(''); setKind('task') } else if (r) list.remove(r.id)
+        return
+      }
       if (chats.engine === 'claude') {
         if (await chats.inClaude(null, said, async () => (r = await list.add(row)))) { setTitle(''); setKind('task') } else if (r) list.remove(r.id)
         return
@@ -484,7 +490,7 @@ export function AddForm({ q, list, queues, order, inputRef, compact, project, pr
       {projects?.ready && !chatting && <ProjectSelect projects={projects} value={projectId} orgId={orgId} onPick={(p) => { setProjectId(p?.id || ''); if (p) setOrgId(p.org_id) }} />}
       {children}
       {!chatting && <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />}
-      <button className="btn primary" disabled={chatting && (!chats.usable || !title.trim() || files.busy)}>{chatting ? (chats.engine === 'claude' ? 'Start in Claude' : 'Start chat') : isQueue(q) ? 'Add to back' : 'Add'}</button>
+      <button className="btn primary" disabled={chatting && (!chats.usable || !title.trim() || files.busy)}>{chatting ? (chats.engine === 'own' ? 'Start chat' : 'Start in Claude') : isQueue(q) ? 'Add to back' : 'Add'}</button>
       {isQueue(q) && queues.ready && !chatting && <button type="button" className="btn ghost" onClick={pushFront}>Push to front</button>}
       {compact && <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Close</button>}
     </form>

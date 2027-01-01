@@ -32,7 +32,7 @@ export const INSIGHTS = {
       ['An agent\'s row has Review instead of a tick', 'So its work can\'t be waved through by accident.', '30 Dec 2026'],
       ['A chat opens in place of the list', 'There\'s already a menu on the left and Today can open on the right. You can choose the side or a dialog instead.', '1 Jan 2027'],
       ['Asking Claude about a task turns it into a chat', 'So there\'s one entry for one thing, and it keeps its place.', '1 Jan 2027'],
-      ['Two kinds of chat, with a beta switch', 'One stays in the inbox but isn\'t your Claude account. The other is, but Claude can\'t be shown inside another site. Trying both shows which matters more.', '1 Jan 2027'],
+      ['Three kinds of chat, with a beta switch', 'One stays in the inbox but isn\'t your Claude account. The other is, but Claude can\'t be shown inside another site. Trying them shows which matters more. The app needs you to press send, but its chats sit with your others.', '1 Jan 2027'],
       ['Claude suggests tasks, and you add them', 'Nothing gets into your inbox from a chat without you.', '1 Jan 2027'],
       ['Chats and agents have separate weekly limits', 'A long chat can\'t stop your agents.', '1 Jan 2027'],
       ['It has its own place in the main menu, not a panel on the dashboard', 'It\'s one press away from anywhere.', '30 Dec 2026'],

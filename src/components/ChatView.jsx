@@ -89,7 +89,7 @@ export default function ChatView({ row, chat, chats, place, where, back, onPlace
           <button type="button" className="s-ico" aria-label="Chat options" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><IconSliders /></button>
           {menu && (
             <div className="menu" role="menu" aria-label="Chat options">
-              {(chats.claudeReady || chat.url) && <><button type="button" role="menuitem" onClick={() => { setMenu(false); chats.inClaude(row, chat.url ? '' : 'Carry on from here.') }}><IconOut />{chat.url ? 'Open in Claude' : 'Carry on in Claude'}</button><div className="menu-sep" /></>}
+              {(chats.claudeReady || chat.url) && <><button type="button" role="menuitem" onClick={() => { setMenu(false); if (chats.engine === 'app' && !chat.url) chats.inApp(row, 'Carry on from here.'); else chats.inClaude(row, chat.url ? '' : 'Carry on from here.') }}><IconOut />{chat.url ? 'Open in Claude' : 'Carry on in Claude'}</button><div className="menu-sep" /></>}
               <div className="q-head chat-places">Chats open</div>
               <div className="chat-places">{CHAT_PLACES.map((p) => <button key={p.id} type="button" role="menuitemradio" aria-checked={p.id === place} onClick={() => { setMenu(false); onPlace(p.id) }}>{p.label}{p.id === place && <span className="menu-check"><IconTick /></span>}</button>)}</div>
               <div className="menu-sep" /><button type="button" role="menuitem" onClick={() => { setMenu(false); onSettings() }}>Inbox settings</button>

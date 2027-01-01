@@ -1,0 +1,25 @@
+import { onPhone } from './claudeWindow.js'
+
+const MOST = 13000 // Claude keeps about the first 14,000 characters of a link's message
+
+// What goes in the message box in the Claude app: your message, then how to put the chat's link on the inbox row.
+// `said` is the chat so far, in Endometer. If it's too long the oldest goes first. `link` is { project, user }, or null in the demo.
+export function appMessage({ row, org, message, said = [], link }) {
+  const foot = link ? `\n\n---\nThis is from my inbox in Endometer${org ? ` (${org})` : ''}. Before you answer, link this chat to it. With my Supabase connector, run this on project ${link.project}, putting the value of $CLAUDE_CODE_REMOTE_SESSION_ID in place of CHAT_ID:\n\nselect public.link_claude_chat('${row.id}', 'CHAT_ID', '${link.user}');\n\nOnly mention this if it doesn't work.` : ''
+  let left = MOST - message.length - foot.length - 100
+  const kept = []
+  for (const m of [...said].reverse()) {
+    const line = `${m.by_claude ? 'Claude' : 'Me'}: ${m.body}`
+    if (!m.body) continue
+    if ((left -= line.length + 2) < 0) break
+    kept.unshift(line)
+  }
+  return `${message}${kept.length ? `\n\nThe chat so far, in Endometer:\n\n${kept.join('\n\n')}` : ''}${foot}`
+}
+
+// Opens the Claude app with a message ready to send. Links can't send it for you. On phones Claude only documents one for its Code tab.
+export function openClaudeApp(text) {
+  const a = document.createElement('a')
+  a.href = `${onPhone() ? 'claude://code/new' : 'claude://claude.ai/new'}?q=${encodeURIComponent(text)}`
+  document.body.append(a); a.click(); a.remove()
+}

@@ -6,7 +6,7 @@ export const CHAT_PLACES = [
   { id: 'side', label: 'At the side', text: 'The list stays on the left' },
   { id: 'dialog', label: 'In a centred dialog', text: 'The chat opens over the page' },
 ]
-const KEYS = { view: ['endometer-inbox-view', ['tabs', 'side']], chats: ['endometer-chat-place', CHAT_PLACES.map((p) => p.id)], engine: ['endometer-chat-engine', ['own', 'claude']] }
+const KEYS = { view: ['endometer-inbox-view', ['tabs', 'side']], chats: ['endometer-chat-place', CHAT_PLACES.map((p) => p.id)], engine: ['endometer-chat-engine', ['own', 'claude', 'app']] }
 const CHANGED = 'endometer-inbox-prefs'
 const memory = {} // for when the browser won't store anything
 function read(k) {
@@ -17,7 +17,7 @@ function read(k) {
 }
 const all = () => ({ view: read('view'), chats: read('chats'), engine: read('engine') })
 
-// { view, chats, engine, set(patch) }. engine is the beta switch: new chats in Endometer ('own') or in Claude itself ('claude'). Everywhere it's used stays in step.
+// { view, chats, engine, set(patch) }. engine is the beta switch: new chats in Endometer ('own'), in a Claude window ('claude') or in the Claude app ('app'). Everywhere it's used stays in step.
 export function useInboxPrefs() {
   const [prefs, setPrefs] = useState(all)
   useEffect(() => { const go = () => setPrefs(all()); addEventListener(CHANGED, go); return () => removeEventListener(CHANGED, go) }, [])
