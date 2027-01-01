@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { useAgentNews } from './agents.js'
-import { appMessage, openClaudeApp } from './claudeApp.js'
+import { appMessage, openClaudeApp, reopenInApp } from './claudeApp.js'
 import { claudeWindow, onPhone } from './claudeWindow.js'
 import { useInboxPrefs } from './inboxPrefs.js'
 import { useApp } from '../App.jsx'
@@ -77,6 +77,7 @@ export function useChats() {
     // `anew` swaps the chat it has for a new one. True if there's a chat at the end of it.
     async inClaude(row, message = '', make, anew) {
       const url = of(row)?.url, key = row?.id || 'new'
+      if (url && !anew && engine === 'app') { reopenInApp(url); return true }
       if (url && !anew) { if (!claudeWindow(key, place, url)) notify('Your browser blocked the window. Allow pop-ups for Endometer, then try again.'); return true }
       const phone = onPhone(), w = phone ? null : claudeWindow(key, place, '', anew)
       try {
