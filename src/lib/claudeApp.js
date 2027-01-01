@@ -18,8 +18,13 @@ export function appMessage({ row, org, message, said = [], link }) {
 }
 
 // Opens the Claude app with a message ready to send. Links can't send it for you. On phones Claude only documents one for its Code tab.
-export function openClaudeApp(text) {
+export const openClaudeApp = (text) => go(`${onPhone() ? 'claude://code/new' : 'claude://claude.ai/new'}?q=${encodeURIComponent(text)}`)
+
+// Opens a chat there from its claude.ai link. On a computer, Claude shows an Open the chat button first if it's a /code/ link to an ordinary chat.
+export const reopenInApp = (url) => go(onPhone() ? url.replace('https://claude.ai/code/', 'claude://code/') : url.replace('https://', 'claude://'))
+
+function go(href) {
   const a = document.createElement('a')
-  a.href = `${onPhone() ? 'claude://code/new' : 'claude://claude.ai/new'}?q=${encodeURIComponent(text)}`
+  a.href = href
   document.body.append(a); a.click(); a.remove()
 }
