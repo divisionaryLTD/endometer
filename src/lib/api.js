@@ -114,14 +114,16 @@ async function forgetDevice() {
 const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'insights', 'corner', 'to_inbox'] // each only once its SQL has been run
 const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
 
-async function callAgent(method, body) {
+const callAgent = (method, body) => callServer('/api/agent', method, body, 'Couldn\'t reach the agents. Try again.')
+const callChat = (method, body) => callServer('/api/chat', method, body, 'Couldn\'t reach Claude. Try again.')
+async function callServer(path, method, body, sorry) {
   const { data } = await supabase.auth.getSession()
   let r
   try {
-    r = await fetch('/api/agent', { method, headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
+    r = await fetch(path, { method, headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   } catch { throw new Error('Lost the connection. Try again.') }
   const j = await r.json().catch(() => null)
-  if (!r.ok || !j) throw new Error(j?.error || 'Couldn\'t reach the agents. Try again.')
+  if (!r.ok || !j) throw new Error(j?.error || sorry)
   return j
 }
 
@@ -281,6 +283,20 @@ const remote = {
   async againAgent(run, note, change) { return checkTable('agent', await supabase.rpc('again_agent_run', { p_run: run, p_note: note || null, p_change: !!change })) },
   async agentSetup() { return callAgent('GET') },
   async workAgent(run) { return (await callAgent('POST', { run })).run },
+
+  // Claude chats on inbox rows: see src/lib/chats.js. Null until the chats SQL has been run.
+  async listChats() {
+    const res = await supabase.from('inbox_chats').select('*').order('created_at', { ascending: false }).limit(1000)
+    if (['42P01', 'PGRST205'].includes(res.error?.code)) return null
+    return check(res)
+  },
+  // The newest 200, oldest first.
+  async listChatMessages(row) { return check(await supabase.from('inbox_chat_messages').select('*').eq('inbox_id', row).order('created_at', { ascending: false }).limit(200)).reverse() },
+  async startChat(row) { return check(await supabase.rpc('start_inbox_chat', { p_row: row })) },
+  async readChat(row) { check(await supabase.from('inbox_chats').update({ unread: false }).eq('inbox_id', row)) },
+  async addChatTasks(message, picks) { return check(await supabase.rpc('add_chat_tasks', { p_message: message, p_picks: picks })) },
+  async chatSetup() { return callChat('GET') },
+  async askChat(row, message) { return callChat('POST', { row, message }) },
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
@@ -641,7 +657,7 @@ const local = {
   },
   async remove(table, id) {
     mem[table] = db()[table].filter((r) => r.id !== id)
-    if (table === 'inbox') endRuns(id)
+    if (table === 'inbox') { endRuns(id); for (const t of ['chats', 'chat_messages']) if (mem[t]) mem[t] = mem[t].filter((c) => c.inbox_id !== id) }
     if (table === 'agents') mem.agent_modes = mem.agent_modes.filter((m) => m.agent_id !== id)
     if (table === 'agents' || table === 'agent_modes') {
       const gone = (m) => m && !mem.agent_modes.some((x) => x.id === m)
@@ -686,6 +702,38 @@ const local = {
   async againAgent(id, note, change) { const r = openRun(id), n = queueAgent(change ? r.wants_id : r.mode_id, 'again', r.inbox_id, note); if (!n) throw new Error('That agent is paused, or the mode has been deleted.'); r.status = 'closed'; dropCard(`agent:${id}`); commit(); return later(n) },
   async agentSetup() { return { allowed: true, ready: true, limit: 500 } },
   async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); if (r?.status === 'queued') { agentCard(r, 'starts', 'busy', 'is running', `In ${r.mode.title}`, 'View run'); commit() } await new Promise((d) => setTimeout(d, 4000)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
+
+  // No Claude in the demo, so replies are made up.
+  async listChats() { return later(db().chats ||= []) },
+  async listChatMessages(row) { return later((db().chat_messages ||= []).filter((m) => m.inbox_id === row)) },
+  async startChat(row) {
+    const i = db().inbox.find((x) => x.id === row), list = (mem.chats ||= [])
+    let c = list.find((x) => x.inbox_id === row)
+    if (!c) list.push(c = { inbox_id: row, org_id: i.org_id, status: 'idle', asked_at: null, problem: null, unread: false, last: null, created_at: now(), updated_at: now() })
+    i.by_agent = true; commit(); return later(c)
+  },
+  async readChat(row) { const c = db().chats.find((x) => x.inbox_id === row); if (c) c.unread = false; commit() },
+  async addChatTasks(message, picks) {
+    const m = db().chat_messages.find((x) => x.id === message), org_id = mem.chats.find((c) => c.inbox_id === m.inbox_id).org_id, top = Date.now() / 1000
+    m.tasks.forEach((t, n) => {
+      t.state = picks.includes(n) ? 'added' : 'no'
+      if (picks.includes(n)) mem.inbox.push({ id: uid(), org_id, title: t.title, note: t.note, due: t.due, bucket: 'attention', queue_id: null, done: false, by_agent: true, position: top - n * 0.01, created_at: now(), updated_at: now() })
+    })
+    commit(); return later(m)
+  },
+  async chatSetup() { return { allowed: true, ready: true, limit: 500 } },
+  async askChat(row, message) {
+    const say = (by_claude, body, tasks = []) => (mem.chat_messages ||= []).push({ id: uid(), inbox_id: row, by_claude, body, tasks, created_at: now() })
+    const c = db().chats.find((x) => x.inbox_id === row)
+    if (message) say(false, message)
+    Object.assign(c, { status: 'replying', asked_at: now(), unread: false, last: message || c.last, updated_at: now() }); commit()
+    await new Promise((d) => setTimeout(d, 1500))
+    if (!mem.chats.includes(c)) return // removed meanwhile
+    const first = mem.chat_messages.filter((m) => m.inbox_id === row && m.by_claude).length === 0
+    say(true, first ? 'This is an example, made without Claude, as this is the demo. On the live site Claude reads your message and answers here.\n\nIt can also suggest tasks like these. Untick any you don\'t want.' : 'Another made-up reply, as this is the demo.',
+      first ? ['Example: list what you need to know', 'Example: ask the customer', 'Example: write the quote'].map((title) => ({ title, note: null, due: null })) : [])
+    Object.assign(c, { status: 'idle', unread: true, last: mem.chat_messages.at(-1).body.slice(0, 200), updated_at: now() }); commit()
+  },
 
   async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
   async addNote(day, body) { const x = { id: uid(), day, body: body.trim().slice(0, 2000), created_at: now() }; (db().day_notes ||= []).push(x); commit(); return later(x) },

@@ -21,7 +21,7 @@ export const INSIGHTS = {
   inbox: {
     idea: 'Everything lands in one place first. Queues are where it goes once you\'ve decided what kind of thing it is.',
     flow: ['It lands in the inbox', 'You move it to a queue', 'You work each queue from the top', 'You tick it off'],
-    numbers: [['7 secs', 'to press Undo']],
+    numbers: [['7 secs', 'to press Undo'], ['£5', 'the most chats cost in 7 days, unless you change it']],
     decisions: [
       ['Queues are ordered, with the next one highlighted', 'You only have to do the top one, not choose from a list each time.', '24 Dec 2026'],
       ['The inbox shows the newest first, but queues start with the oldest', 'New arrivals need sorting. Queued things have waited longest.', '24 Dec 2026'],
@@ -30,9 +30,13 @@ export const INSIGHTS = {
       ['Groups hold queues, never tasks', 'So there\'s no extra place to check. The number on a group is everything waiting in its queues.', '31 Dec 2026'],
       ['Some tasks tick themselves off', 'Ones Endometer added, like fixing the bank feed, go once that\'s sorted.', '30 Dec 2026'],
       ['An agent\'s row has Review instead of a tick', 'So its work can\'t be waved through by accident.', '30 Dec 2026'],
+      ['A chat opens in place of the list', 'There\'s already a menu on the left and Today can open on the right. You can choose the side or a dialog instead.', '1 Jan 2027'],
+      ['Asking Claude about a task turns it into a chat', 'So there\'s one entry for one thing, and it keeps its place.', '1 Jan 2027'],
+      ['Claude suggests tasks, and you add them', 'Nothing gets into your inbox from a chat without you.', '1 Jan 2027'],
+      ['Chats and agents have separate weekly limits', 'A long chat can\'t stop your agents.', '1 Jan 2027'],
       ['It has its own place in the main menu, not a panel on the dashboard', 'It\'s one press away from anywhere.', '30 Dec 2026'],
     ],
-    know: ['+ Add to inbox on the dashboard brings you here, ready to type.', 'Due notes like "Fri" are plain text, so they can\'t set off a reminder.', 'Deleting a queue sends what\'s in it back to the inbox.', 'A queue can belong to one organisation or show for all of them. Only ones with an organisation can go in a group.', 'Deleting a group keeps its queues. A queue that changes organisation leaves its group.', 'Queues are yours alone, even in an organisation you share.'],
+    know: ['+ Add to inbox on the dashboard brings you here, ready to type.', 'Claude only sees the chat\'s own organisation, and never Money. Your chats are private to you.', 'Removing a chat deletes what was said. Marking it done keeps it.', 'The view and where chats open are saved on each device.', 'Due notes like "Fri" are plain text, so they can\'t set off a reminder.', 'Deleting a queue sends what\'s in it back to the inbox.', 'A queue can belong to one organisation or show for all of them. Only ones with an organisation can go in a group.', 'Deleting a group keeps its queues. A queue that changes organisation leaves its group.', 'Queues are yours alone, even in an organisation you share.'],
   },
   schedule: {
     idea: 'Today as a list you tick off: what\'s in the calendar, plus the routine things that would only clutter it.',

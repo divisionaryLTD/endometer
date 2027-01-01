@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { INBOX, nowPos, rowsIn } from '../lib/useQueues.js'
-import { IconChevron, IconGrip, IconInbox } from './Icons.jsx'
+import { IconChat, IconChevron, IconGrip, IconInbox, IconSliders } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 import ProcessTag from './ProcessTag.jsx'
@@ -11,18 +11,18 @@ import AgentReview from './AgentReview.jsx'
 import { AgentIcon } from './AgentParts.jsx'
 import { headline, nameOf } from '../lib/agentModes.js'
 import ProjectSelect from './ProjectSelect.jsx'
+import ChatView, { ChatBlocked } from './ChatView.jsx'
+import { useInboxPrefs } from '../lib/inboxPrefs.js'
 import { useKept } from '../lib/useKept.js'
 
-const VIEW_KEY = 'endometer-inbox-view'
 const PICKS = ['Calls to return', 'Quotes to send', 'Errands', 'Things to buy']
 const isQueue = (q) => q.id !== 'inbox'
-const saved = () => { try { return localStorage.getItem(VIEW_KEY) === 'side' ? 'side' : 'tabs' } catch { return 'tabs' } }
 
 // The Inbox page: the main inbox, plus as many queues as you like.
 // Two views of the same thing: Tabs (one list at a time) and Side by side (a column each).
-export default function InboxQueues({ list, queues, projects, processes, agents, focusAdd, show, onOpenProject, onOpenProcess }) {
+export default function InboxQueues({ list, queues, projects, processes, agents, chats, onSettings, focusAdd, show, onOpenProject, onOpenProcess }) {
   const { org, orgs, notify } = useApp()
-  const [view, setViewState] = useState(saved)
+  const prefs = useInboxPrefs(), { view } = prefs
   const [sel, setSel] = useKept('inbox-queue', 'inbox')
   const [panel, setPanel] = useState('') // '', 'new' or 'manage'
   const [newIn, setNewIn] = useState('') // the group a new queue is for
@@ -32,16 +32,17 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const [drag, setDrag] = useState(null) // id of the row being dragged
   const [over, setOver] = useState(null) // what it's over: a row id, or q: and a queue id
   const [menu, setMenu] = useState(null) // { id, el } of the open Move menu. With projects: true it's choosing a project
+  const [chatId, setChatId] = useKept('inbox-chat', null) // id of the row whose chat is open
   const [review, setReview] = useState(null) // id of the row whose agent you're answering
-  const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, or a project id
+  const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, 'chats' for Claude chats, or a project id
   const inboxInput = useRef(null)
 
-  const setView = (v) => { setViewState(v); setMenu(null); try { localStorage.setItem(VIEW_KEY, v) } catch { /* storage off */ } }
+  const setView = (v) => { prefs.set({ view: v }); setMenu(null) }
 
   // + Add to inbox at the top of the page
   useEffect(() => {
     if (!focusAdd) return
-    setSel('inbox'); setPanel(''); setOpened(null)
+    setSel('inbox'); setPanel(''); setOpened(null); if (prefs.chats !== 'side' || innerWidth <= 760) setChatId(null)
     const t = setTimeout(() => inboxInput.current?.focus({ preventScroll: true }), 350)
     return () => clearTimeout(t)
   }, [focusAdd])
@@ -53,8 +54,8 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const all = [INBOX, ...queues.queues]
   const inQueue = (id) => rowsIn(rows, queues, id)
   // What's in view: the same, less anything the project filter leaves out.
-  const filter = only === 'none' || only === 'steps' || only === 'agents' || projects.byId(only) ? only : ''
-  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'agents' ? !!agents.waiting(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
+  const filter = only === 'none' || only === 'steps' || only === 'agents' || only === 'chats' || projects.byId(only) ? only : ''
+  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'agents' ? !!agents.waiting(r) : filter === 'chats' ? !!chats.of(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
   const visible = (id) => inQueue(id).filter(inView)
   const visibleDone = (id) => rowsIn(rows, queues, id, true).filter(inView)
   // A queue for another organisation still shows if something in view is waiting in it, so nothing goes missing.
@@ -109,7 +110,15 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   }
   const finish = (row) => (agents.waiting(row) ? setReview(row.id) : processes.stepInfo(row) ? processes.finish(row) : projects.finish(row))
   const putBack = (row) => (processes.stepInfo(row) ? processes.putBack(row) : list.update(row.id, { done: false }))
-  const removeRow = (row) => { list.remove(row.id); notify('Removed', () => list.add(row).catch(() => {})) }
+  const openChat = (row) => { setMenu(null); setChatId(row.id) }
+  // Turns a task into a chat about it. It keeps its place.
+  const askAbout = async (row) => { if (await chats.start(row.id)) openChat(row) }
+  const canAsk = (row) => chats.usable && !chats.of(row) && !row.about && !processes.stepInfo(row) && !agents.runFor(row)
+  const removeRow = (row) => {
+    // A chat can't be put back, so it asks first.
+    if (chats.of(row)) { if (window.confirm(`Remove "${row.title}"? Its chat with Claude goes too, and can't be undone.`)) list.remove(row.id); return }
+    list.remove(row.id); notify('Removed', () => list.add(row).catch(() => {}))
+  }
 
   const stop = () => { setDrag(null); setOver(null); if (drag) setOpened(null) }
   // Dragging something onto a group opens it, so you can drop it on the right queue.
@@ -124,7 +133,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     place(row, q, target, target && from > -1 && from < order.indexOf(target)) // dragged down the same list: lands below
   }
   const rowProps = (row, q, k) => ({
-    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
+    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), chat: chats.of(row), replying: chats.replying(chats.of(row)), chatOpen: !!chat && chatId === row.id, slim: !!chat, onChat: () => openChat(row), onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
     menuOpen: menu?.id === row.id, onDone: () => finish(row), onMenu: (e) => setMenu(menu?.id === row.id ? null : { id: row.id, el: e.currentTarget }),
     drag: {
       draggable: true, onDragEnd: stop, onDragOver: hover(row.id), onDrop: dropOn(q, row),
@@ -164,7 +173,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       mine.push({ label: p ? 'Change project…' : 'Add to project…', run: () => setMenu({ ...menu, projects: true }) })
       if (p) mine.push({ label: 'Remove from project', run: () => projects.link(row, null) })
     }
-    return [...places, mine, more]
+    return [canAsk(row) ? [{ label: 'Ask Claude about this', icon: <IconChat size={18} />, run: () => askAbout(row) }] : [], ...places, mine, more]
   }
 
   async function removeQueue(q) {
@@ -192,6 +201,12 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     if (first) { setSel(first.id); setOpened(null) } else setOpened(g.id)
   }
 
+  const chatRow = rows.find((r) => r.id === chatId && !r.done), chat = chats.of(chatRow)
+  const fresh = rows.find((r) => !r.done && r.id !== chatId && chats.of(r)?.unread)
+  const queueOf = (row) => all.find((q) => q.id === queues.find(row)) || INBOX
+  const chatView = chat && <ChatView key={chatRow.id} row={chatRow} chat={chat} chats={chats} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
+    onPlace={(p) => prefs.set({ chats: p })} onSettings={onSettings} onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} onAdded={list.reload} />
+
   const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
   const newButton = <button type="button" className="q-new" onClick={() => startNew(view === 'side' && groups.some((g) => g.id === side) ? side : '')} disabled={!queues.ready}>{queues.groupsReady ? '+ New' : '+ New queue'}</button>
   const queueTab = (q) => (
@@ -200,9 +215,13 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       {!isQueue(q) && <IconInbox />}{q.name}<span className="n">{visible(q.id).length}</span>
     </button>
   )
-  const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
+  const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} chats={chats} onChat={(row, text) => { openChat(row); chats.ask(row.id, text) }} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
+
+  // In place of the list, the chat is all there is until you go back.
+  if (chatView && prefs.chats === 'place') return chatView
 
   return (
+    <div className={chatView && prefs.chats === 'side' ? 'chat-split' : undefined}>
     <div className="stack">
       <div className="row between wrap q-bar">
         <div className="seg q-view" role="group" aria-label="View">
@@ -210,16 +229,18 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
           <button type="button" aria-pressed={view === 'side'} onClick={() => setView('side')}>Side by side</button>
         </div>
         <div className="row wrap">
-        {((projects.ready && projects.all.length > 0) || processes.all.length > 0 || agents.all.length > 0) && (
+        {((projects.ready && projects.all.length > 0) || processes.all.length > 0 || agents.all.length > 0 || chats.any) && (
           <select className="input pj-filter" aria-label="Show tasks for" value={filter} onChange={(e) => { setOnly(e.target.value); setMenu(null) }}>
             <option value="">All tasks</option>
             {projects.ready && <option value="none">No project</option>}
             {processes.all.length > 0 && <option value="steps">Process steps</option>}
             {agents.all.length > 0 && <option value="agents">From agents</option>}
+            {chats.any && <option value="chats">Claude chats</option>}
             {projects.ready && projects.all.filter((p) => p.status !== 'done' || p.id === filter).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         )}
         {queues.ready && <button type="button" className="btn ghost" aria-pressed={panel === 'manage'} onClick={() => setPanel(panel === 'manage' ? '' : 'manage')}>Manage<span className="q-word">queues</span>{hidden ? ` · ${hidden} hidden` : ''}</button>}
+        <button type="button" className="btn ghost in-set" aria-haspopup="dialog" onClick={onSettings}><IconSliders /> Settings</button>
         </div>
       </div>
 
@@ -306,6 +327,8 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       {asking && <AgentReview key={asking.id} run={asking} agents={agents} step={processes.stepInfo(rows.find((r) => r.id === review))} onClose={() => setReview(null)} />}
       {menu && <Menu key={menu.projects ? 'projects' : 'move'} el={menu.el} groups={menuItems()} onClose={() => setMenu(null)} />}
     </div>
+    {chatView}
+    </div>
   )
 }
 
@@ -319,9 +342,27 @@ function Tabs({ current, label = 'Inbox and queues', children }) {
   return <div className="q-tabs" role="group" aria-label={label} ref={ref}>{children}</div>
 }
 
-function Row({ row, project, step, run, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
+function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
   const { orgById } = useApp()
   const o = orgById(row.org_id)
+  if (chat) {
+    const news = replying ? 'Replying' : chat.status === 'failed' ? 'Needs another go' : chat.unread ? 'New reply' : '', small = card || slim
+    return (
+      <div className={`q-row q-chat${card ? ' q-card' : ''}${next ? ' next' : ''}${over ? ' over' : ''}${fading ? ' fading' : ''}${chatOpen ? ' open' : ''}`} {...drag}>
+        {!card && <IconGrip />}
+        {n > 0 && <span className="q-n">{n}</span>}
+        <button type="button" className="q-open" aria-expanded={chatOpen} onClick={onChat}>
+          <IconChat />
+          <span className="q-t">
+            <b className={chat.unread ? 'new' : undefined}>{row.title}</b>
+            <small><OrgDot org={o} />{next && !small ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {small || !chat.last ? 'Claude chat' : chat.last}</small>
+          </span>
+          {news && <span className="q-news">{news}</span>}
+        </button>
+        <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
+      </div>
+    )
+  }
   return (
     <div className={`q-row${card ? ' q-card' : ''}${next ? ' next' : ''}${over ? ' over' : ''}${fading ? ' fading' : ''}`} {...drag}>
       {!card && <IconGrip />}
@@ -369,30 +410,40 @@ function Menu({ el, groups, onClose }) {
     <div className="menu q-menu" role="menu" ref={ref} style={pos}>
       {groups.map((g, i) => g.length > 0 && (
         <div key={i}>{groups.slice(0, i).some((x) => x.length > 0) && <div className="menu-sep" />}
-          {g.map((x, k) => (x.head ? <div key={k} className="q-head">{x.head}</div> : <button key={k} type="button" role="menuitem" onClick={() => { onClose(); x.run() }}>{x.org && <OrgDot org={x.org} />}{x.label}</button>))}
+          {g.map((x, k) => (x.head ? <div key={k} className="q-head">{x.head}</div> : <button key={k} type="button" role="menuitem" onClick={() => { onClose(); x.run() }}>{x.icon}{x.org && <OrgDot org={x.org} />}{x.label}</button>))}
         </div>
       ))}
     </div>, document.body)
 }
 
 // `project` adds everything to that one project. Otherwise `projects` offers a choice, beginning with `startIn`.
-export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, children }) {
+export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, chats, onChat, children }) {
   const { org } = useApp()
   const [open, setOpen] = useState(!compact)
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
+  const [kind, setKind] = useState('task') // or 'chat', where there's a choice
+  const chatting = !!chats && kind === 'chat'
   const [orgId, setOrgId] = useState(startIn?.org_id || q.org_id || '')
   const [projectId, setProjectId] = useState(startIn?.id || '')
   const own = useRef(null)
   const input = inputRef || own
 
   async function add(front) {
-    const row = { title, due, org_id: project?.org_id || org || orgId, ...queues.fieldsFor(q) }
+    const said = title.trim()
+    const row = { ...(chatting ? { title: shorten(said) } : { title, due }), org_id: project?.org_id || org || orgId, ...queues.fieldsFor(q) }
     const p = project || projects?.byId(projectId)
-    if (p) row.project_id = p.id
+    if (p && !chatting) row.project_id = p.id
     if (queues.ready) {
       const last = order[order.length - 1]?.position ?? 0
       row.position = front && order.length ? order[0].position - 1 : Math.max(nowPos(), (isQueue(q) ? last : order[0]?.position ?? 0) + 0.01)
+    }
+    if (chatting) {
+      if (chats.blocked || !said) return
+      const r = await list.add(row).catch(() => null) // shown as a toast
+      if (!r) return
+      if (await chats.start(r.id)) { setTitle(''); setKind('task'); onChat(r, said) } else list.remove(r.id)
+      return
     }
     try { await list.add(row); setTitle(''); setDue(''); input.current?.focus({ preventScroll: true }) } catch { /* shown as a toast */ }
   }
@@ -404,17 +455,28 @@ export function AddForm({ q, list, queues, order, inputRef, compact, project, pr
   }
   return (
     <form className="addrow q-add" onSubmit={(e) => { e.preventDefault(); add(false) }}>
-      <input ref={input} className="input grow" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isQueue(q) ? `Add to ${q.name}` : 'Something that needs doing'} aria-label={`Add to ${q.name}`} />
+      {chats && (
+        <div className="q-kind"><div className="seg" role="group" aria-label="What to add">
+          <button type="button" aria-pressed={!chatting} onClick={() => setKind('task')}>Task</button>
+          <button type="button" aria-pressed={chatting} onClick={() => setKind('chat')}><IconChat size={16} /> Claude chat</button>
+        </div></div>
+      )}
+      {chatting && chats.blocked && <ChatBlocked why={chats.blocked} />}
+      {chatting ? <textarea ref={input} className="input q-ask" required maxLength={10000} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you want to ask Claude?" aria-label="Message to Claude" />
+        : <input ref={input} className="input grow" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isQueue(q) ? `Add to ${q.name}` : 'Something that needs doing'} aria-label={`Add to ${q.name}`} />}
       {!project && <OrgSelect value={orgId} onChange={(id) => { setOrgId(id); if (projects?.byId(projectId)?.org_id !== id) setProjectId('') }} className="field inline" />}
-      {projects?.ready && <ProjectSelect projects={projects} value={projectId} orgId={orgId} onPick={(p) => { setProjectId(p?.id || ''); if (p) setOrgId(p.org_id) }} />}
+      {projects?.ready && !chatting && <ProjectSelect projects={projects} value={projectId} orgId={orgId} onPick={(p) => { setProjectId(p?.id || ''); if (p) setOrgId(p.org_id) }} />}
       {children}
-      <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />
-      <button className="btn primary">{isQueue(q) ? 'Add to back' : 'Add'}</button>
-      {isQueue(q) && queues.ready && <button type="button" className="btn ghost" onClick={pushFront}>Push to front</button>}
+      {!chatting && <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />}
+      <button className="btn primary" disabled={chatting && (!chats.usable || !title.trim())}>{chatting ? 'Start chat' : isQueue(q) ? 'Add to back' : 'Add'}</button>
+      {isQueue(q) && queues.ready && !chatting && <button type="button" className="btn ghost" onClick={pushFront}>Push to front</button>}
       {compact && <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Close</button>}
     </form>
   )
 }
+
+// A chat's first message makes its title.
+const shorten = (s) => { const line = s.split('\n')[0].trim(); return line.length > 80 ? `${line.slice(0, 77).trim()}…` : line }
 
 export function DoneList({ rows, onBack, onRemove, stepInfo, removeLabel = (r) => `Remove ${r.title}` }) {
   const [open, setOpen] = useState(false)

@@ -3,6 +3,7 @@ import { useApp } from '../../App.jsx'
 import { api, DEMO } from '../../lib/api.js'
 import OrgTile from '../../components/OrgTile.jsx'
 import OrgModal from '../../components/OrgModal.jsx'
+import InboxOptions from '../../components/InboxOptions.jsx'
 import PageHead from '../../components/Insights.jsx'
 
 export default function Settings() {
@@ -30,7 +31,7 @@ export default function Settings() {
 
   return (
     <div className="page">
-      <PageHead id="settings" title="Settings" sub="Organisations, display, your account and data" />
+      <PageHead id="settings" title="Settings" sub="Organisations, the inbox, display, your account and data" />
       <div className="cols">
         <section className="card">
           <h2>Organisations</h2>
@@ -43,6 +44,11 @@ export default function Settings() {
           )}
           <p className="note">Hiding takes an organisation out of the picker, your lists and the dashboard. Nothing is deleted, and you can show it again here. At least one has to stay showing.</p>
           <button type="button" className="btn ghost" style={{ marginTop: 10 }} onClick={() => setAdding(true)}>+ New organisation</button>
+        </section>
+
+        <section className="card io">
+          <h2>Inbox</h2>
+          <InboxOptions />
         </section>
 
         <section className="card">

@@ -37,6 +37,8 @@ export const FEATURE_GROUPS = [
     { id: 'queue-groups', name: 'Queue groups', desc: 'Keep an organisation\'s related queues together, like 10X. Open one to see its queues, or show just that group side by side.' },
     { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
     { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
+    { id: 'inbox-chats', name: 'Claude chats', desc: 'Chat with Claude in the inbox, about anything or a task you already have. It can look at that organisation\'s tasks, projects and Status, and suggest tasks for you to add.' },
+    { id: 'inbox-settings', name: 'Inbox settings', desc: 'Choose the view, and whether a chat opens in place of the list, at the side or in a centred dialog.' },
     { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
   ] },
   { name: 'Admin', to: '/more/admin', features: [

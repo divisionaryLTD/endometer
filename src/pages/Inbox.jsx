@@ -5,8 +5,11 @@ import { useQueues } from '../lib/useQueues.js'
 import { useProjects } from '../lib/useProjects.js'
 import { useProcesses } from '../lib/useProcesses.js'
 import { useAgentNews, useAgents } from '../lib/agents.js'
+import { useChats } from '../lib/chats.js'
 import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
 import InboxQueues from '../components/InboxQueues.jsx'
+import { InboxSettings } from '../components/InboxOptions.jsx'
+import { IconSliders } from '../components/Icons.jsx'
 
 export default function Inbox() {
   const inbox = useList('inbox')
@@ -15,10 +18,12 @@ export default function Inbox() {
   const projects = useProjects(items, inbox)
   const processes = useProcesses(items, inbox, queues)
   const agents = useAgents()
+  const chats = useChats()
   useAgentNews(processes.reload) // reloads the inbox too
   // Leaves out steps an agent is busy with: they only show if it needs you.
   const inboxNow = { ...inbox, rows: inbox.rows?.filter((r) => !agents.working(r)) }
   const [why, setWhy] = useState(false)
+  const [settings, setSettings] = useState(false)
   const [focusAdd, setFocusAdd] = useState(0) // goes up each time + Add to inbox is pressed
   const [show, setShow] = useState(null)
   const navigate = useNavigate()
@@ -38,11 +43,15 @@ export default function Inbox() {
     <div className="page">
       <div className="top">
         <div><InsightTitle id="inbox" open={why} onToggle={() => setWhy(!why)}>Inbox</InsightTitle><p className="sub">Where things land, and the queues you sort them into</p></div>
-        <button className="btn primary" type="button" onClick={() => setFocusAdd((n) => n + 1)}>+ Add to inbox</button>
+        <div className="row">
+          <button className="btn ghost in-set phone" type="button" aria-label="Inbox settings" aria-haspopup="dialog" onClick={() => setSettings(true)}><IconSliders /></button>
+          <button className="btn primary" type="button" onClick={() => setFocusAdd((n) => n + 1)}>+ Add to inbox</button>
+        </div>
       </div>
       {why && <InsightPanel id="inbox" title="Inbox" onClose={() => setWhy(false)} />}
-      <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} focusAdd={focusAdd} show={show}
+      <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} chats={chats} onSettings={() => setSettings(true)} focusAdd={focusAdd} show={show}
         onOpenProject={openInDash('projects')} onOpenProcess={openInDash('processes')} />
+      {settings && <InboxSettings onClose={() => setSettings(false)} />}
     </div>
   )
 }
