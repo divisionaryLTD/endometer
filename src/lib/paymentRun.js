@@ -12,7 +12,7 @@ const dayOn = (month, d) => `${month}-${String(Math.min(Math.max(1, d), daysIn(m
 // A credit card isn't money you have, so it's left out. Paying one off is a bill like any other.
 const isCard = (name) => /\b(card|credit|amex|visa|mastercard)\b/i.test(name)
 // Moving money between your own accounts, and the bank's own charges, aren't bills to line up.
-const isOwn = (x) => /\b(internal transfer|transfer|savings?|interest|transaction fee)\b/i.test(x.name)
+export const isOwn = (x) => /\b(internal transfer|transfer|savings?|interest|transaction fee)\b/i.test(x.name)
 
 // The accounts to pay from, with their balances. One from the bank goes by its id there, as that's what payments are filed under.
 export function cashAccounts(rows, from) {
@@ -82,11 +82,12 @@ export function settledNow(shown) {
 export const settingFor = (map, auto, at, accounts) => map?.[at] ?? (at ? auto?.[at] || 0 : accounts.reduce((n, a) => n + (map?.[a.id] ?? auto?.[a.id] ?? 0), 0))
 
 // One month in order. at is an account's id, or '' for all of them together.
-function monthRun(month, start, ctx, at) {
+// Scenarios uses it too: ctx.tweak changes what's due, and ctx.daily gives what goes out each day on top.
+export function monthRun(month, start, ctx, at) {
   const plan = ctx.plans[month] || {}, now = month === monthNow(), from = now ? +today().slice(8) : 1, end = daysIn(month)
   const where = (x) => ctx.settings.account?.[x.id.split(':').slice(0, 2).join(':')] || x.account || ''
   const planned = (plan.planned || []).map((p) => ({ id: p.id, name: p.name, amt: Number(p.amt) || 0, usual: p.day, day: p.day, planned: true }))
-  const every = [...itemsIn(month, ctx), ...planned].map((x) => {
+  const due = itemsIn(month, ctx), every = [...(ctx.tweak ? ctx.tweak(month, due) : due), ...planned].map((x) => {
     const account = where(x), chosen = plan.in?.[x.id]
     return { ...x, account, isIn: x.amt > 0 || !!x.planned, card: ctx.cards.some((c) => c.id === account), day: Math.min(end, Math.max(from, plan.days?.[x.id] ?? x.day)), left: chosen === undefined ? !!x.why : !chosen }
   }).filter((x) => !x.card) // paid by credit card, so it doesn't leave your accounts until you pay the card
@@ -95,7 +96,7 @@ function monthRun(month, start, ctx, at) {
   // The same day: in the order you've put them, otherwise money out first, to be on the safe side.
   const sort = (a, b) => a.day - b.day || (place.has(a.id) && place.has(b.id) ? place.get(a.id) - place.get(b.id) : 0) || (a.isIn - b.isIn) || a.amt - b.amt
   const list = mine.filter((x) => !x.left).sort(sort)
-  const daily = settingFor(ctx.settings.everyday, ctx.auto, at, ctx.accounts) / 7
+  const daily = ctx.daily ? ctx.daily(month) : settingFor(ctx.settings.everyday, ctx.auto, at, ctx.accounts) / 7
   const floor = -settingFor(ctx.settings.overdraft, {}, at, ctx.accounts), spare = ctx.settings.spare ?? 50
   const kind = (b) => (b < floor ? 'short' : b < floor + spare ? 'tight' : 'ok')
   let bal = start

@@ -1261,3 +1261,89 @@ button.rm-row:hover { background: var(--bg); }
 .td-grid .td-box > b { font-size: 26px; line-height: 1.2; }
 .td-grid small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .td-add { min-height: 44px; border: 1px dashed var(--dash); border-radius: 12px; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* Money → Scenarios. Same colours as Payment Run; the lines have their own, as green, orange and red already mean something. */
+:root { --sc0: var(--text); --sc1: #2f5bd7; --sc2: #d65aa8; --sc3: #8a5a00; }
+[data-theme='night'] { --sc1: #4f7df0; --sc2: #d65aa8; --sc3: #a87418; }
+.sc-seg button { flex: none; padding: 0 12px; }
+.sc-ahead { font-size: 14px; font-weight: 500; }
+.sc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.card.sc-card { display: flex; flex-direction: column; padding: 0; }
+.sc-card.on { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.sc-card > button { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px 6px; border: 0; border-radius: inherit; background: none; text-align: left; cursor: pointer; }
+.sc-name { display: flex; align-items: center; gap: 9px; max-width: 100%; font-weight: 600; }
+.sc-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-card strong { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sc-card small { font-size: 13px; color: var(--muted); }
+.sc-card label { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px; font-size: 13px; cursor: pointer; }
+.sc-card input { width: 18px; height: 18px; margin: 0; accent-color: var(--btn); }
+.sc-pill { padding: 2px 9px; border-radius: 7px; font-size: 13px; font-weight: 600; }
+.sc-pill.ok, .sc-cell.ok { background: var(--p-good); color: var(--p-good-text); }
+.sc-pill.tight, .sc-cell.tight { background: var(--p-okay); color: var(--p-okay-text); }
+.sc-pill.short, .sc-cell.short { background: var(--p-bad); color: var(--p-bad-text); }
+.sc-new { min-height: 150px; padding: 16px; border: 1.5px dashed var(--muted); border-radius: 16px; background: none; cursor: pointer; }
+.sc-new:hover { background: var(--hl); }
+.sc-new b { display: block; font-weight: 600; }
+.sc-new small { font-size: 13px; color: var(--muted); }
+.sc-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--sc); }
+.sc-key { flex: none; width: 16px; height: 4px; border-radius: 2px; background: var(--sc); }
+.c0 { --sc: var(--sc0); } .c1 { --sc: var(--sc1); } .c2 { --sc: var(--sc2); } .c3 { --sc: var(--sc3); }
+.sc-work { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+.sc-chart { flex: 1.35 1 520px; display: flex; flex-direction: column; }
+.sc-chart .row > div:first-child { flex: 1 1 240px; }
+.sc-chart .seg { flex: none; }
+.sc-chart h2, .sc-side h2 { margin: 0; }
+.sc-chart p, .sc-side > p.small { margin: 2px 0 0; }
+.sc-lines { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 12px 0 14px; font-size: 13px; }
+.sc-lines span { display: inline-flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.sc-plot { position: relative; flex: 1 1 340px; min-height: 340px; margin: 0 62px 26px 62px; touch-action: pan-y; }
+.sc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sc-plot polyline { fill: none; stroke: var(--sc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sc-plot polyline.on { stroke-width: 3.5; }
+.sc-under { position: absolute; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--p-bad) 8%, transparent); }
+.sc-tick { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.sc-tick.zero { background: var(--text); }
+.sc-tick span { position: absolute; right: 100%; margin-right: 10px; transform: translateY(-50%); font-size: 12px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sc-limit { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--text); }
+.sc-hair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.sc-at { position: absolute; margin: -6.5px 0 0 -6.5px; width: 13px; height: 13px; border: 2px solid var(--card); }
+.sc-plot > b { position: absolute; margin-left: 12px; transform: translateY(-50%); font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-col { position: absolute; top: 0; bottom: -26px; }
+.sc-col span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-size: 12px; color: var(--muted); }
+.sc-tip { position: absolute; top: 8px; z-index: 2; max-width: 260px; padding: 10px 12px; border: 1px solid var(--border2); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow); font-size: 13px; pointer-events: none; }
+.sc-tip b { font-weight: 600; }
+.sc-tip div { display: flex; align-items: center; gap: 8px; }
+.sc-tip div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-tip div b { margin-left: auto; padding-left: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sc-side { flex: 1 1 400px; }
+.sc-inc { max-height: 460px; overflow-y: auto; margin: 10px 0 12px; }
+.sc-inc div { display: flex; align-items: baseline; gap: 12px; padding: 7px 2px; border-top: 1px solid var(--line); font-size: 14px; }
+.sc-inc span { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
+.sc-inc small { font-size: 13px; color: var(--muted); }
+.sc-inc b { min-width: 76px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sc-title { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.sc-title .btn { padding: 0 14px; }
+.sc-side h3 { margin: 16px 0 6px; font-size: 15px; font-weight: 600; }
+.sc-change { padding: 8px 0 12px; border-top: 1px solid var(--line); }
+.sc-change .t { flex: 1; }
+.sc-change .t b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.sc-change .t small { display: block; font-size: 13px; color: var(--muted); }
+.sc-effect { flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sc-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.sc-fields .field { flex: 0 1 auto; }
+.sc-fields .input { width: auto; padding: 0 8px; }
+.sc-fields .sc-amt .input { width: 92px; } .sc-fields .sc-day .input { width: 62px; }
+.sc-fields .btn { padding: 0 14px; }
+.sc-add { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sc-add .input { flex: 1 1 190px; font-weight: 600; } .sc-add .btn { flex: 1 1 170px; }
+.sc-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+.sc-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.sc-table :is(th, td) { padding: 5px 3px; border-top: 1px solid var(--line); text-align: center; font-weight: 400; }
+.sc-table thead th { border: 0; font-size: 13px; color: var(--muted); }
+.sc-table th:first-child { position: sticky; left: 0; z-index: 1; width: 170px; background: var(--card); text-align: left; }
+.sc-table th:last-child { width: 130px; }
+.sc-table th div { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 600; }
+.sc-table th div span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-table td b { font-size: 14px; font-weight: 600; }
+.sc-cell { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 7px; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .sc-table th:first-child { width: 120px; } .sc-plot { margin-right: 56px; } .sc-seg button { padding: 0 9px; } }
