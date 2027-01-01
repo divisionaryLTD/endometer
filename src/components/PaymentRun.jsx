@@ -15,7 +15,7 @@ const uid = () => `p:${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`
 const NO_PLAN = {}
 
 // A number you can type into, saved when you leave it.
-const Num = ({ label, value, onSave, min = 0 }) => (
+export const Num = ({ label, value, onSave, min = 0 }) => (
   <label className="pr-num">{label} £<input key={value} className="input" type="number" inputMode="decimal" min={min} step="1" defaultValue={value}
     onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
     onBlur={(e) => { const v = Number(e.target.value); if (e.target.value === '' || !(v >= min)) e.target.value = value; else if (v !== value) onSave(v) }} /></label>

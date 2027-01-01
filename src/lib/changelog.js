@@ -1,6 +1,9 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '1 January 2027', items: [
+    'Scenarios, in Money: see what happens over the next 3, 6 or 12 months if nothing changes, and the first month you\'d run short',
+    'Scenarios: make up to three of your own. Change or stop a payment, move its date, or add money in or out, then compare them on one chart and month by month',
+    'Scenarios: usual money in is worked out from your last three full months, and you can change it',
     'Today, a new tab beside Notifications behind the logo: capture a task, note or inbox item, see what\'s on now and open the full day, and keep an eye on widgets and your quick list',
     'To inbox, in Today, shows your inbox and one queue of your choice, to tick off or add to',
   ] },

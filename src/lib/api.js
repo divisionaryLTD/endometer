@@ -159,7 +159,10 @@ const remote = {
     if (['42P01', 'PGRST205'].includes(res.error?.code)) return { ready: false, plans: {} }
     return { ready: true, plans: Object.fromEntries(check(res).map((r) => [r.month, r.plan])) }
   },
-  async savePlan(month, plan) { check(await supabase.from('payment_runs').upsert({ month, plan, updated_at: new Date().toISOString() }, { onConflict: 'user_id,month' })) },
+  // Scenarios are kept in the 'settings' row. Each of these leaves the other's part as it was last saved, so two open tabs don't undo each other.
+  async savePlan(month, plan) { check(await supabase.from('payment_runs').upsert({ month, plan: month === 'settings' ? { ...plan, scenarios: (await this.savedSettings()).scenarios } : plan, updated_at: new Date().toISOString() }, { onConflict: 'user_id,month' })) },
+  async saveScenarios(scenarios) { check(await supabase.from('payment_runs').upsert({ month: 'settings', plan: { ...(await this.savedSettings()), scenarios }, updated_at: new Date().toISOString() }, { onConflict: 'user_id,month' })) },
+  async savedSettings() { return check(await supabase.from('payment_runs').select('plan').eq('month', 'settings').maybeSingle())?.plan || {} },
   // Which bank account each Money row was paid from. Empty until the bank feed SQL has been run.
   async listPaidFrom() {
     const accounts = await supabase.from('bank_accounts').select('id, name, institution, money_id').order('created_at').order('id')
@@ -582,7 +585,8 @@ const local = {
   async getPins() { return later(db().pins || null) },
   async savePins(pins) { db().pins = structuredClone(pins); commit() },
   async listPlans() { return later({ ready: true, plans: db().plans || {} }) },
-  async savePlan(month, plan) { (db().plans ||= {})[month] = structuredClone(plan); commit() },
+  async savePlan(month, plan) { const p = db().plans ||= {}; p[month] = structuredClone(month === 'settings' ? { ...plan, scenarios: p.settings?.scenarios } : plan); commit() },
+  async saveScenarios(scenarios) { const p = db().plans ||= {}; p.settings = { ...p.settings, scenarios: structuredClone(scenarios) }; commit() },
   async getSubRows() { return later(db().sub_rows || null) },
   async saveSubRows(rows) { db().sub_rows = structuredClone(rows); commit() },
   async getSubOften() { return later(db().sub_often || null) },
