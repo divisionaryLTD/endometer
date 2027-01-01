@@ -1,6 +1,9 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '1 January 2027', items: [
+    'Claude chats in the inbox: choose Claude chat in the add box, or Ask Claude about this in a task\'s Move menu. A chat can go in any queue and stays until you mark it done',
+    'Claude chats: Claude can suggest tasks. Tick the ones you want and they go in your inbox',
+    'Inbox settings, from the new Settings button in the inbox or More → Settings: choose Tabs or Side by side, and whether chats open in place of the list, at the side or in a centred dialog',
     'Scenarios, in Money: see what happens over the next 3, 6 or 12 months if nothing changes, and the first month you\'d run short',
     'Scenarios: make up to three of your own. Change or stop a payment, move its date, or add money in or out, then compare them on one chart and month by month',
     'Scenarios: usual money in is worked out from your last three full months, and you can change it',

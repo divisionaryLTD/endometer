@@ -12,16 +12,14 @@
 //   ANTHROPIC_API_KEY        a key from platform.claude.com. Runs are paid for there.
 //   AGENT_ALLOWED_EMAILS     who can use it: Endometer sign-in emails, separated by commas. Empty means nobody.
 //   AGENT_WEEKLY_LIMIT_PENCE optional: no new runs once the last 7 days have cost this much. 500 (£5) if it's left out.
-//   AGENT_MODEL              optional: one of the names in PRICES. Sonnet if it's left out.
+//   AGENT_MODEL              optional: one of the names in PRICES in _claude.js. Sonnet if it's left out.
 import { createClient } from '@supabase/supabase-js'
+import { claude, cut, modelFrom, penceFor, plain } from './_claude.js'
 
 export const config = { maxDuration: 300 }
 
 const TIME = 270000 // stop in time to save how it went
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-// Dollars for a million tokens: in, out, saved to the cache, read from the cache. From platform.claude.com/docs, December 2026.
-const PRICES = { 'claude-sonnet-5-6': [2, 10, 2.5, 0.1], 'claude-opus-5-6': [4, 20, 5, 0.2], 'claude-haiku-5-5': [0.5, 2.5, 0.625, 0.05] }
-const PENCE_PER_DOLLAR = 80 // near enough: costs are shown as "about"
 
 const SQL = 'Run supabase/migrations/20261230190000_agents_background.sql in Supabase first, then try again.'
 
@@ -95,15 +93,13 @@ async function doRun(run, { key, limit, read, finish }) {
 }
 
 const pounds = (n) => `£${Number(n).toFixed(2).replace(/\.00$/, '')}`
-const plain = (message) => Object.assign(new Error(message), { plain: true })
-const cut = (s, n) => String(s ?? '').trim().slice(0, n)
 const londonDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/London' })
 const daysSince = (day) => Math.round((new Date(londonDay()) - new Date(day)) / 864e5)
 
 // ---------------------------------------------------------------- the loop: ask Claude, do what it asks for, tell it what happened
 async function work(w, key) {
   const { mode, run } = w
-  const model = PRICES[process.env.AGENT_MODEL] ? process.env.AGENT_MODEL : 'claude-sonnet-5-6'
+  const model = modelFrom(process.env.AGENT_MODEL)
   const defs = toolsFor(w), tools = defs.map(({ name, description, input_schema }) => ({ name, description, input_schema }))
   const messages = [{ role: 'user', content: await brief(w) }]
   const end = Date.now() + TIME
@@ -114,8 +110,7 @@ async function work(w, key) {
     if (end - Date.now() < 15000) return stopped(w, 'It ran out of time before finishing.')
     const reply = await claude(key, { model, max_tokens: 8000, output_config: { effort: 'medium' }, system: [{ type: 'text', text: system(w), cache_control: { type: 'ephemeral' } }], tools, messages }, end - Date.now())
     w.steps++
-    const u = reply.usage || {}, [i, o, save, read] = PRICES[model]
-    w.pence += (((u.input_tokens || 0) * i + (u.output_tokens || 0) * o + (u.cache_creation_input_tokens || 0) * save + (u.cache_read_input_tokens || 0) * read) / 1e6) * PENCE_PER_DOLLAR
+    w.pence += penceFor(model, reply.usage)
 
     if (reply.stop_reason === 'refusal') throw plain('Claude wouldn\'t do this one. Check the mode\'s instructions.')
     if (reply.stop_reason === 'max_tokens') throw plain('The answer was too long. Ask for less in the mode\'s instructions.')
@@ -138,23 +133,6 @@ async function work(w, key) {
   }
 }
 function stopped(w, why) { w.status = 'limit'; w.summary = why }
-
-async function claude(key, body, ms) {
-  let r
-  try {
-    r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms),
-    })
-  } catch { throw plain('Claude didn\'t answer in time. Try again.') }
-  const j = await r.json().catch(() => null)
-  if (r.ok && j) return j
-  console.error('agent claude', r.status, j?.error?.type, j?.error?.message)
-  if (r.status === 401) throw plain('Claude didn\'t accept the key. Check ANTHROPIC_API_KEY in Vercel.')
-  if (/credit|billing/i.test(j?.error?.message || '')) throw plain('The Claude API account needs more credit. Add some at platform.claude.com.')
-  if (r.status === 429) throw plain('Claude is limiting requests. Try again in a few minutes.')
-  if (r.status >= 500) throw plain('Claude is busy. Try again in a few minutes.')
-  throw plain('Claude couldn\'t do this run. Try again, or check the server log in Vercel.')
-}
 
 // ---------------------------------------------------------------- what it's told
 function system({ run, mode }) {

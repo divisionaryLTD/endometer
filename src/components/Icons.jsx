@@ -10,6 +10,7 @@ export const IconRight = () => <I size={18} sw={2.2} d="M9 18l6-6-6-6" />
 export const IconChevron = () => <I size={18} d="M6 9l6 6 6-6" />
 export const IconSide = () => <I size={18} d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16" />
 export const IconInbox = ({ size = 17 }) => <I size={size} d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5" />
+export const IconChat = ({ size = 22 }) => <I size={size} sw={1.9} d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" />
 export const IconGrip = () => <svg className="grip" aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><path d="M2 2h2v2H2zM8 2h2v2H8zM2 9h2v2H2zM8 9h2v2H8zM2 16h2v2H2zM8 16h2v2H8z" /></svg>
 export const IconMoon = () => <I size={18} d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
 export const IconSun = () => <I size={18}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></I>
