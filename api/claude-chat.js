@@ -11,12 +11,11 @@
 //   CLAUDE_TASK_URL        the scheduled task's Fire URL
 //   CLAUDE_TASK_TOKEN      the scheduled task's token
 import { createClient } from '@supabase/supabase-js'
+import { FIRE_URL, startChat } from './_routine.js'
 
 export const config = { maxDuration: 60 }
 
-const FIRE_URL = /^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[\w-]+\/fire$/
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-const CHECK_FIRST = 'Check claude.ai/code before sending again, in case the chat did start.'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
@@ -56,42 +55,11 @@ export default async function handler(req, res) {
   const r = found.data
 
   const text = [`Feature request: ${r.title}`, r.details && `Details:\n${r.details}`, message && `Message:\n${message}`].filter(Boolean).join('\n\n')
-  let reply
-  let j
-  try {
-    reply = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'anthropic-version': '2026-10-21', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text }),
-      signal: AbortSignal.timeout(40000),
-    })
-    j = await reply.json().catch(() => null)
-  } catch {
-    return res.status(504).json({ error: `Claude didn't answer in time. ${CHECK_FIRST}` })
-  }
-  if (!reply.ok) {
-    console.error('claude-chat', reply.status, j?.error?.type, j?.error?.message)
-    return res.status(502).json({ error: problem(reply, j) })
-  }
-  const link = j?.claude_code_session_url
-  if (!/^https:\/\/claude\.ai\//.test(link || '')) return res.status(502).json({ error: `Claude didn't send back a link. ${CHECK_FIRST}` })
+  let link
+  try { link = await startChat(url, key, text) } catch (e) { return res.status(e.status).json({ error: e.message }) }
 
   const chat = { request_id: r.id, message: message || null, url: link }
   const save = await sb.from('claude_chats').insert(chat).select('id, request_id, message, url, created_at').single()
   if (save.error) console.error('claude-chat save', save.error.message)
   return res.status(200).json({ chat: save.data || { ...chat, id: link, created_at: new Date().toISOString() }, saved: !save.error })
-}
-
-function problem(reply, j) {
-  const s = reply.status
-  if (s === 401) return 'Claude didn\'t accept the token. Generate a new one in the scheduled task and update CLAUDE_TASK_TOKEN in Vercel.'
-  if (s === 403) return 'Your Claude account can\'t use this feature. Check that Claude Code on the web is turned on.'
-  if (s === 404) return 'The scheduled task wasn\'t found. Check CLAUDE_TASK_URL in Vercel.'
-  if (s === 429) {
-    const mins = Math.ceil(Number(reply.headers.get('retry-after')) / 60)
-    return `You've reached Claude's hourly limit. Try again ${mins > 0 ? `in about ${mins} ${mins === 1 ? 'minute' : 'minutes'}` : 'later'}.`
-  }
-  if (s === 503) return 'Claude is busy. Try again in a few minutes.'
-  if (s >= 500) return `Something went wrong at Claude's end. ${CHECK_FIRST}`
-  return `Claude couldn't start the chat: ${j?.error?.message || `error ${s}`}`
 }

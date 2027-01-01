@@ -6,6 +6,7 @@ import { useProjects } from '../lib/useProjects.js'
 import { useProcesses } from '../lib/useProcesses.js'
 import { useAgentNews, useAgents } from '../lib/agents.js'
 import { useChats } from '../lib/chats.js'
+import { useInboxPrefs } from '../lib/inboxPrefs.js'
 import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
 import InboxQueues from '../components/InboxQueues.jsx'
 import { InboxSettings } from '../components/InboxOptions.jsx'
@@ -19,6 +20,7 @@ export default function Inbox() {
   const processes = useProcesses(items, inbox, queues)
   const agents = useAgents()
   const chats = useChats()
+  const prefs = useInboxPrefs()
   useAgentNews(processes.reload) // reloads the inbox too
   // Leaves out steps an agent is busy with: they only show if it needs you.
   const inboxNow = { ...inbox, rows: inbox.rows?.filter((r) => !agents.working(r)) }
@@ -49,6 +51,14 @@ export default function Inbox() {
         </div>
       </div>
       {why && <InsightPanel id="inbox" title="Inbox" onClose={() => setWhy(false)} />}
+      <div className="beta">
+        <span className="beta-tag">Beta</span>
+        <div className="seg" role="group" aria-label="Where new Claude chats happen">
+          <button type="button" aria-pressed={prefs.engine === 'own'} onClick={() => prefs.set({ engine: 'own' })}>Chat in Endometer</button>
+          <button type="button" aria-pressed={prefs.engine === 'claude'} onClick={() => prefs.set({ engine: 'claude' })}>Chat in Claude</button>
+        </div>
+        <p>{prefs.engine === 'own' ? 'New chats happen right here, and use your API credit.' : 'New chats open in a Claude window, and use your Claude plan.'}</p>
+      </div>
       <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} chats={chats} onSettings={() => setSettings(true)} focusAdd={focusAdd} show={show}
         onOpenProject={openInDash('projects')} onOpenProcess={openInDash('processes')} />
       {settings && <InboxSettings onClose={() => setSettings(false)} />}
