@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   const found = await sb.from('inbox').select('title, note, due, organisations(name)').eq('id', body.row).maybeSingle()
   if (found.error) return res.status(502).json({ error: 'Couldn\'t load that. Try again.' })
   if (!found.data) return res.status(404).json({ error: 'That\'s no longer in your inbox.' })
-  const r = found.data, said = before.data ? await sb.from('inbox_chat_messages').select('by_claude, body').eq('inbox_id', body.row).order('created_at', { ascending: false }).limit(60) : { data: [] }
+  const r = found.data, said = before.data && !before.data.in_claude ? await sb.from('inbox_chat_messages').select('by_claude, body').eq('inbox_id', body.row).order('created_at', { ascending: false }).limit(60) : { data: [] }
 
   let size = 0
   const soFar = (said.data || []).filter((m) => m.body && (size += m.body.length) < 45000).reverse().map((m) => `${m.by_claude ? 'Claude' : 'Me'}: ${m.body}`)
@@ -61,7 +61,7 @@ export default async function handler(req, res) {
   try { link = await startChat(url, key, text) } catch (e) { return res.status(e.status).json({ error: e.message }) }
 
   const started = before.data ? {} : await sb.rpc('start_inbox_chat', { p_row: body.row })
-  const saved = started.error ? started : await sb.from('inbox_chats').update({ url: link, ...(before.data ? {} : { in_claude: true }), updated_at: new Date().toISOString() }).eq('inbox_id', body.row)
+  const saved = started.error ? started : await sb.from('inbox_chats').update({ url: link, ...(before.data ? {} : { in_claude: true }), ...(before.data?.in_claude ? { last: null } : {}), updated_at: new Date().toISOString() }).eq('inbox_id', body.row)
   if (saved.error) console.error('claude-inbox save', saved.error.message)
   return res.status(200).json({ url: link, saved: !saved.error })
 }

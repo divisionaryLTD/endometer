@@ -41,6 +41,10 @@ export function useChats() {
   const waiting = !!list?.some((c) => replying(c) || (unlinked(c) && Date.now() - new Date(c.created_at) < GIVE_UP))
   useEffect(() => { if (!waiting) return; const t = setInterval(reload, 4000); return () => clearInterval(t) }, [waiting, reload])
 
+  // Claude saves summaries of chats in its app whenever it likes, so look now and then.
+  const outside = !!list?.some((c) => c.in_claude && c.url)
+  useEffect(() => { if (!outside) return; const t = setInterval(() => { if (!document.hidden) reload() }, 20000); return () => clearInterval(t) }, [outside, reload])
+
   const put = (c) => setList((l) => [...(l || []).filter((x) => x.inbox_id !== c.inbox_id), c])
   const mark = (id, patch) => setSending((s) => ({ ...s, [id]: { ...s[id], ...patch } }))
 
