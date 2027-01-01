@@ -43,6 +43,9 @@ export const FEATURE_GROUPS = [
     { id: 'inbox-settings', name: 'Inbox settings', desc: 'Choose the view, and whether a chat opens in place of the list, at the side or in a centred dialog.' },
     { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
   ] },
+  { name: 'Comms', to: '/more/comms', features: [
+    { id: 'comms', name: 'Comms', desc: 'Every conversation by text and email in one list, finished ones too, on the dashboard and in More. Search, filter to new replies, or send a new message.' },
+  ] },
   { name: 'Admin', to: '/more/admin', features: [
     { id: 'admin-todos', name: 'Todos', desc: 'Your open todos in one list. Tick to finish, or add a new one.' },
     { id: 'admin-money', name: 'Money', desc: 'Totals for bills, money owed to you and monthly bills, from the dashboard\'s Money section.' },

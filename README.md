@@ -21,6 +21,7 @@ The navigation has three sections (Dashboard, Inbox and More), the same on deskt
 
 **More.** A hub of sections:
 - **Admin:** todos (the Todo items, tick to finish), Money totals, Plans & travel (a placeholder for now), and your organisations.
+- **Comms:** every conversation by text and email, finished ones too (`src/components/Comms.jsx`, also in the dashboard's Pinned panel). Each is a row in the inbox.
 - **Artifacts:** save links to experiments, hosted pages and artifacts, mark them Keep or Experiment, pin them, open them on the go.
 - **Apps:** a launcher for apps inside Endometer. The list lives in `src/lib/apps.js`. Pin an app to the menu, where it sits under a Pinned heading below More (on a computer only; the phone bottom bar always has three sections), or to the dashboard's Pinned panel. Pins are saved on your Supabase account (`app_pins` in the user's metadata), so they follow you across devices.
   - **Launch:** plan and track sites, pages and content going live. Set a go-live date and repeat it weekly or monthly; pressing **Go live** books the next one in.

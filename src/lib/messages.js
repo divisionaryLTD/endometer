@@ -49,7 +49,7 @@ export function useMessages() {
 
   const put = (c) => setList((l) => [...(l || []).filter((x) => x.inbox_id !== c.inbox_id), c])
   return {
-    list: list || [], any, reload, number: state?.number || '',
+    list: list || [], any, reload, number: state?.number || '', domain: state?.domain || '',
     of: (row) => (row && list?.find((c) => c.inbox_id === row.id)) || null,
     // Why one can't be sent that way yet, or ''. Nothing while it's still being checked.
     blocked: (channel) => (list === undefined || state === undefined ? '' : list === null ? 'sql' : !state ? 'offline' : !state.allowed ? 'email' : state[channel] ? '' : channel === 'text' ? 'twilio' : 'resend'),

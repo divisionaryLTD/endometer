@@ -456,13 +456,14 @@ function Menu({ el, groups, onClose }) {
     </div>, document.body)
 }
 
+// `only` leaves out the choice of what to add: 'person' is always a chat with someone.
 // `project` adds everything to that one project. Otherwise `projects` offers a choice, beginning with `startIn`.
-export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, chats, onChat, messages, onPerson, children }) {
+export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, chats, onChat, messages, onPerson, only, children }) {
   const { org } = useApp()
   const [open, setOpen] = useState(!compact)
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
-  const [kind, setKind] = useState('task') // or 'person' or 'chat' (with Claude), where there's a choice
+  const [kind, setKind] = useState(only || 'task') // or 'person' or 'chat' (with Claude), where there's a choice
   const chatting = !!chats && kind === 'chat', writing = !!messages && kind === 'person'
   const [by, setBy] = useState('text') // or 'email'
   const [who, setWho] = useState({ name: '', text: '', email: '', subject: '' })
@@ -484,7 +485,7 @@ export function AddForm({ q, list, queues, order, inputRef, compact, project, pr
     const r = await list.add({ title: name, org_id: org || orgId, ...queues.fieldsFor(q), ...(queues.ready ? { position: Math.max(nowPos(), (isQueue(q) ? last : order[0]?.position ?? 0) + 0.01) } : {}) }).catch(() => null) // shown as a toast
     if (!r) return
     if (!(await messages.start(r.id, { name, phone: by === 'text' ? to : null, email: by === 'email' ? to : null, channel: by }))) { list.remove(r.id); return }
-    setTitle(''); setWho({ name: '', text: '', email: '', subject: '' }); setKind('task')
+    setTitle(''); setWho({ name: '', text: '', email: '', subject: '' }); setKind(only || 'task')
     onPerson(r, { channel: by, subject: by === 'email' ? who.subject.trim() : null, body, files: [] })
   }
   async function add(front) {
