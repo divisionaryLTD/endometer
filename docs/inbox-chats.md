@@ -50,10 +50,10 @@ These are Claude Code chats. All Endometer keeps is the link, so it can't show w
 
 ## 4. Chats in the Claude app
 
-1. Supabase → SQL Editor → run `supabase/migrations/20270102000000_chat_in_app.sql`.
+1. Supabase → SQL Editor → run `supabase/migrations/20270102000000_chat_in_app.sql`, then `supabase/migrations/20270102010000_chat_summaries.sql`.
 2. Have the Claude app on your computer, signed in, with the Supabase connector connected to the account Endometer is in.
 
-There's no token and no scheduled task. The message that opens in Claude ends with a line asking it to save the chat's link on the inbox row, so leave that in. Claude may ask before it uses Supabase the first time.
+There's no token and no scheduled task. The message that opens in Claude ends with a few lines asking it to save the chat's link on the inbox row, and a short summary and a copy with each reply, so leave those in. Press **Read** on the row, or **Read the copy here** in its Move menu, to read the chat in Endometer. Claude may miss a reply now and then, so the copy can be behind the chat. Files aren't copied. Saving the copy uses a little more of your Claude plan. Claude may ask before it uses Supabase the first time.
 
 Until the link is saved the row says **Press send in Claude**. Pressing it opens the message again. If you changed your mind, remove the row. On a phone, the chat opens in the Claude app's Code tab.
 

@@ -1352,7 +1352,7 @@ button.rm-row:hover { background: var(--bg); }
 .q-open { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .q-open > svg { flex: none; width: 28px; }
 .q-open .q-t b.new { font-weight: 700; }
-.q-open .q-t small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-open .q-t small { position: relative; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-open:hover .q-t b { text-decoration: underline; }
 .q-news { flex: none; padding: 5px 10px; border-radius: 8px; background: #dce8fb; color: #0b56c4; font-size: 13px; font-weight: 700; line-height: 1.3; }
 [data-theme='night'] .q-news { background: #1b2a42; color: #7db2ff; }
@@ -1452,6 +1452,8 @@ button.rm-row:hover { background: var(--bg); }
 .beta .seg button { flex: 1 0 auto; padding: 0 16px; white-space: nowrap; }
 .beta p { margin: 0; font-size: 13px; color: var(--muted); }
 .q-out { white-space: nowrap; }
+.chat-copied { margin: 0; padding: 10px 16px; border-top: 1px solid var(--border); }
+@media (max-width: 760px) { .q-read { display: none; } }
 .q-out svg { vertical-align: -2px; }
 .chat-md > :first-child { margin-top: 0; } .chat-md > :last-child { margin-bottom: 0; }
 .chat-md :is(p, ul, ol, pre, blockquote, .chat-table) { margin: 0 0 12px; }

@@ -14,11 +14,13 @@ import { headline, nameOf } from '../lib/agentModes.js'
 import ProjectSelect from './ProjectSelect.jsx'
 import ChatView, { ChatBlocked } from './ChatView.jsx'
 import { AttachButton, useFiles, Waiting } from './ChatFiles.jsx'
+import ClaudeCopy from './ClaudeCopy.jsx'
 import NewClaudeChat from './NewClaudeChat.jsx'
 import { useInboxPrefs } from '../lib/inboxPrefs.js'
 import { useKept } from '../lib/useKept.js'
 
 const PICKS = ['Calls to return', 'Quotes to send', 'Errands', 'Things to buy']
+const hasCopy = (c) => !!(c?.in_claude && c.url && c.last) // Claude saves a copy along with each summary: see claudeApp.js
 const isQueue = (q) => q.id !== 'inbox'
 
 // The Inbox page: the main inbox, plus as many queues as you like.
@@ -138,7 +140,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     place(row, q, target, target && from > -1 && from < order.indexOf(target)) // dragged down the same list: lands below
   }
   const rowProps = (row, q, k) => ({
-    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), chat: chats.of(row), replying: chats.replying(chats.of(row)), chatOpen: !!chat && chatId === row.id, slim: !!chat, onChat: () => openChat(row), onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
+    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), chat: chats.of(row), replying: chats.replying(chats.of(row)), chatOpen: !!chat && chatId === row.id, slim: !!chat, onChat: () => openChat(row), onRead: () => { setMenu(null); setChatId(row.id) }, onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
     menuOpen: menu?.id === row.id, onDone: () => finish(row), onMenu: (e) => setMenu(menu?.id === row.id ? null : { id: row.id, el: e.currentTarget }),
     drag: {
       draggable: true, onDragEnd: stop, onDragOver: hover(row.id), onDrop: dropOn(q, row),
@@ -178,7 +180,8 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       mine.push({ label: p ? 'Change project…' : 'Add to project…', run: () => setMenu({ ...menu, projects: true }) })
       if (p) mine.push({ label: 'Remove from project', run: () => projects.link(row, null) })
     }
-    return [canAsk(row) ? [{ label: 'Ask Claude about this', icon: <IconChat size={18} />, run: () => askAbout(row) }]
+    const read = hasCopy(chats.of(row)) ? [{ label: 'Read the copy here', icon: <IconChat size={18} />, run: () => setChatId(row.id) }] : []
+    return [read, canAsk(row) ? [{ label: 'Ask Claude about this', icon: <IconChat size={18} />, run: () => askAbout(row) }]
       : chats.claudeReady && chats.of(row)?.url ? [{ label: 'Start a new chat in Claude', icon: <IconOut />, run: () => setAnew(row.id) }] : [], ...places, mine, more]
   }
 
@@ -207,11 +210,11 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     if (first) { setSel(first.id); setOpened(null) } else setOpened(g.id)
   }
 
-  const chatRow = rows.find((r) => r.id === chatId && !r.done), chat = chats.of(chatRow)?.in_claude ? null : chats.of(chatRow)
+  const chatRow = rows.find((r) => r.id === chatId && !r.done), its = chats.of(chatRow), chat = its?.in_claude && !hasCopy(its) ? null : its
   const fresh = rows.find((r) => !r.done && r.id !== chatId && chats.of(r)?.unread)
   const queueOf = (row) => all.find((q) => q.id === queues.find(row)) || INBOX
-  const chatView = chat && <ChatView key={chatRow.id} row={chatRow} chat={chat} chats={chats} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
-    onPlace={(p) => prefs.set({ chats: p })} onSettings={onSettings} onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} onAdded={list.reload} />
+  const chatView = chat && (chat.in_claude ? <ClaudeCopy key={chatRow.id} row={chatRow} chat={chat} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name} onOpen={() => openChat(chatRow)} onClose={() => setChatId(null)} /> : <ChatView key={chatRow.id} row={chatRow} chat={chat} chats={chats} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
+    onPlace={(p) => prefs.set({ chats: p })} onSettings={onSettings} onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} onAdded={list.reload} />)
 
   const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
   const renew = anew && rows.find((r) => r.id === anew)
@@ -350,7 +353,7 @@ function Tabs({ current, label = 'Inbox and queues', children }) {
   return <div className="q-tabs" role="group" aria-label={label} ref={ref}>{children}</div>
 }
 
-function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
+function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, onRead, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
   const { orgById } = useApp()
   const o = orgById(row.org_id)
   if (chat) {
@@ -364,10 +367,11 @@ function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, 
           {!chat.in_claude && <IconChat />}
           <span className="q-t">
             <b className={chat.unread ? 'new' : undefined}>{row.title}</b>
-            <small><OrgDot org={o} />{next && !small ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {chat.in_claude ? <span className="q-out">{chat.url ? 'Opens in Claude' : 'Press send in Claude'} <IconOut /></span> : small || !chat.last ? 'Claude chat' : chat.last.replace(/[*_`#]|\[\d+\]\([^)]*\)/g, '')}</small>
+            <small title={chat.in_claude && chat.last ? chat.last : undefined}><OrgDot org={o} />{next && !small ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {chat.in_claude ? <span className="q-out">{!chat.url ? 'Press send in Claude' : chat.last ? <>{chat.last}<span className="sr"> Opens in Claude</span></> : 'Opens in Claude'} <IconOut /></span> : small || !chat.last ? 'Claude chat' : chat.last.replace(/[*_`#]|\[\d+\]\([^)]*\)/g, '')}</small>
           </span>
           {news && <span className="q-news">{news}</span>}
         </button>
+        {hasCopy(chat) && !small && <button type="button" className="btn ghost q-read" aria-label={`Read the copy: ${row.title}`} onClick={onRead}>Read</button>}
         <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
       </div>
     )
