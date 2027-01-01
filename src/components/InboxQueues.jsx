@@ -14,6 +14,7 @@ import { headline, nameOf } from '../lib/agentModes.js'
 import ProjectSelect from './ProjectSelect.jsx'
 import ChatView, { ChatBlocked } from './ChatView.jsx'
 import { AttachButton, useFiles, Waiting } from './ChatFiles.jsx'
+import NewClaudeChat from './NewClaudeChat.jsx'
 import { useInboxPrefs } from '../lib/inboxPrefs.js'
 import { useKept } from '../lib/useKept.js'
 
@@ -36,6 +37,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const [menu, setMenu] = useState(null) // { id, el } of the open Move menu. With projects: true it's choosing a project
   const [chatId, setChatId] = useKept('inbox-chat', null) // id of the row whose chat is open
   const [review, setReview] = useState(null) // id of the row whose agent you're answering
+  const [anew, setAnew] = useState(null) // id of the row getting a new chat in Claude
   const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, 'chats' for Claude chats, or a project id
   const inboxInput = useRef(null)
 
@@ -176,7 +178,8 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       mine.push({ label: p ? 'Change project…' : 'Add to project…', run: () => setMenu({ ...menu, projects: true }) })
       if (p) mine.push({ label: 'Remove from project', run: () => projects.link(row, null) })
     }
-    return [canAsk(row) ? [{ label: 'Ask Claude about this', icon: <IconChat size={18} />, run: () => askAbout(row) }] : [], ...places, mine, more]
+    return [canAsk(row) ? [{ label: 'Ask Claude about this', icon: <IconChat size={18} />, run: () => askAbout(row) }]
+      : chats.claudeReady && chats.of(row)?.url ? [{ label: 'Start a new chat in Claude', icon: <IconOut />, run: () => setAnew(row.id) }] : [], ...places, mine, more]
   }
 
   async function removeQueue(q) {
@@ -211,6 +214,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     onPlace={(p) => prefs.set({ chats: p })} onSettings={onSettings} onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} onAdded={list.reload} />
 
   const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
+  const renew = anew && rows.find((r) => r.id === anew)
   const newButton = <button type="button" className="q-new" onClick={() => startNew(view === 'side' && groups.some((g) => g.id === side) ? side : '')} disabled={!queues.ready}>{queues.groupsReady ? '+ New' : '+ New queue'}</button>
   const queueTab = (q) => (
     <button key={q.id} type="button" className={over === `q:${q.id}` ? 'over' : undefined} aria-pressed={q.id === cur.id && panel !== 'manage'}
@@ -327,6 +331,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
           {newButton}
         </div>
       )}
+      {renew && <NewClaudeChat row={renew} said={chats.of(renew)?.in_claude ? renew.title : 'Carry on from here.'} onStart={(message) => chats.inClaude(renew, message, null, true)} onClose={() => setAnew(null)} />}
       {asking && <AgentReview key={asking.id} run={asking} agents={agents} step={processes.stepInfo(rows.find((r) => r.id === review))} onClose={() => setReview(null)} />}
       {menu && <Menu key={menu.projects ? 'projects' : 'move'} el={menu.el} groups={menuItems()} onClose={() => setMenu(null)} />}
     </div>

@@ -3,6 +3,7 @@
 //
 // GET  /api/claude-inbox                  → { allowed, ready }   can this person use it, and is it set up?
 // POST /api/claude-inbox { row, message } → { url }              starts one. If the row already has a chat in Endometer, what was said goes with it
+//                          { …, instead }  the link to replace, for a row whose chat in Claude can't be opened. Left out, a row keeps the one it has
 //
 // Claude doesn't let other sites read or show its chats, so all Endometer keeps is the link.
 //
@@ -46,7 +47,8 @@ export default async function handler(req, res) {
   // Check the link has somewhere to go before starting a chat.
   const before = await sb.from('inbox_chats').select('url, in_claude').eq('inbox_id', body.row).maybeSingle()
   if (before.error) return res.status(501).json({ error: 'Run supabase/migrations/20270101230000_chat_beta.sql in Supabase first, then try again.' })
-  if (before.data?.url) return res.status(200).json({ url: before.data.url }) // it has one already, so it's never started twice
+  // It has one already, so it's never started twice, unless that's the very one to replace.
+  if (before.data?.url && before.data.url !== body.instead) return res.status(200).json({ url: before.data.url })
   const found = await sb.from('inbox').select('title, note, due, organisations(name)').eq('id', body.row).maybeSingle()
   if (found.error) return res.status(502).json({ error: 'Couldn\'t load that. Try again.' })
   if (!found.data) return res.status(404).json({ error: 'That\'s no longer in your inbox.' })

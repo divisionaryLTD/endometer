@@ -5,6 +5,7 @@ export const CHANGELOG = [
     'Claude chats in Endometer: replies appear as they\'re written, with proper formatting, and you can stop one part way',
     'Claude chats in Endometer: Claude can search the web and shows its sources. Attach, paste or drop in pictures, PDFs and text files',
     'Carry on in Claude, in a chat\'s options, moves a conversation to your Claude account',
+    'Start a new chat in Claude, in a row\'s Move menu, for when its chat in Claude can\'t be opened',
     'Claude chats in the inbox: choose Claude chat in the add box, or Ask Claude about this in a task\'s Move menu. A chat can go in any queue and stays until you mark it done',
     'Claude chats: Claude can suggest tasks. Tick the ones you want and they go in your inbox',
     'Inbox settings, from the new Settings button in the inbox or More → Settings: choose Tabs or Side by side, and whether chats open in place of the list, at the side or in a centred dialog',

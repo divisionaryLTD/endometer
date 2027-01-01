@@ -14,7 +14,9 @@ function spot(place) {
 }
 
 // Call this straight from a press, or the browser blocks it. With no address yet it opens a blank window for go() to fill. Null if it was blocked.
-export function claudeWindow(id, place, url) {
+// `anew` opens another window even if it has one, for a chat that's being replaced. The browser won't let us shut the old one.
+export function claudeWindow(id, place, url, anew) {
+  if (anew) delete open[id]
   const had = open[id]
   if (had && !had.closed) { had.focus(); return { go() {}, close() {} } }
   const w = onPhone() ? window.open(url || '', '_blank') : window.open(url || '', '_blank', spot(place))

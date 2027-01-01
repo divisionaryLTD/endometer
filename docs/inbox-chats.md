@@ -43,6 +43,8 @@ The routine-fire-payload block holds what it's about: an organisation, an inbox 
 - Ask me before sending, posting, buying or deleting anything.
 ```
 
+If a chat says **This session couldn't be found**, the task was probably made on a different Claude account from the one your browser is signed in to. Only the account that made it can open its chats. Make the task again on the right account, update both values in Vercel and redeploy. Then choose **Start a new chat in Claude** in the row's Move menu, as a row keeps its first link until you do.
+
 These are Claude Code chats. All Endometer keeps is the link, so it can't show what was said or when Claude replies. You can start up to 30 an hour. Anthropic calls this way of starting them experimental, so it may change.
 
 ## How chats in Endometer behave
