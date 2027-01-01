@@ -24,7 +24,7 @@ export function ChannelSwitch({ value, onChange }) {
 }
 
 // A conversation with someone by text and email, in one thread. `place` is where it opens, as for Claude chats.
-export default function MessageView({ row, chat, messages: m, place, where, back, onDone, onClose, onNext }) {
+export default function MessageView({ row, chat, messages: m, place, where, back, doneLabel = 'Done', onDone, onClose, onNext }) {
   const { orgById, notify } = useApp()
   const [lines, setLines] = useState(null)
   const [channel, setChannel] = useKept(`msg-by-${row.id}`, chat.channel)
@@ -76,7 +76,7 @@ export default function MessageView({ row, chat, messages: m, place, where, back
         <button type="button" className="btn ghost chat-back" aria-label={`Back to ${back}`} onClick={onClose}><IconLeft /><span>{back}</span></button>
         <div className="chat-t"><h2>{chat.name}</h2><small><OrgDot org={o} />{o?.name} · {where}</small></div>
         {onNext && <button type="button" className="btn chat-next" onClick={onNext}>Next reply</button>}
-        <button type="button" className="btn ghost" onClick={onDone}>Done</button>
+        <button type="button" className="btn ghost" onClick={onDone}>{doneLabel}</button>
         <button type="button" className="x chat-x" aria-label="Close chat" onClick={onClose}>×</button>
       </div>
       <div className="m-to">

@@ -230,6 +230,16 @@ export const INSIGHTS = {
       'If Claude can\'t be reached, the run fails and lands in your inbox. It\'s never quietly skipped.',
     ],
   },
+  comms: {
+    idea: 'Everyone you\'re talking to in one list, whichever way you\'re talking.',
+    flow: ['You text or email someone', 'They reply', 'It moves to the top here, and waits in your inbox', 'You answer, then mark it done'],
+    decisions: [
+      ['A conversation is the same one here and in the inbox', 'So nothing has to be dealt with twice. Marking it done in one does it in both.', '2 Jan 2027'],
+      ['Finished ones stay in the list', 'The inbox is for what needs doing. This is where you look back at what was said.', '2 Jan 2027'],
+      ['It\'s on the dashboard and in More', 'They\'re the same section, so use whichever is closer.', '2 Jan 2027'],
+    ],
+    know: ['It follows the organisation you\'ve chosen.', 'Only what\'s sent from Endometer, and the replies to it, is here. It isn\'t your whole mailbox.'],
+  },
   integrations: {
     idea: 'Where other services feed in, so you type less and trust it more.',
     flow: ['Your bank', 'Lunch Flow', 'Endometer', 'Money'],

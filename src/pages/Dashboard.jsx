@@ -13,6 +13,7 @@ import { pinnedApps } from '../lib/apps.js'
 import { useCountdownSetting } from '../lib/useCountdown.js'
 import { IconLeft, IconRight, IconSliders, SectionIcons } from '../components/Icons.jsx'
 import { OrgDot } from '../components/OrgTile.jsx'
+import Comms from '../components/Comms.jsx'
 import Money from '../components/Money.jsx'
 import Calendar from '../components/Calendar.jsx'
 import Processes from '../components/Processes.jsx'
@@ -34,7 +35,7 @@ const PANELS = ['Overview', 'Schedule', 'Pinned']
 // The page title follows the panel in view; the first one is today's overview.
 const TITLES = ['Today', 'Schedule', 'Pinned']
 // The last panel is the dashboard's own More: a few sections, always opening on the first one.
-const SECTIONS = ['Money', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
+const SECTIONS = ['Money', 'Comms', 'Status', 'Projects', 'Processes', 'Tracking', 'Performance', 'Apps', 'Artifacts']
 const SCHEDULE = ['Schedule', 'Calendar', 'Roadmap']
 const PANEL_KEY = 'endometer-panel'
 // The last panel used, by name. It used to be saved as a number, from when Inbox was the second of four.
@@ -187,6 +188,7 @@ export default function Dashboard() {
             <Money list={money} bank={bank} toSort={moneyQueue ? rowsIn(rows, queues, moneyQueue.id) : []}
               onOpenQueue={moneyQueue && !moneyQueue.hidden ? () => navigate(`/inbox?queue=${moneyQueue.id}`) : null} />
           )}
+          {section === 'Comms' && <Comms inbox={inbox} queues={queues} />}
           {section === 'Status' && <Status />}
           {section === 'Projects' && <Projects projects={projects} items={items} inbox={inbox} queues={queues} openId={openProject} onOpen={setOpenProject} />}
           {section === 'Processes' && <Processes processes={processes} items={items} queues={queues} openId={openProcess} onOpen={setOpenProcess} />}

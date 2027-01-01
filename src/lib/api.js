@@ -823,7 +823,7 @@ const local = {
   // Nothing is really sent from the demo, and the replies are made up.
   async listMessageChats() { return later(db().message_chats ||= []) },
   async listMessageLines(row) { return later((db().message_lines ||= []).filter((m) => m.inbox_id === row)) },
-  async messageSetup() { return { allowed: true, text: true, email: true, number: '+447700900000' } },
+  async messageSetup() { return { allowed: true, text: true, email: true, number: '+447700900000', domain: 'mail.example.com' } },
   async startMessages(row, who) {
     const i = db().inbox.find((x) => x.id === row), c = { inbox_id: row, org_id: i.org_id, phone: null, email: null, ...who, unread: false, failed: false, last: null, created_at: now(), updated_at: now() }
     ;(mem.message_chats ||= []).push(c); i.by_agent = true; commit(); return later(c)
