@@ -115,13 +115,30 @@ const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'insights', 'corn
 const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
 
 const callAgent = (method, body) => callServer('/api/agent', method, body, 'Couldn\'t reach the agents. Try again.')
-const callChat = (method, body) => callServer('/api/chat', method, body, 'Couldn\'t reach Claude. Try again.')
-async function callServer(path, method, body, sorry) {
+const callChat = (method, body, live) => callServer('/api/chat', method, body, 'Couldn\'t reach Claude. Try again.', live)
+// With `live`, the answer comes a line of JSON at a time, and each is passed on as it arrives. The last one is given back.
+async function callServer(path, method, body, sorry, live) {
   const { data } = await supabase.auth.getSession()
   let r
   try {
     r = await fetch(path, { method, headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body) })
   } catch { throw new Error('Lost the connection. Try again.') }
+  if (live && r.ok && r.body) {
+    const reader = r.body.getReader(), decoder = new TextDecoder()
+    let rest = '', last = null
+    try {
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        rest += decoder.decode(value, { stream: true })
+        const lines = rest.split('\n')
+        rest = lines.pop()
+        for (const line of lines) if (line) live(last = JSON.parse(line))
+      }
+    } catch { /* cut off: the server carries on, and the app checks back for the reply */ }
+    if (last?.error) throw new Error(last.error)
+    return last
+  }
   const j = await r.json().catch(() => null)
   if (!r.ok || !j) throw new Error(j?.error || sorry)
   return j
@@ -296,7 +313,28 @@ const remote = {
   async readChat(row) { check(await supabase.from('inbox_chats').update({ unread: false }).eq('inbox_id', row)) },
   async addChatTasks(message, picks) { return check(await supabase.rpc('add_chat_tasks', { p_message: message, p_picks: picks })) },
   async chatSetup() { return callChat('GET') },
-  async askChat(row, message) { return callChat('POST', { row, message }) },
+  async askChat(row, message, files, live) { return callChat('POST', { row, message, files }, live) },
+  async stopChat(row) { check(await supabase.from('inbox_chats').update({ stop: true }).eq('inbox_id', row)) },
+  // Attached files are private: a folder for you, then one for the row.
+  async addChatFile(row, f) {
+    const { data } = await supabase.auth.getSession()
+    const path = `${data.session?.user.id}/${row}/${f.id}`
+    const { error } = await supabase.storage.from('chat-files').upload(path, f.blob, { contentType: f.type, upsert: true })
+    if (error) throw new Error(/bucket not found/i.test(error.message) ? 'Attaching files isn\'t switched on yet. Run supabase/migrations/20270101230000_chat_beta.sql in Supabase first.' : `Couldn't attach ${f.name}. Try again.`)
+    return { path, name: f.name, type: f.type, size: f.size }
+  },
+  async chatFileUrls(paths) {
+    const { data, error } = await supabase.storage.from('chat-files').createSignedUrls(paths, 3600)
+    return error ? {} : Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path, d.signedUrl]))
+  },
+  async clearChatFiles(row) {
+    const { data } = await supabase.from('inbox_chat_messages').select('files').eq('inbox_id', row)
+    const paths = (data || []).flatMap((m) => (m.files || []).map((f) => f.path))
+    if (paths.length) await supabase.storage.from('chat-files').remove(paths)
+  },
+  // Chats in Claude itself: see api/claude-inbox.js.
+  async claudeSetup() { return callServer('/api/claude-inbox', 'GET', undefined, 'Couldn\'t reach Claude. Try again.') },
+  async startInClaude(row, message) { return callServer('/api/claude-inbox', 'POST', { row, message }, 'Couldn\'t start the chat. Check claude.ai/code before trying again.') },
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
@@ -722,18 +760,27 @@ const local = {
     commit(); return later(m)
   },
   async chatSetup() { return { allowed: true, ready: true, limit: 500 } },
-  async askChat(row, message) {
-    const say = (by_claude, body, tasks = []) => (mem.chat_messages ||= []).push({ id: uid(), inbox_id: row, by_claude, body, tasks, created_at: now() })
+  async askChat(row, message, files = [], live = () => {}) {
+    const say = (by_claude, body, more = {}) => (mem.chat_messages ||= []).push({ id: uid(), inbox_id: row, by_claude, body, tasks: [], files: [], sources: [], ...more, created_at: now() })
     const c = db().chats.find((x) => x.inbox_id === row)
-    if (message) say(false, message)
-    Object.assign(c, { status: 'replying', asked_at: now(), unread: false, last: message || c.last, updated_at: now() }); commit()
-    await new Promise((d) => setTimeout(d, 1500))
+    if (message || files.length) say(false, message, { files })
+    Object.assign(c, { status: 'replying', asked_at: now(), unread: false, stop: false, last: message || files[0]?.name || c.last, updated_at: now() }); commit()
+    live({ note: 'Thinking' })
+    await new Promise((d) => setTimeout(d, 900))
+    const first = !mem.chat_messages.some((m) => m.inbox_id === row && m.by_claude)
+    const words = first ? 'This is an **example**, made without Claude, as this is the demo. On the live site Claude answers here, as it writes.\n\nIt can:\n\n1. Look at this organisation\'s tasks\n2. Search the web, with its sources [1](https://endometer.com)\n3. Read pictures, PDFs and text files you attach\n\n| What | Cost |\n|---|---|\n| This reply | Nothing |\n\nIt can also suggest tasks like these. Untick any you don\'t want.' : 'Another made-up reply, as this is the demo.'
+    let text = ''
+    for (const bit of words.match(/\S+\s*/g)) { if (c.stop) break; text += bit; live({ text: bit }); await new Promise((d) => setTimeout(d, 25)) }
     if (!mem.chats.includes(c)) return // removed meanwhile
-    const first = mem.chat_messages.filter((m) => m.inbox_id === row && m.by_claude).length === 0
-    say(true, first ? 'This is an example, made without Claude, as this is the demo. On the live site Claude reads your message and answers here.\n\nIt can also suggest tasks like these. Untick any you don\'t want.' : 'Another made-up reply, as this is the demo.',
-      first ? ['Example: list what you need to know', 'Example: ask the customer', 'Example: write the quote'].map((title) => ({ title, note: null, due: null })) : [])
-    Object.assign(c, { status: 'idle', unread: true, last: mem.chat_messages.at(-1).body.slice(0, 200), updated_at: now() }); commit()
+    say(true, text || 'Stopped.', first && !c.stop ? { tasks: ['Example: list what you need to know', 'Example: ask the customer', 'Example: write the quote'].map((title) => ({ title, note: null, due: null })), sources: [{ url: 'https://endometer.com', title: 'Example source' }] } : {})
+    Object.assign(c, { status: 'idle', unread: true, last: text.slice(0, 200), updated_at: now() }); commit(); live({ ok: true })
   },
+  async stopChat(row) { db().chats.find((x) => x.inbox_id === row).stop = true },
+  async addChatFile(row, f) { return { path: `demo/${row}/${f.id}`, name: f.name, type: f.type, size: f.size } }, // only its name is kept in the demo
+  async chatFileUrls() { return {} },
+  async clearChatFiles() {},
+  async claudeSetup() { return { allowed: true, ready: true } },
+  async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: !had && !c.url }); commit(); return { url: x.url, saved: true } },
 
   async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
   async addNote(day, body) { const x = { id: uid(), day, body: body.trim().slice(0, 2000), created_at: now() }; (db().day_notes ||= []).push(x); commit(); return later(x) },
