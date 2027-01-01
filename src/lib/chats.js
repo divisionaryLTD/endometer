@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api.js'
 import { useAgentNews } from './agents.js'
+import { appMessage, openClaudeApp } from './claudeApp.js'
 import { claudeWindow, onPhone } from './claudeWindow.js'
 import { useInboxPrefs } from './inboxPrefs.js'
 import { useApp } from '../App.jsx'
@@ -13,9 +14,9 @@ const claudeSetup = () => (askedClaude ||= api.claudeSetup().catch(() => { asked
 const GIVE_UP = 5 * 60000 // as in ask_inbox_chat() in the chats SQL
 
 // Claude chats on inbox rows. A row with a chat is a chat. In Endometer, api/chat.js writes Claude's replies. One marked in_claude opens
-// on claude.ai instead, and all that's kept is its link: see api/claude-inbox.js. The beta switch says which kind a new one is.
+// on claude.ai instead, and all that's kept is its link: see api/claude-inbox.js, or claudeApp.js for ones in the Claude app. The beta switch says which kind a new one is.
 export function useChats() {
-  const { notify } = useApp()
+  const { notify, orgById } = useApp()
   const { engine, chats: place } = useInboxPrefs()
   const [claude, setClaude] = useState(undefined) // the same as `state`, for chats in Claude itself
   const [state, setState] = useState(undefined) // undefined = still asking, null = couldn't ask
@@ -27,15 +28,17 @@ export function useChats() {
   useAgentNews(reload)
   useEffect(() => {
     const seen = () => { if (!document.hidden) reload() }
-    document.addEventListener('visibilitychange', seen)
-    return () => document.removeEventListener('visibilitychange', seen)
+    document.addEventListener('visibilitychange', seen); addEventListener('focus', seen) // focus is for coming back from the Claude app
+    return () => { document.removeEventListener('visibilitychange', seen); removeEventListener('focus', seen) }
   }, [reload])
 
   const of = (row) => (row && list?.find((c) => c.inbox_id === row.id)) || null
   const late = (c) => c.status === 'replying' && Date.now() - new Date(c.asked_at) > GIVE_UP
   const replying = (c) => !!c && (sending[c.inbox_id]?.pending != null || (c.status === 'replying' && !late(c)))
   // Replies come back to whoever asked. Anything asked before this page opened, or on another device, is checked for.
-  const waiting = !!list?.some(replying)
+  // So is a new one in the Claude app, for its first few minutes, as Claude saves its link.
+  const unlinked = (c) => !!c?.in_claude && !c.url
+  const waiting = !!list?.some((c) => replying(c) || (unlinked(c) && Date.now() - new Date(c.created_at) < GIVE_UP))
   useEffect(() => { if (!waiting) return; const t = setInterval(reload, 4000); return () => clearInterval(t) }, [waiting, reload])
 
   const put = (c) => setList((l) => [...(l || []).filter((x) => x.inbox_id !== c.inbox_id), c])
@@ -43,10 +46,10 @@ export function useChats() {
 
   return {
     // Why a chat can't be started yet, or ''. Nothing while it's still being checked.
-    blocked: engine === 'claude'
+    blocked: engine === 'app' ? (list === null ? 'sql' : '') : engine === 'claude'
       ? (list === undefined || claude === undefined ? '' : list === null ? 'sql' : !claude ? 'offline' : !claude.allowed ? 'email' : !claude.ready ? 'task' : '')
       : list === undefined || state === undefined ? '' : list === null ? 'sql' : !state ? 'offline' : !state.allowed ? 'email' : !state.ready ? 'key' : '',
-    engine, usable: !!list && !!(engine === 'claude' ? claude : state)?.ready, claudeReady: !!list && !!claude?.ready, any: !!list?.length, of, replying, reload,
+    engine, usable: !!list && (engine === 'app' || !!(engine === 'claude' ? claude : state)?.ready), claudeReady: !!list && (engine === 'app' || !!claude?.ready), unlinked, any: !!list?.length, of, replying, reload,
     problem: (c) => sending[c.inbox_id]?.error || (c.status === 'failed' ? c.problem : late(c) ? 'Claude didn\'t answer in time. Try again.' : ''),
     sending: (id) => sending[id] || {},
     sent: (id) => mark(id, { unsent: null }), // the words have been dealt with. Any error stays up
@@ -86,6 +89,20 @@ export function useChats() {
         await reload()
         return r
       } catch (e) { w?.close(); notify(e.message); return false }
+    },
+    // Opens the Claude app with a message for you to send. Claude then saves the chat's link on the row, so until then nothing here changes.
+    // `make` adds the row first, where there isn't one yet. That one waits as a chat with no link, and pressing it tries again. True if it worked.
+    async inApp(row, message, make) {
+      try {
+        const r = row || (await make())
+        if (!row) { await api.startChat(r.id); await api.waitForApp(r.id) }
+        const c = of(r), said = c && !c.in_claude ? await api.listChatMessages(r.id) : []
+        const about = c?.in_claude || !row ? r.note || r.title : [r.title, r.note, r.due && `When: ${r.due}`].filter(Boolean).join('\n\n')
+        openClaudeApp(appMessage({ row: r, org: orgById(r.org_id)?.name, message: message || about, said, link: await api.appLink() }))
+        notify('Press send in Claude to start the chat')
+        await reload()
+        return r
+      } catch (e) { notify(e.message); return false }
     },
     read(c) { put({ ...c, unread: false }); api.readChat(c.inbox_id).catch(() => {}) },
   }

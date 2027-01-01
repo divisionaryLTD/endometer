@@ -336,6 +336,13 @@ const remote = {
   async claudeSetup() { return callServer('/api/claude-inbox', 'GET', undefined, 'Couldn\'t reach Claude. Try again.') },
   async startInClaude(row, message, instead) { return callServer('/api/claude-inbox', 'POST', { row, message, instead }, 'Couldn\'t start the chat. Check claude.ai/code before trying again.') },
 
+  // Chats in the Claude app: see src/lib/claudeApp.js. They have no link until Claude saves it, with link_claude_chat() in the SQL.
+  async waitForApp(row) { check(await supabase.from('inbox_chats').update({ in_claude: true }).eq('inbox_id', row)) },
+  async appLink() {
+    const { data } = await supabase.auth.getSession()
+    return { project: new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0], user: data.session?.user.id }
+  },
+
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
   async listTicksFrom(from) {
@@ -780,6 +787,8 @@ const local = {
   async chatFileUrls() { return {} },
   async clearChatFiles() {},
   async claudeSetup() { return { allowed: true, ready: true } },
+  async waitForApp(row) { Object.assign(db().chats.find((x) => x.inbox_id === row), { in_claude: true }); commit() },
+  async appLink() { return null },
   async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: x.in_claude || (!had && !c.url) }); commit(); return { url: x.url, saved: true } },
 
   async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },

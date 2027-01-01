@@ -2,10 +2,11 @@
 
 Start a chat with Claude from the inbox, or press **Move → Ask Claude about this** on a task. It stays in your inbox or a queue until you mark it done.
 
-While this is in beta there are two kinds, and the switch at the top of the inbox says which a new one is:
+While this is in beta there are three kinds, and the switch at the top of the inbox says which a new one is:
 
 - **Chat in Endometer** happens in the inbox itself. It uses your Claude API credit, and doesn't appear in the Claude app. Steps 1 and 2 set it up.
 - **Chat in Claude** is a real chat on your Claude account, using your plan. It opens in a window placed over the inbox, as Claude can't be shown inside another site. Step 3 sets it up.
+- **Chat in Claude app** opens an ordinary chat in the Claude app, with your message typed in for you to send. Step 4 sets it up.
 
 ## 1. Supabase
 
@@ -46,6 +47,15 @@ The routine-fire-payload block holds what it's about: an organisation, an inbox 
 If a chat says **This session couldn't be found**, the task was probably made on a different Claude account from the one your browser is signed in to. Only the account that made it can open its chats. Make the task again on the right account, update both values in Vercel and redeploy. Then choose **Start a new chat in Claude** in the row's Move menu, as a row keeps its first link until you do.
 
 These are Claude Code chats. All Endometer keeps is the link, so it can't show what was said or when Claude replies. You can start up to 30 an hour. Anthropic calls this way of starting them experimental, so it may change.
+
+## 4. Chats in the Claude app
+
+1. Supabase → SQL Editor → run `supabase/migrations/20270102000000_chat_in_app.sql`.
+2. Have the Claude app on your computer, signed in, with the Supabase connector connected to the account Endometer is in.
+
+There's no token and no scheduled task. The message that opens in Claude ends with a line asking it to save the chat's link on the inbox row, so leave that in. Claude may ask before it uses Supabase the first time.
+
+Until the link is saved the row says **Press send in Claude**. Pressing it opens the message again. If you changed your mind, remove the row. On a phone, the chat opens in the Claude app's Code tab.
 
 ## How chats in Endometer behave
 

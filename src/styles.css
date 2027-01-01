@@ -1448,8 +1448,8 @@ button.rm-row:hover { background: var(--bg); }
 .beta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: -6px; }
 .beta-tag { padding: 4px 9px; border-radius: 7px; background: #dce8fb; color: #0b56c4; font-size: 12px; font-weight: 700; }
 [data-theme='night'] .beta-tag { background: #1b2a42; color: #7db2ff; }
-.beta .seg { flex: 0 1 320px; }
-.beta .seg button { white-space: nowrap; }
+.beta .seg { flex: 0 1 auto; }
+.beta .seg button { flex: 1 0 auto; padding: 0 16px; white-space: nowrap; }
 .beta p { margin: 0; font-size: 13px; color: var(--muted); }
 .q-out { white-space: nowrap; }
 .q-out svg { vertical-align: -2px; }
@@ -1481,4 +1481,4 @@ button.rm-row:hover { background: var(--bg); }
 .chat-file.pic { padding: 0; border: 0; } .chat-file.pic img { width: auto; max-width: 240px; height: auto; max-height: 200px; border-radius: 10px; }
 .btn.chat-clip { flex: none; width: 44px; padding: 0; }
 .chat-form .btn.chat-clip { width: 48px; }
-@media (max-width: 760px) { .beta .seg { flex: 1 1 240px; } .chat-head .btn.chat-next { padding: 0 10px; } }
+@media (max-width: 760px) { .beta .seg { flex: 1 1 240px; } .beta .seg button { padding: 0 6px; } .beta .seg button span { display: none; } .chat-head .btn.chat-next { padding: 0 10px; } }
