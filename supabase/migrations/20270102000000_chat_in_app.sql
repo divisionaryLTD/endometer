@@ -4,9 +4,11 @@
 -- Claude runs this through your Supabase connector, so there's nobody signed in and p_user says whose chat it is.
 -- No app login can run it. A row with a chat already has its link swapped. Any other becomes a chat.
 create or replace function public.link_claude_chat(p_row uuid, p_chat text, p_user uuid) returns text language plpgsql set search_path = '' as $$
-declare i public.inbox; c public.inbox_chats; link text := 'https://claude.ai/code/' || btrim(p_chat);
+declare i public.inbox; c public.inbox_chats; id text := btrim(coalesce(p_chat, '')); link text;
 begin
-  if p_chat is null or btrim(p_chat) !~ '^(cse|session)_[A-Za-z0-9]{10,60}$' then raise exception 'That isn''t a chat ID. It starts with cse_ or session_.'; end if;
+  if id ~ '^(cse|session)_[A-Za-z0-9]{10,60}$' then link := 'https://claude.ai/code/' || id;
+  elsif id ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then link := 'https://claude.ai/chat/' || id;
+  else raise exception 'That isn''t a chat ID. It starts with cse_ or session_, or is a UUID.'; end if;
   select * into i from public.inbox x where x.id = p_row for update;
   if i.id is null or not exists (select 1 from public.org_members m where m.org_id = i.org_id and m.user_id = p_user) then raise exception 'That''s no longer in the inbox.'; end if;
   select * into c from public.inbox_chats x where x.inbox_id = i.id;
