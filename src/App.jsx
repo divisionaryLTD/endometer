@@ -7,6 +7,7 @@ import { useAgentRunner } from './lib/agents.js'
 import { useCards } from './lib/cards.js'
 import { clearKept } from './lib/useKept.js'
 import { CardPanel, CornerCards } from './components/Cards.jsx'
+import Today from './components/Today.jsx'
 import OrgSwitcher from './components/OrgSwitcher.jsx'
 import ThemeButton from './components/ThemeButton.jsx'
 import Login from './pages/Login.jsx'
@@ -159,7 +160,7 @@ export default function App() {
     <Link key={n.to} to={n.to} aria-current={n.match(path) ? 'page' : undefined}>{n.icon}{n.label}</Link>
   )
 
-  const logo = { type: 'button', 'aria-label': `Endometer: ${panel ? 'hide' : 'show'} notifications`, 'aria-expanded': panel, 'aria-controls': 'notifications-panel', onClick: () => setPanel(!panel) }
+  const logo = { type: 'button', 'aria-label': `Endometer: ${panel ? 'hide' : 'show'} Today and notifications`, 'aria-expanded': panel, 'aria-controls': 'notifications-panel', onClick: () => setPanel(!panel) }
 
   return (
     <Ctx.Provider value={ctx}>
@@ -193,7 +194,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
-        <CardPanel cards={cards} open={panel} onClose={() => setPanel(false)} />
+        <CardPanel cards={cards} open={panel} onClose={() => setPanel(false)} today={<Today key={org || 'all'} cards={cards} open={panel} />} />
         <nav className="tabbar" aria-label="Main">
           <button className="tab-hex" {...logo}><Hex /></button>
           {/* Always three sections on phones. Pinned apps aren't shown here, so More lights up for them instead. */}

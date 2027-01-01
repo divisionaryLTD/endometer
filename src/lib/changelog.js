@@ -1,5 +1,9 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
+  { date: '1 January 2027', items: [
+    'Today, a new tab beside Notifications behind the logo: capture a task, note or inbox item, see what\'s on now and open the full day, and keep an eye on widgets and your quick list',
+    'To inbox, in Today, shows your inbox and one queue of your choice, to tick off or add to',
+  ] },
   { date: '31 December 2026', items: [
     'Bills, next 30 days in Money and Admin now includes everything found in Subscriptions, and so does Free to spend. It shows how many are settled this month, like 10 of 17. Press it to open Subscriptions',
     'Tracking can count your Schedule: choose Schedule 75% complete or more under Endometer counts it. It ticks itself, and Performance shows how much of the day was done',

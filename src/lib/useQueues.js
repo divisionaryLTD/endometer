@@ -49,7 +49,7 @@ export function useQueues() {
   // What to save on a row to put it in a queue.
   const fieldsFor = (q) => ({ bucket: q.bucket || 'attention', ...(state.ready ? { queue_id: q.id === 'inbox' || q.bucket ? null : q.id } : {}) })
 
-  return { ...state, add, update, remove, addGroup, updateGroup, removeGroup, find, fieldsFor }
+  return { ...state, reload, add, update, remove, addGroup, updateGroup, removeGroup, find, fieldsFor }
 }
 
 // The rows waiting in one queue, in order. The inbox shows the newest first; queues are worked from the oldest.
