@@ -334,7 +334,7 @@ const remote = {
   },
   // Chats in Claude itself: see api/claude-inbox.js.
   async claudeSetup() { return callServer('/api/claude-inbox', 'GET', undefined, 'Couldn\'t reach Claude. Try again.') },
-  async startInClaude(row, message) { return callServer('/api/claude-inbox', 'POST', { row, message }, 'Couldn\'t start the chat. Check claude.ai/code before trying again.') },
+  async startInClaude(row, message, instead) { return callServer('/api/claude-inbox', 'POST', { row, message, instead }, 'Couldn\'t start the chat. Check claude.ai/code before trying again.') },
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
@@ -780,7 +780,7 @@ const local = {
   async chatFileUrls() { return {} },
   async clearChatFiles() {},
   async claudeSetup() { return { allowed: true, ready: true } },
-  async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: !had && !c.url }); commit(); return { url: x.url, saved: true } },
+  async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: x.in_claude || (!had && !c.url) }); commit(); return { url: x.url, saved: true } },
 
   async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
   async addNote(day, body) { const x = { id: uid(), day, body: body.trim().slice(0, 2000), created_at: now() }; (db().day_notes ||= []).push(x); commit(); return later(x) },

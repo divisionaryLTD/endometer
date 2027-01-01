@@ -71,15 +71,15 @@ export function useChats() {
     stop(id) { mark(id, { stopping: true }); api.stopChat(id).catch((e) => notify(e.message)).finally(() => setTimeout(() => mark(id, { stopping: false }), 4000)) },
 
     // Opens a row's chat in a Claude window, starting one if it has none. Call it straight from a press. `make` adds the row first, where there isn't one yet.
-    // True if there's a chat at the end of it.
-    async inClaude(row, message = '', make) {
+    // `anew` swaps the chat it has for a new one. True if there's a chat at the end of it.
+    async inClaude(row, message = '', make, anew) {
       const url = of(row)?.url, key = row?.id || 'new'
-      if (url) { if (!claudeWindow(key, place, url)) notify('Your browser blocked the window. Allow pop-ups for Endometer, then try again.'); return true }
-      const phone = onPhone(), w = phone ? null : claudeWindow(key, place)
+      if (url && !anew) { if (!claudeWindow(key, place, url)) notify('Your browser blocked the window. Allow pop-ups for Endometer, then try again.'); return true }
+      const phone = onPhone(), w = phone ? null : claudeWindow(key, place, '', anew)
       try {
         const r = row || (await make())
         w?.keep?.(r.id)
-        const got = await api.startInClaude(r.id, message)
+        const got = await api.startInClaude(r.id, message, anew ? url : undefined)
         if (w) w.go(got.url)
         // Phones only open a window straight from a press, so it takes one more.
         else notify(phone ? 'Your chat is ready' : 'Your chat has started, but the browser blocked its window', null, { label: 'Open in Claude', run: () => window.open(got.url, '_blank') })
