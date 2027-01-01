@@ -1,6 +1,8 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '2 January 2027', items: [
+    'Chat, a new choice in the inbox\'s add box: text or email someone, and their replies come back to the same row. Switch between Text and Email in one chat, add photos or files, and see whether it was delivered',
+    'Notifications: choose whether to be told when someone replies to a chat',
     'Chat in Claude app: the inbox row shows a short summary of where the chat is up to, which Claude updates with each reply. Press Read for a copy of the whole chat in Endometer, to read only',
   ] },
   { date: '1 January 2027', items: [

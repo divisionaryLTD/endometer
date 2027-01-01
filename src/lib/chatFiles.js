@@ -25,7 +25,7 @@ export async function readyFile(file) {
   let blob = file, type = file.type
   if (type.startsWith('image/')) { blob = await shrink(file); type = blob.type }
   else if (type.startsWith('text/') || type === 'application/json' || TEXT.test(name)) { type = 'text/plain'; blob = new Blob([await file.text()], { type }) }
-  else if (type !== 'application/pdf') throw new Error(`Claude can't read ${name} here. Attach a picture, PDF or text file. For Word or Excel, save it as a PDF first.`)
+  else if (type !== 'application/pdf') throw new Error(`${name} can't be attached here. Attach a picture, PDF or text file. For Word or Excel, save it as a PDF first.`)
   if (blob.size > MAX) throw new Error(`${name} is too big. The most is 10 MB.`)
   return { id, name, type, size: blob.size, blob }
 }

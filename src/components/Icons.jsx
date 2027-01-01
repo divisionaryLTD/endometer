@@ -11,6 +11,7 @@ export const IconChevron = () => <I size={18} d="M6 9l6 6 6-6" />
 export const IconSide = () => <I size={18} d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16" />
 export const IconInbox = ({ size = 17 }) => <I size={size} d="M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5" />
 export const IconChat = ({ size = 22 }) => <I size={size} sw={1.9} d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" />
+export const IconPeople = ({ size = 22 }) => <I size={size} sw={1.9} d="M4 3.5h11a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM20 9.5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-1v3l-4-3h-3a2 2 0 0 1-2-2" />
 export const IconClip = () => <I size={19} d="M20 11.5l-8.2 8.2a5 5 0 0 1-7.1-7.1l8.6-8.6a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8" />
 export const IconOut = () => <I size={15} d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
 export const IconGrip = () => <svg className="grip" aria-hidden="true" width="12" height="20" viewBox="0 0 12 20" fill="currentColor"><path d="M2 2h2v2H2zM8 2h2v2H8zM2 9h2v2H2zM8 9h2v2H8zM2 16h2v2H2zM8 16h2v2H8z" /></svg>

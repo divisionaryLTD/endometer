@@ -11,6 +11,7 @@ const when = (iso) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', 
 const NOW = [
   ['breaks', 'Something breaks', 'The bank feed stops, or an agent can\'t finish', 'always', 'always'],
   ['agents', 'An agent needs you', 'When one is waiting for a decision, or stopped at its limit', 'pick', 'always'],
+  ['messages', 'Someone replies', 'A text or email to one of your chats, or one of yours that didn\'t arrive', 'pick', 'always'],
   ['insights', 'An agent noticed something', 'Worth knowing, but there\'s nothing for you to do', 'pick', 'never'],
   ['starts', 'Something starts', 'An agent or a process gets going', 'pick', 'never'],
   ['finishes', 'Something finishes', 'An agent or a process gets to the end', 'pick', 'never'],
@@ -67,7 +68,7 @@ export default function Notifications() {
                   </select>
                 </label>
               </div>
-              <p className="note">As it happens: your devices only hear about these while Endometer is closed. Press the Endometer logo to see everything from the last 30 days.</p>
+              <p className="note">As it happens: your devices only hear about these while Endometer is closed, apart from replies, which always come. Press the Endometer logo to see everything from the last 30 days.</p>
               <p className="note">Inbox due notes like "Fri" are plain text, so they can't set off a reminder. Hidden organisations are left out of the daily ones.</p>
             </>
           ) : !error && <p className="muted small">Loading…</p>}

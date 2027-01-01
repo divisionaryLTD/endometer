@@ -111,11 +111,12 @@ async function forgetDevice() {
   await supabase.from('push_devices').delete().eq('endpoint', sub.endpoint)
   await sub.unsubscribe()
 }
-const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'insights', 'corner', 'to_inbox'] // each only once its SQL has been run
+const LATER_PREFS = ['agents', 'breaks', 'starts', 'finishes', 'insights', 'messages', 'corner', 'to_inbox'] // each only once its SQL has been run
 const NOTIFY_DEFAULTS = { daily_time: '08:30', summary: true, bills: true, bill_days: 1, owed: true, launches: true }
 
 const callAgent = (method, body) => callServer('/api/agent', method, body, 'Couldn\'t reach the agents. Try again.')
 const callChat = (method, body, live) => callServer('/api/chat', method, body, 'Couldn\'t reach Claude. Try again.', live)
+const callMessage = (method, body) => callServer('/api/message', method, body, 'Couldn\'t reach Endometer\'s server. Check the chat before sending again.')
 // With `live`, the answer comes a line of JSON at a time, and each is passed on as it arrives. The last one is given back.
 async function callServer(path, method, body, sorry, live) {
   const { data } = await supabase.auth.getSession()
@@ -341,6 +342,34 @@ const remote = {
   async appLink() {
     const { data } = await supabase.auth.getSession()
     return { project: new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0], user: data.session?.user.id }
+  },
+
+  // Conversations with people by text and email: see src/lib/messages.js. Null until the messages SQL has been run.
+  async listMessageChats() {
+    const res = await supabase.from('message_chats').select('inbox_id, org_id, name, phone, email, channel, unread, failed, last, created_at, updated_at').order('created_at', { ascending: false }).limit(1000)
+    if (['42P01', 'PGRST205'].includes(res.error?.code)) return null
+    return check(res)
+  },
+  // The newest 200, oldest first.
+  async listMessageLines(row) { return check(await supabase.from('message_lines').select('id, theirs, channel, address, subject, body, original, files, status, problem, created_at').eq('inbox_id', row).order('created_at', { ascending: false }).limit(200)).reverse() },
+  async messageSetup() { return callMessage('GET') },
+  async startMessages(row, { name, phone, email, channel }) { return check(await supabase.rpc('start_message_chat', { p_row: row, p_name: name, p_phone: phone || null, p_email: email || null, p_channel: channel })) },
+  async updateMessageChat(row, patch) { check(await supabase.from('message_chats').update(patch).eq('inbox_id', row)) },
+  async sendMessage(m) { return callMessage('POST', m) },
+  async openMessageFile(line, file) { return callMessage('POST', { line, file }) },
+  async readMessages(row) { check(await supabase.rpc('message_read', { p_row: row })) },
+  // A picture for a text goes in as a link, so it's somewhere anyone with that link can open.
+  async addMessagePhoto(f) {
+    const path = `${f.id.replaceAll('-', '')}.${{ 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp' }[f.type] || 'jpg'}`, photos = supabase.storage.from('message-photos')
+    const { error } = await photos.upload(path, f.blob, { contentType: f.type })
+    if (error) throw new Error(`Couldn't add ${f.name}. Try again.`)
+    return { url: photos.getPublicUrl(path).data.publicUrl, name: f.name, type: f.type, size: f.size }
+  },
+  async clearMessageFiles(row) {
+    const files = (check(await supabase.from('message_lines').select('files').eq('inbox_id', row).eq('theirs', false)) || []).flatMap((m) => m.files || [])
+    const mine = files.filter((f) => f.path).map((f) => f.path), photos = files.filter((f) => f.url).map((f) => f.url.split('/').pop())
+    if (mine.length) await supabase.storage.from('chat-files').remove(mine)
+    if (photos.length) await supabase.storage.from('message-photos').remove(photos)
   },
 
   // What's ticked off on the Schedule, a day at a time.
@@ -702,7 +731,7 @@ const local = {
   },
   async remove(table, id) {
     mem[table] = db()[table].filter((r) => r.id !== id)
-    if (table === 'inbox') { endRuns(id); for (const t of ['chats', 'chat_messages']) if (mem[t]) mem[t] = mem[t].filter((c) => c.inbox_id !== id) }
+    if (table === 'inbox') { endRuns(id); for (const t of ['chats', 'chat_messages', 'message_chats', 'message_lines']) if (mem[t]) mem[t] = mem[t].filter((c) => c.inbox_id !== id) }
     if (table === 'agents') mem.agent_modes = mem.agent_modes.filter((m) => m.agent_id !== id)
     if (table === 'agents' || table === 'agent_modes') {
       const gone = (m) => m && !mem.agent_modes.some((x) => x.id === m)
@@ -726,7 +755,7 @@ const local = {
   async listAgentRuns() { return local.list('agent_runs') },
   async queuedAgents() { return later(db().agent_runs.filter((r) => r.status === 'queued')) },
   // Notifications need the live site, so demo mode only remembers the choices.
-  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, breaks: true, starts: false, finishes: false, insights: false, corner: {}, to_inbox: {}, ...db().notify }, devices: [] }) },
+  async getNotify() { return later({ prefs: { ...NOTIFY_DEFAULTS, agents: true, breaks: true, starts: false, finishes: false, insights: false, messages: true, corner: {}, to_inbox: {}, ...db().notify }, devices: [] }) },
   async listCards() { return later([...(db().cards || [])].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60)) },
   async dismissCards(ids) { for (const c of db().cards || []) if (ids.includes(c.id)) c.dismissed_at = now(); commit() },
   async saveNotifyPrefs(prefs) { db().notify = structuredClone(prefs); commit() },
@@ -790,6 +819,35 @@ const local = {
   async waitForApp(row) { Object.assign(db().chats.find((x) => x.inbox_id === row), { in_claude: true }); commit() },
   async appLink() { return null },
   async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: x.in_claude || (!had && !c.url) }); commit(); return { url: x.url, saved: true } },
+
+  // Nothing is really sent from the demo, and the replies are made up.
+  async listMessageChats() { return later(db().message_chats ||= []) },
+  async listMessageLines(row) { return later((db().message_lines ||= []).filter((m) => m.inbox_id === row)) },
+  async messageSetup() { return { allowed: true, text: true, email: true, number: '+447700900000' } },
+  async startMessages(row, who) {
+    const i = db().inbox.find((x) => x.id === row), c = { inbox_id: row, org_id: i.org_id, phone: null, email: null, ...who, unread: false, failed: false, last: null, created_at: now(), updated_at: now() }
+    ;(mem.message_chats ||= []).push(c); i.by_agent = true; commit(); return later(c)
+  },
+  async updateMessageChat(row, patch) { Object.assign(db().message_chats.find((c) => c.inbox_id === row), patch); commit() },
+  async sendMessage({ row, channel, subject, message, files }) {
+    const c = db().message_chats.find((x) => x.inbox_id === row), to = channel === 'text' ? c.phone : c.email
+    const say = (x) => (mem.message_lines ||= []).push({ id: uid(), inbox_id: row, channel, address: to, subject, original: null, files: [], problem: null, created_at: now(), ...x })
+    await new Promise((d) => setTimeout(d, 500))
+    say({ theirs: false, body: message, files, status: 'delivered' })
+    Object.assign(c, { channel, failed: false, unread: false, last: `You: ${message || files[0]?.name}`, updated_at: now() }); commit()
+    setTimeout(() => {
+      if (!mem.message_chats.includes(c)) return // removed meanwhile
+      const body = 'This is an example reply, as nothing is really sent from the demo.'
+      say({ theirs: true, body, status: 'received', ...(channel === 'email' ? { subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, original: `${body}\n\nOn ${new Date().toLocaleDateString('en-GB')}, you wrote:\n> ${message.replace(/\n/g, '\n> ')}` } : {}) })
+      Object.assign(c, { unread: true, last: body, updated_at: now() }); const i = mem.inbox.find((x) => x.id === row); if (i) i.done = false
+      commit()
+    }, 3000)
+    return { ok: true }
+  },
+  async openMessageFile() { throw new Error('There are no files in the demo.') },
+  async readMessages(row) { const c = db().message_chats.find((x) => x.inbox_id === row); if (c) Object.assign(c, { unread: false, failed: false }); commit() },
+  async addMessagePhoto(f) { return { path: `demo/${f.id}`, name: f.name, type: f.type, size: f.size } },
+  async clearMessageFiles() {},
 
   async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
   async addNote(day, body) { const x = { id: uid(), day, body: body.trim().slice(0, 2000), created_at: now() }; (db().day_notes ||= []).push(x); commit(); return later(x) },
