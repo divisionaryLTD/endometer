@@ -63,7 +63,8 @@ export const FEATURE_GROUPS = [
   ] },
   { name: 'Notifications', to: '/more/notifications', features: [
     { id: 'note-cards', name: 'Cards in the corner', desc: 'Blue is in progress, green is finished, amber needs you, red is broken and black is worth knowing. Amber and red ones wait for you. The rest leave after a few seconds.' },
-    { id: 'note-panel', name: 'Notifications panel', desc: 'Press the Endometer logo to see what\'s going on now and everything from the last 30 days.' },
+    { id: 'note-today', name: 'Today tab', desc: 'Behind the logo: capture a task, note or inbox item, see what\'s on now and the full day, add widgets, and work your inbox and one queue.' },
+    { id: 'note-panel', name: 'Notifications panel', desc: 'Press the Endometer logo and choose Notifications to see what\'s going on now and everything from the last 30 days.' },
     { id: 'note-update', name: 'New version card', desc: 'If Endometer is updated while you have it open, a card offers to reload it. It never reloads by itself.' },
     { id: 'note-tasks', name: 'Tasks that tick themselves off', desc: 'If something needs you, a task lands in the inbox, and it\'s ticked off once that\'s sorted.' },
     { id: 'note-choices', name: 'What goes where', desc: 'Choose what shows in the corner, goes in your inbox or reaches your devices.' },

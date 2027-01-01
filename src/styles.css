@@ -1222,3 +1222,42 @@ button.rm-row:hover { background: var(--bg); }
   .pr-row :is(.pr-amt, .pr-num) { order: 2; flex: 1 1 0; justify-content: flex-end; }
   .pr-row .pr-bal { order: 3; margin-right: 8px; }
 }
+
+/* ------------------------------------------------ Today, in the panel behind the logo */
+.np-head .tabs-line { flex: 1; min-width: 0; margin-right: auto; border: 0; }
+.np-body[hidden], .np-foot[hidden] { display: none; }
+.td { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.np-body .td h3.td-date { margin: 0; font-size: 20px; color: var(--text); }
+.td h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.td-capture { display: flex; gap: 8px; }
+.td-capture .input { flex: 1; min-width: 0; }
+.td-box { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.td-box .empty { padding: 4px 0; }
+.td-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.td-row i { flex: none; width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; }
+.td-row span:not(.dot) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td-row.next { padding: 8px 10px; border: 0; border-radius: 12px; background: var(--btn); color: var(--btn-text); }
+.td-row.done { color: var(--muted); text-decoration: line-through; }
+.td-row.done i { background: currentColor; }
+.td-pick { display: flex; align-items: center; gap: 10px; }
+.td-pick .input { flex: 1; min-width: 0; }
+.td-note { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--line); }
+.td-note small { flex: 0 0 48px; color: var(--muted); }
+.td-note span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 14px; font-weight: 600; }
+.td-day { display: flex; flex-direction: column; gap: 8px; }
+.td-now { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 0; border-radius: 14px; background: var(--btn); color: var(--btn-text); font: inherit; text-align: left; cursor: pointer; }
+.td-now span { display: flex; flex-direction: column; min-width: 0; }
+.td-now small { font-size: 13px; opacity: .8; }
+.td-now b { font-size: 20px; overflow-wrap: anywhere; }
+.td-now em { flex: none; font-size: 13px; font-weight: 600; font-style: normal; }
+.td-slot { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px; border-radius: 10px; }
+.td-slot small { flex: 0 0 56px; color: var(--muted); }
+.td-slot span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.td-slot.on { background: var(--hl); font-weight: 600; }
+.td-slot.done span { text-decoration: line-through; color: var(--muted); }
+.td-slot input { width: 20px; height: 20px; }
+.td-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.td-grid .td-box > b { font-size: 26px; line-height: 1.2; }
+.td-grid small { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.td-add { min-height: 44px; border: 1px dashed var(--dash); border-radius: 12px; background: none; color: var(--text2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }

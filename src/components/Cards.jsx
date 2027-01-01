@@ -45,17 +45,25 @@ export function CornerCards({ cards }) {
 }
 
 // Behind the logo. It pushes the page over on a computer, and slides down from the top on a phone.
-export function CardPanel({ cards, open, onClose }) {
+export function CardPanel({ cards, open, onClose, today }) {
   const { current, past } = cards
+  const [tab, setTab] = useState(() => { try { return localStorage.getItem('endometer-panel-tab') || 'today' } catch { return 'today' } })
+  const [used, setUsed] = useState(false) // Today loads the first time it's looked at, then stays
+  const go = (t) => { setTab(t); try { localStorage.setItem('endometer-panel-tab', t) } catch { /* storage off */ } }
+  useEffect(() => { if (open && tab === 'today') setUsed(true) }, [open, tab])
   return (
-    <aside className={`np${open ? ' open' : ''}`} id="notifications-panel" aria-label="Notifications" aria-hidden={!open}>
+    <aside className={`np${open ? ' open' : ''}`} id="notifications-panel" aria-label="Today and notifications" aria-hidden={!open}>
       <div className="np-in">
         <div className="np-head">
-          <h2>Notifications</h2>
-          {current.length > 1 && <button type="button" className="q-done" onClick={() => cards.dismiss(current)}>Dismiss all</button>}
-          <button type="button" className="x" aria-label="Close notifications" onClick={onClose}>×</button>
+          <div className="tabs-line" role="group" aria-label="Panel">
+            <button type="button" aria-pressed={tab === 'today'} onClick={() => go('today')}>Today</button>
+            <button type="button" aria-pressed={tab === 'notes'} onClick={() => go('notes')}>Notifications{current.length > 0 && ` (${current.length})`}</button>
+          </div>
+          {tab === 'notes' && current.length > 1 && <button type="button" className="q-done" onClick={() => cards.dismiss(current)}>Dismiss all</button>}
+          <button type="button" className="x" aria-label="Close panel" onClick={onClose}>×</button>
         </div>
-        <div className="np-body">
+        {used && <div className="np-body" hidden={tab !== 'today'}>{today}</div>}
+        <div className="np-body" hidden={tab !== 'notes'}>
           {!cards.ready ? <p className="notice">Notifications in the app aren't switched on yet. Run <b>supabase/migrations/20261230210000_cards.sql</b> in Endometer's Supabase project, then reload this page.</p> : (
             <>
               {current.length > 0 ? <div className="np-list">{current.map((c) => <Card key={c.id} card={c} cards={cards} />)}</div> : <p className="empty">{cards.loading ? 'Loading…' : 'Nothing new right now.'}</p>}
@@ -68,7 +76,7 @@ export function CardPanel({ cards, open, onClose }) {
             </>
           )}
         </div>
-        <div className="np-foot"><Link to="/more/notifications">Notification settings</Link></div>
+        <div className="np-foot" hidden={tab !== 'notes'}><Link to="/more/notifications">Notification settings</Link></div>
       </div>
     </aside>
   )

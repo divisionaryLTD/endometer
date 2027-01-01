@@ -233,6 +233,14 @@ const remote = {
     return check(res)
   },
   async dismissCards(ids) { check(await supabase.from('notifications').update({ dismissed_at: new Date().toISOString() }).in('id', ids)) },
+  // Today's notes, newest first. Null until the notes SQL has been run.
+  async listNotes() {
+    const res = await supabase.from('day_notes').select('id, day, body, created_at').order('created_at', { ascending: false }).limit(200)
+    if (['42P01', 'PGRST205'].includes(res.error?.code)) return null
+    return check(res)
+  },
+  async addNote(day, body) { return check(await supabase.from('day_notes').insert({ day, body: body.trim().slice(0, 2000) }).select('id, day, body, created_at').single()) },
+  async removeNote(id) { check(await supabase.from('day_notes').delete().eq('id', id)) },
   async listDevices() { return checkNotify(await supabase.from('push_devices').select(DEVICE_COLS).order('created_at')) },
   async saveNotifyPrefs(prefs) {
     const row = Object.fromEntries([...Object.keys(NOTIFY_DEFAULTS), ...LATER_PREFS.filter((k) => k in prefs)].map((k) => [k, prefs[k]]))
@@ -674,6 +682,10 @@ const local = {
   async againAgent(id, note, change) { const r = openRun(id), n = queueAgent(change ? r.wants_id : r.mode_id, 'again', r.inbox_id, note); if (!n) throw new Error('That agent is paused, or the mode has been deleted.'); r.status = 'closed'; dropCard(`agent:${id}`); commit(); return later(n) },
   async agentSetup() { return { allowed: true, ready: true, limit: 500 } },
   async workAgent(id) { const r = db().agent_runs.find((x) => x.id === id); if (r?.status === 'queued') { agentCard(r, 'starts', 'busy', 'is running', `In ${r.mode.title}`, 'View run'); commit() } await new Promise((d) => setTimeout(d, 4000)); if (r?.status === 'queued') { demoWork(r); commit() } return later(r) },
+
+  async listNotes() { return later([...(db().day_notes || [])].sort((a, b) => b.created_at.localeCompare(a.created_at))) },
+  async addNote(day, body) { const x = { id: uid(), day, body: body.trim().slice(0, 2000), created_at: now() }; (db().day_notes ||= []).push(x); commit(); return later(x) },
+  async removeNote(id) { mem.day_notes = (db().day_notes || []).filter((n) => n.id !== id); commit() },
 
   async listTicks(day) { return later(db().schedule_ticks.filter((t) => t.day === day)) },
   async listTicksFrom(from) { return later(db().schedule_ticks.filter((t) => t.day >= from)) },
