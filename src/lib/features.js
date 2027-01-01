@@ -37,6 +37,7 @@ export const FEATURE_GROUPS = [
     { id: 'queue-groups', name: 'Queue groups', desc: 'Keep an organisation\'s related queues together, like 10X. Open one to see its queues, or show just that group side by side.' },
     { id: 'dash-inbox-views', name: 'Tabs and Side by side', desc: 'See one list at a time, or the inbox and every queue as columns.' },
     { id: 'dash-move', name: 'Drag and move', desc: 'Drag things into order or onto a queue, or use the Move menu. Undo puts them back.' },
+    { id: 'inbox-people', name: 'Chat by text and email', desc: 'Text or email someone from the inbox, and keep the whole conversation on one row. Replies come back to it, even if you\'d marked it done.' },
     { id: 'inbox-chats', name: 'Claude chats', desc: 'Chat with Claude in the inbox, about anything or a task you already have. It can look at that organisation\'s tasks, projects and Status, search the web, read files you attach, and suggest tasks for you to add.' },
     { id: 'inbox-chat-claude', name: 'Chat in Claude (beta)', desc: 'Start a real chat on your Claude account from the inbox. It opens in a window over the inbox, or in the Claude app, and the row brings it back.' },
     { id: 'inbox-settings', name: 'Inbox settings', desc: 'Choose the view, and whether a chat opens in place of the list, at the side or in a centred dialog.' },

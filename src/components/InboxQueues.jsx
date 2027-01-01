@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { api } from '../lib/api.js'
 import { INBOX, nowPos, rowsIn } from '../lib/useQueues.js'
-import { IconChat, IconChevron, IconGrip, IconInbox, IconOut, IconSliders } from './Icons.jsx'
+import { IconChat, IconPeople, IconChevron, IconGrip, IconInbox, IconOut, IconSliders } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
 import OrgSelect from './OrgSelect.jsx'
 import ProcessTag from './ProcessTag.jsx'
@@ -14,6 +14,8 @@ import { headline, nameOf } from '../lib/agentModes.js'
 import ProjectSelect from './ProjectSelect.jsx'
 import ChatView, { ChatBlocked } from './ChatView.jsx'
 import { AttachButton, useFiles, Waiting } from './ChatFiles.jsx'
+import MessageView, { ChannelSwitch, MessagesBlocked } from './MessageView.jsx'
+import { emailOf, phoneOf } from '../lib/messages.js'
 import ClaudeCopy from './ClaudeCopy.jsx'
 import NewClaudeChat from './NewClaudeChat.jsx'
 import { useInboxPrefs } from '../lib/inboxPrefs.js'
@@ -25,7 +27,7 @@ const isQueue = (q) => q.id !== 'inbox'
 
 // The Inbox page: the main inbox, plus as many queues as you like.
 // Two views of the same thing: Tabs (one list at a time) and Side by side (a column each).
-export default function InboxQueues({ list, queues, projects, processes, agents, chats, onSettings, focusAdd, show, onOpenProject, onOpenProcess }) {
+export default function InboxQueues({ list, queues, projects, processes, agents, chats, messages, onSettings, focusAdd, show, onOpenProject, onOpenProcess }) {
   const { org, orgs, notify } = useApp()
   const prefs = useInboxPrefs(), { view } = prefs
   const [sel, setSel] = useKept('inbox-queue', 'inbox')
@@ -40,7 +42,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const [chatId, setChatId] = useKept('inbox-chat', null) // id of the row whose chat is open
   const [review, setReview] = useState(null) // id of the row whose agent you're answering
   const [anew, setAnew] = useState(null) // id of the row getting a new chat in Claude
-  const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, 'chats' for Claude chats, or a project id
+  const [only, setOnly] = useState('') // show one project's tasks: '' for everything, 'none' for no project, 'steps' for steps of processes, 'chats' for Claude chats, 'people' for chats with people, or a project id
   const inboxInput = useRef(null)
 
   const setView = (v) => { prefs.set({ view: v }); setMenu(null) }
@@ -54,14 +56,17 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   }, [focusAdd])
 
   // Opened at a particular queue, e.g. from Money
-  useEffect(() => { if (show) { setSel(show.id); setPanel(''); setOpened(null); setCols('') } }, [show])
+  useEffect(() => { if (!show) return; if (show.chat) { setChatId(show.chat); return } setSel(show.id); setPanel(''); setOpened(null); setCols('') }, [show])
+  // A reply can bring back a row you'd finished, or make a new one.
+  const replied = messages.list.filter((c) => c.unread && !list.rows?.some((r) => r.id === c.inbox_id && !r.done)).map((c) => c.updated_at).join()
+  useEffect(() => { if (replied && list.rows) list.reload() }, [replied, !list.rows])
 
   const rows = list.rows || []
   const all = [INBOX, ...queues.queues]
   const inQueue = (id) => rowsIn(rows, queues, id)
   // What's in view: the same, less anything the project filter leaves out.
-  const filter = only === 'none' || only === 'steps' || only === 'agents' || only === 'chats' || projects.byId(only) ? only : ''
-  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'agents' ? !!agents.waiting(r) : filter === 'chats' ? !!chats.of(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
+  const filter = only === 'none' || only === 'steps' || only === 'agents' || only === 'chats' || only === 'people' || projects.byId(only) ? only : ''
+  const inView = (r) => !filter || (filter === 'steps' ? !!processes.stepInfo(r) : filter === 'agents' ? !!agents.waiting(r) : filter === 'chats' ? !!chats.of(r) : filter === 'people' ? !!messages.of(r) : filter === 'none' ? !projects.byId(r.project_id) : r.project_id === filter)
   const visible = (id) => inQueue(id).filter(inView)
   const visibleDone = (id) => rowsIn(rows, queues, id, true).filter(inView)
   // A queue for another organisation still shows if something in view is waiting in it, so nothing goes missing.
@@ -117,12 +122,13 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   const finish = (row) => (agents.waiting(row) ? setReview(row.id) : processes.stepInfo(row) ? processes.finish(row) : projects.finish(row))
   const putBack = (row) => (processes.stepInfo(row) ? processes.putBack(row) : list.update(row.id, { done: false }))
   // One that lives in Claude opens a window there. Any other opens here.
-  const openChat = (row) => { setMenu(null); const c = chats.of(row); if (chats.unlinked(c)) chats.inApp(row); else if (c?.in_claude) chats.inClaude(row); else setChatId(row.id) }
+  const openChat = (row) => { setMenu(null); if (messages.of(row)) { setChatId(row.id); return } const c = chats.of(row); if (chats.unlinked(c)) chats.inApp(row); else if (c?.in_claude) chats.inClaude(row); else setChatId(row.id) }
   // Turns a task into a chat about it. It keeps its place.
   const askAbout = async (row) => { if (chats.engine === 'app') chats.inApp(row); else if (chats.engine === 'claude') chats.inClaude(row); else if (await chats.start(row.id)) setChatId(row.id) }
-  const canAsk = (row) => chats.usable && !chats.of(row) && !row.about && !processes.stepInfo(row) && !agents.runFor(row)
+  const canAsk = (row) => chats.usable && !chats.of(row) && !messages.of(row) && !row.about && !processes.stepInfo(row) && !agents.runFor(row)
   const removeRow = (row) => {
     // A chat can't be put back, so it asks first.
+    if (messages.of(row)) { if (window.confirm(`Remove "${row.title}"? Everything said goes too, and can't be undone.`)) api.clearMessageFiles(row.id).catch(() => {}).then(() => list.remove(row.id)); return }
     if (chats.of(row)) { if (window.confirm(`Remove "${row.title}"? Its chat with Claude goes too, and can't be undone.`)) api.clearChatFiles(row.id).catch(() => {}).then(() => list.remove(row.id)); return }
     list.remove(row.id); notify('Removed', () => list.add(row).catch(() => {}))
   }
@@ -140,7 +146,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
     place(row, q, target, target && from > -1 && from < order.indexOf(target)) // dragged down the same list: lands below
   }
   const rowProps = (row, q, k) => ({
-    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), chat: chats.of(row), replying: chats.replying(chats.of(row)), chatOpen: !!chat && chatId === row.id, slim: !!chat, onChat: () => openChat(row), onRead: () => { setMenu(null); setChatId(row.id) }, onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
+    row, project: projects.byId(row.project_id), step: processes.stepInfo(row), run: agents.waiting(row), chat: chats.of(row), person: messages.of(row), replying: chats.replying(chats.of(row)), chatOpen: !!(chat || person) && chatId === row.id, slim: !!(chat || person), onChat: () => openChat(row), onRead: () => { setMenu(null); setChatId(row.id) }, onReview: () => setReview(row.id), n: isQueue(q) ? k + 1 : 0, next: isQueue(q) && k === 0, fading: drag === row.id, over: over === row.id && drag !== row.id,
     menuOpen: menu?.id === row.id, onDone: () => finish(row), onMenu: (e) => setMenu(menu?.id === row.id ? null : { id: row.id, el: e.currentTarget }),
     drag: {
       draggable: true, onDragEnd: stop, onDragOver: hover(row.id), onDrop: dropOn(q, row),
@@ -211,9 +217,11 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
   }
 
   const chatRow = rows.find((r) => r.id === chatId && !r.done), its = chats.of(chatRow), chat = its?.in_claude && !hasCopy(its) ? null : its
-  const fresh = rows.find((r) => !r.done && r.id !== chatId && chats.of(r)?.unread)
+  const person = messages.of(chatRow)
+  const fresh = rows.find((r) => !r.done && r.id !== chatId && (chats.of(r)?.unread || messages.of(r)?.unread))
   const queueOf = (row) => all.find((q) => q.id === queues.find(row)) || INBOX
-  const chatView = chat && (chat.in_claude ? <ClaudeCopy key={chatRow.id} row={chatRow} chat={chat} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name} onOpen={() => openChat(chatRow)} onClose={() => setChatId(null)} /> : <ChatView key={chatRow.id} row={chatRow} chat={chat} chats={chats} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
+  const chatView = person ? <MessageView key={chatRow.id} row={chatRow} chat={person} messages={messages} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
+    onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} /> : chat && (chat.in_claude ? <ClaudeCopy key={chatRow.id} row={chatRow} chat={chat} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name} onOpen={() => openChat(chatRow)} onClose={() => setChatId(null)} /> : <ChatView key={chatRow.id} row={chatRow} chat={chat} chats={chats} place={prefs.chats} where={queueOf(chatRow).name} back={view === 'side' ? 'Inbox' : cur.name}
     onPlace={(p) => prefs.set({ chats: p })} onSettings={onSettings} onDone={() => { setChatId(null); finish(chatRow) }} onClose={() => setChatId(null)} onNext={fresh && (() => openChat(fresh))} onAdded={list.reload} />)
 
   const asking = review && agents.waiting(rows.find((r) => r.id === review) || {})
@@ -225,7 +233,7 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
       {!isQueue(q) && <IconInbox />}{q.name}<span className="n">{visible(q.id).length}</span>
     </button>
   )
-  const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} chats={chats} onChat={(row, text, files) => { setChatId(row.id); chats.ask(row.id, text, files) }} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
+  const addForm = (q, extra) => <AddForm key={`add-${q.id}-${filter}`} projects={projects} startIn={projects.byId(filter)} q={q} list={list} queues={queues} chats={chats} messages={messages} onPerson={(row, m) => { setChatId(row.id); messages.send(row.id, m) }} onChat={(row, text, files) => { setChatId(row.id); chats.ask(row.id, text, files) }} order={inQueue(q.id)} inputRef={isQueue(q) ? null : inboxInput} {...extra} />
 
   // In place of the list, the chat is all there is until you go back.
   if (chatView && prefs.chats === 'place') return chatView
@@ -239,13 +247,14 @@ export default function InboxQueues({ list, queues, projects, processes, agents,
           <button type="button" aria-pressed={view === 'side'} onClick={() => setView('side')}>Side by side</button>
         </div>
         <div className="row wrap">
-        {((projects.ready && projects.all.length > 0) || processes.all.length > 0 || agents.all.length > 0 || chats.any) && (
+        {((projects.ready && projects.all.length > 0) || processes.all.length > 0 || agents.all.length > 0 || chats.any || messages.any) && (
           <select className="input pj-filter" aria-label="Show tasks for" value={filter} onChange={(e) => { setOnly(e.target.value); setMenu(null) }}>
             <option value="">All tasks</option>
             {projects.ready && <option value="none">No project</option>}
             {processes.all.length > 0 && <option value="steps">Process steps</option>}
             {agents.all.length > 0 && <option value="agents">From agents</option>}
             {chats.any && <option value="chats">Claude chats</option>}
+            {messages.any && <option value="people">Chats with people</option>}
             {projects.ready && projects.all.filter((p) => p.status !== 'done' || p.id === filter).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
           </select>
         )}
@@ -353,9 +362,27 @@ function Tabs({ current, label = 'Inbox and queues', children }) {
   return <div className="q-tabs" role="group" aria-label={label} ref={ref}>{children}</div>
 }
 
-function Row({ row, project, step, run, chat, replying, chatOpen, slim, onChat, onRead, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
+function Row({ row, project, step, run, chat, person, replying, chatOpen, slim, onChat, onRead, onReview, n, next, card, fading, over, menuOpen, onDone, onMenu, drag }) {
   const { orgById } = useApp()
   const o = orgById(row.org_id)
+  if (person) {
+    const news = person.failed ? 'Not sent' : person.unread ? 'New reply' : ''
+    return (
+      <div className={`q-row q-chat${card ? ' q-card' : ''}${next ? ' next' : ''}${over ? ' over' : ''}${fading ? ' fading' : ''}${chatOpen ? ' open' : ''}`} {...drag}>
+        {!card && <IconGrip />}
+        {n > 0 && <span className="q-n">{n}</span>}
+        <button type="button" className="q-open" aria-expanded={chatOpen} onClick={onChat}>
+          <IconPeople />
+          <span className="q-t">
+            <b className={person.unread ? 'new' : undefined}>{row.title}</b>
+            <small><OrgDot org={o} />{next && !card && !slim ? 'Next up · ' : ''}{o?.name}{project && <> · <span className="pj-tag">{project.title}</span></>} · {person.last || (person.channel === 'text' ? 'Text' : 'Email')}</small>
+          </span>
+          {news && <span className={`q-news${person.failed ? ' bad' : ''}`}>{news}</span>}
+        </button>
+        <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
+      </div>
+    )
+  }
   if (chat) {
     const news = replying ? 'Replying' : chat.status === 'failed' ? 'Needs another go' : chat.unread ? 'New reply' : '', small = card || slim
     return (
@@ -430,19 +457,36 @@ function Menu({ el, groups, onClose }) {
 }
 
 // `project` adds everything to that one project. Otherwise `projects` offers a choice, beginning with `startIn`.
-export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, chats, onChat, children }) {
+export function AddForm({ q, list, queues, order, inputRef, compact, project, projects, startIn, chats, onChat, messages, onPerson, children }) {
   const { org } = useApp()
   const [open, setOpen] = useState(!compact)
   const [title, setTitle] = useState('')
   const [due, setDue] = useState('')
-  const [kind, setKind] = useState('task') // or 'chat', where there's a choice
-  const chatting = !!chats && kind === 'chat'
+  const [kind, setKind] = useState('task') // or 'person' or 'chat' (with Claude), where there's a choice
+  const chatting = !!chats && kind === 'chat', writing = !!messages && kind === 'person'
+  const [by, setBy] = useState('text') // or 'email'
+  const [who, setWho] = useState({ name: '', text: '', email: '', subject: '' })
+  const [bad, setBad] = useState(false) // the number or address isn't one
+  const fill = (k) => ({ value: who[k], onChange: (e) => { setWho({ ...who, [k]: e.target.value }); setBad(false) } })
   const files = useFiles()
   const [orgId, setOrgId] = useState(startIn?.org_id || q.org_id || '')
   const [projectId, setProjectId] = useState(startIn?.id || '')
   const own = useRef(null)
+  const [busy, setBusy] = useState(false) // so pressing twice never sends twice
   const input = inputRef || own
 
+  // Starts a chat with someone and sends them the first message.
+  async function write() {
+    const to = by === 'text' ? phoneOf(who.text) : emailOf(who.email), body = title.trim(), name = who.name.trim()
+    if (!to) { setBad(true); return }
+    if (!messages.usable(by) || !body) return
+    const last = order[order.length - 1]?.position ?? 0
+    const r = await list.add({ title: name, org_id: org || orgId, ...queues.fieldsFor(q), ...(queues.ready ? { position: Math.max(nowPos(), (isQueue(q) ? last : order[0]?.position ?? 0) + 0.01) } : {}) }).catch(() => null) // shown as a toast
+    if (!r) return
+    if (!(await messages.start(r.id, { name, phone: by === 'text' ? to : null, email: by === 'email' ? to : null, channel: by }))) { list.remove(r.id); return }
+    setTitle(''); setWho({ name: '', text: '', email: '', subject: '' }); setKind('task')
+    onPerson(r, { channel: by, subject: by === 'email' ? who.subject.trim() : null, body, files: [] })
+  }
   async function add(front) {
     const said = title.trim()
     const row = { ...(chatting ? { title: shorten(said) } : { title, due }), org_id: project?.org_id || org || orgId, ...queues.fieldsFor(q) }
@@ -479,23 +523,36 @@ export function AddForm({ q, list, queues, order, inputRef, compact, project, pr
     return <input ref={input} className="input" placeholder="+ Add" aria-label={`Add to ${q.name}`} value="" readOnly onFocus={() => { setOpen(true); setTimeout(() => input.current?.focus({ preventScroll: true }), 0) }} />
   }
   return (
-    <form className="addrow q-add" onSubmit={(e) => { e.preventDefault(); add(false) }}>
+    <form className="addrow q-add" onSubmit={(e) => { e.preventDefault(); if (!busy) { setBusy(true); (writing ? write() : add(false)).finally(() => setBusy(false)) } }}>
       {chats && (
         <div className="q-kind"><div className="seg" role="group" aria-label="What to add">
-          <button type="button" aria-pressed={!chatting} onClick={() => setKind('task')}>Task</button>
+          <button type="button" aria-pressed={!chatting && !writing} onClick={() => setKind('task')}>Task</button>
+          {messages && <button type="button" aria-pressed={writing} onClick={() => setKind('person')}><IconPeople size={16} /> Chat</button>}
           <button type="button" aria-pressed={chatting} onClick={() => setKind('chat')}><IconChat size={16} /> Claude chat</button>
         </div></div>
       )}
       {chatting && chats.blocked && <ChatBlocked why={chats.blocked} />}
-      {chatting ? <textarea ref={input} className="input q-ask" required maxLength={10000} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you want to ask Claude?" aria-label="Message to Claude" onPaste={chats.engine === 'own' ? files.paste : undefined} {...(chats.engine === 'own' ? files.drop : {})} />
+      {writing && <>
+        {messages.blocked(by) && <MessagesBlocked why={messages.blocked(by)} />}
+        <div className="m-who">
+          <ChannelSwitch value={by} onChange={(v) => { setBy(v); setBad(false) }} />
+          <input className="input" required maxLength={120} placeholder="Name" aria-label="Their name" autoComplete="off" {...fill('name')} />
+          {by === 'text' ? <input key="text" className="input" type="tel" required placeholder="Mobile number" aria-label="Their mobile number" aria-invalid={bad} autoComplete="off" {...fill('text')} />
+            : <input key="email" className="input" type="email" required placeholder="Email address" aria-label="Their email address" aria-invalid={bad} autoComplete="off" {...fill('email')} />}
+        </div>
+        {bad && <p className="m-late small m-full" role="alert">{by === 'text' ? 'Check that number. For one outside the UK, start with + and the country code.' : 'Check that email address.'}</p>}
+        {by === 'email' && <input className="input m-full" required maxLength={200} placeholder="Subject" aria-label="Subject" {...fill('subject')} />}
+      </>}
+      {writing ? <textarea ref={input} className="input q-ask" required maxLength={by === 'text' ? 800 : 20000} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={by === 'text' ? 'Your text' : 'Your email'} aria-label={by === 'text' ? 'Your text' : 'Your email'} />
+        : chatting ? <textarea ref={input} className="input q-ask" required maxLength={10000} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What do you want to ask Claude?" aria-label="Message to Claude" onPaste={chats.engine === 'own' ? files.paste : undefined} {...(chats.engine === 'own' ? files.drop : {})} />
         : <input ref={input} className="input grow" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder={isQueue(q) ? `Add to ${q.name}` : 'Something that needs doing'} aria-label={`Add to ${q.name}`} />}
       {!project && <OrgSelect value={orgId} onChange={(id) => { setOrgId(id); if (projects?.byId(projectId)?.org_id !== id) setProjectId('') }} className="field inline" />}
       {chatting && chats.engine === 'own' && <><Waiting files={files} /><AttachButton files={files} /></>}
-      {projects?.ready && !chatting && <ProjectSelect projects={projects} value={projectId} orgId={orgId} onPick={(p) => { setProjectId(p?.id || ''); if (p) setOrgId(p.org_id) }} />}
+      {projects?.ready && !chatting && !writing && <ProjectSelect projects={projects} value={projectId} orgId={orgId} onPick={(p) => { setProjectId(p?.id || ''); if (p) setOrgId(p.org_id) }} />}
       {children}
-      {!chatting && <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />}
-      <button className="btn primary" disabled={chatting && (!chats.usable || !title.trim() || files.busy)}>{chatting ? (chats.engine === 'own' ? 'Start chat' : 'Start in Claude') : isQueue(q) ? 'Add to back' : 'Add'}</button>
-      {isQueue(q) && queues.ready && !chatting && <button type="button" className="btn ghost" onClick={pushFront}>Push to front</button>}
+      {!chatting && !writing && <input className="input" style={{ flex: '1 1 110px' }} value={due} onChange={(e) => setDue(e.target.value)} placeholder="When? e.g. Fri" aria-label="Due" />}
+      <button className="btn primary" disabled={writing ? busy || !messages.usable(by) || !title.trim() : chatting && (!chats.usable || !title.trim() || files.busy)}>{writing ? (by === 'text' ? 'Send text' : 'Send email') : chatting ? (chats.engine === 'own' ? 'Start chat' : 'Start in Claude') : isQueue(q) ? 'Add to back' : 'Add'}</button>
+      {isQueue(q) && queues.ready && !chatting && !writing && <button type="button" className="btn ghost" onClick={pushFront}>Push to front</button>}
       {compact && <button type="button" className="btn ghost" onClick={() => setOpen(false)}>Close</button>}
     </form>
   )

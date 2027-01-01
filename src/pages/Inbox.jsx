@@ -6,6 +6,7 @@ import { useProjects } from '../lib/useProjects.js'
 import { useProcesses } from '../lib/useProcesses.js'
 import { useAgentNews, useAgents } from '../lib/agents.js'
 import { useChats } from '../lib/chats.js'
+import { useMessages } from '../lib/messages.js'
 import { useInboxPrefs } from '../lib/inboxPrefs.js'
 import { InsightPanel, InsightTitle } from '../components/Insights.jsx'
 import InboxQueues from '../components/InboxQueues.jsx'
@@ -20,6 +21,7 @@ export default function Inbox() {
   const processes = useProcesses(items, inbox, queues)
   const agents = useAgents()
   const chats = useChats()
+  const messages = useMessages()
   const prefs = useInboxPrefs()
   useAgentNews(processes.reload) // reloads the inbox too
   // Leaves out steps an agent is busy with: they only show if it needs you.
@@ -31,11 +33,12 @@ export default function Inbox() {
   const navigate = useNavigate()
   const openInDash = useCallback((see) => (id) => navigate(`/?see=${see}&open=${id}`), [navigate])
 
-  // Opened from the dashboard: ?add=1 is ready to type in, and ?queue= opens at that queue.
+  // Opened from the dashboard: ?add=1 is ready to type in, and ?queue= opens at that queue. ?chat= opens a chat, from its notification.
   const [params, setParams] = useSearchParams()
   useEffect(() => {
-    const queue = params.get('queue'), add = params.get('add')
-    if (!queue && !add) return
+    const queue = params.get('queue'), add = params.get('add'), chat = params.get('chat')
+    if (!queue && !add && !chat) return
+    if (chat) setShow({ chat })
     if (queue) setShow({ id: queue })
     if (add) setFocusAdd((n) => n + 1)
     setParams({}, { replace: true })
@@ -60,7 +63,7 @@ export default function Inbox() {
         </div>
         <p>{{ own: 'New chats happen right here, and use your API credit.', claude: 'New chats open in a Claude window, and use your Claude plan.', app: 'New chats open in the Claude app for you to send, and use your Claude plan.' }[prefs.engine]}</p>
       </div>
-      <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} chats={chats} onSettings={() => setSettings(true)} focusAdd={focusAdd} show={show}
+      <InboxQueues list={inboxNow} queues={queues} projects={projects} processes={processes} agents={agents} chats={chats} messages={messages} onSettings={() => setSettings(true)} focusAdd={focusAdd} show={show}
         onOpenProject={openInDash('projects')} onOpenProcess={openInDash('processes')} />
       {settings && <InboxSettings onClose={() => setSettings(false)} />}
     </div>

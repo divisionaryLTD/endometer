@@ -24,11 +24,12 @@ export function useFiles() {
   }
 }
 
-export function AttachButton({ files, disabled }) {
+// `pictures` is for texts, which can't carry anything else.
+export function AttachButton({ files, disabled, pictures }) {
   const pick = useRef(null)
   return <>
-    <button type="button" className="btn ghost chat-clip" aria-label="Attach files" title="Attach pictures, PDFs or text files" disabled={disabled || files.busy} onClick={() => pick.current.click()}><IconClip /></button>
-    <input ref={pick} type="file" multiple hidden accept={ACCEPT} aria-label="Files to attach" onChange={(e) => { files.add(e.target.files); e.target.value = '' }} />
+    <button type="button" className="btn ghost chat-clip" aria-label={pictures ? 'Add a photo' : 'Attach files'} title={pictures ? 'Add a photo' : 'Attach pictures, PDFs or text files'} disabled={disabled || files.busy} onClick={() => pick.current.click()}><IconClip /></button>
+    <input ref={pick} type="file" multiple hidden accept={pictures ? 'image/*' : ACCEPT} aria-label="Files to attach" onChange={(e) => { files.add(e.target.files); e.target.value = '' }} />
   </>
 }
 
@@ -46,9 +47,9 @@ function Thumb({ file }) {
 // Files on a message that's been sent. They're private, so each needs a link made for it, which lasts an hour.
 export function Sent({ files }) {
   const [urls, setUrls] = useState({})
-  useEffect(() => { let on = true; api.chatFileUrls(files.map((f) => f.path)).then((u) => { if (on) setUrls(u) }).catch(() => {}); return () => { on = false } }, [files.map((f) => f.path).join()]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { let on = true; api.chatFileUrls(files.filter((f) => f.path).map((f) => f.path)).then((u) => { if (on) setUrls(u) }).catch(() => {}); return () => { on = false } }, [files.map((f) => f.path).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="chat-files">{files.map((f) => {
-    const url = urls[f.path], pic = f.type.startsWith('image/') && url
-    return <a key={f.path} className={`chat-file${pic ? ' pic' : ''}`} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.name}`}>{pic ? <img src={url} alt={f.name} /> : <><SectionIcons.documents /><span>{f.name}</span></>}</a>
+    const url = f.url || urls[f.path], pic = f.type.startsWith('image/') && url
+    return <a key={f.path || f.url} className={`chat-file${pic ? ' pic' : ''}`} href={url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${f.name}`}>{pic ? <img src={url} alt={f.name} /> : <><SectionIcons.documents /><span>{f.name}</span></>}</a>
   })}</div>
 }
