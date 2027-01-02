@@ -91,7 +91,7 @@ const groupPatch = (patch) => {
 // Only the organisation details being changed are sent.
 const orgPatch = (patch) => {
   const out = {}
-  for (const k of ['name', 'color', 'icon', 'hidden']) if (k in patch) out[k] = patch[k]
+  for (const k of ['name', 'color', 'icon', 'hidden', 'sender']) if (k in patch) out[k] = patch[k]
   return out
 }
 const needTitle = (row) => { if ('title' in row && !row.title) throw new Error('Give it a title first.') }
@@ -197,14 +197,15 @@ const remote = {
 
   async listOrgs() {
     const get = (cols) => supabase.from('organisations').select(cols).order('name')
-    const res = await get('id, name, color, icon, hidden')
+    let res = await get('id, name, color, icon, hidden, sender')
+    if (res.error?.code === '42703') res = await get('id, name, color, icon, hidden') // the sender name SQL hasn't been run yet
     // 42703 = no such column: the icons and hiding SQL hasn't been run yet, so carry on without them.
     return check(res.error?.code === '42703' ? await get('id, name, color') : res)
   },
   async createOrg(name, color) { return check(await supabase.rpc('create_organisation', { org_name: name, org_color: color })) },
   async updateOrg(id, patch) {
     const { error } = await supabase.from('organisations').update(orgPatch(patch)).eq('id', id)
-    if (['42703', 'PGRST204'].includes(error?.code)) throw new Error('Run 20261222090000_org_icons_hidden.sql in Supabase first, then try again.')
+    if (['42703', 'PGRST204'].includes(error?.code)) throw new Error(`Run ${'sender' in patch ? '20270102030000_email_sender_name.sql' : '20261222090000_org_icons_hidden.sql'} in Supabase first, then try again.`)
     if (error) throw new Error(error.message)
   },
 
