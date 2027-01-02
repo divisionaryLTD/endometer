@@ -6,14 +6,18 @@
 //   TWILIO_CHAT_NUMBER                      Endometer's own number, like +447…
 //   RESEND_API_KEY                          from Resend
 //   RESEND_INBOUND_SECRET                   the signing secret of Endometer's webhook in Resend (whsec_…)
-//   MESSAGE_EMAIL_DOMAIN                    the domain emails come from and replies go to, like mail.endometer.com
+//   MESSAGE_EMAIL_DOMAIN                    the domain replies go to, like mail.endometer.com. Not one with a mailbox on it already
+//   MESSAGE_EMAIL_FROM                      optional: the address emails come from. It's chat@ that domain if you leave it out
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 const env = (k) => (process.env[k] || '').trim()
 export const twilio = () => ({ sid: env('TWILIO_ACCOUNT_SID'), token: env('TWILIO_AUTH_TOKEN'), number: e164(env('TWILIO_CHAT_NUMBER')) })
-export const resend = () => ({ key: env('RESEND_API_KEY'), secret: env('RESEND_INBOUND_SECRET'), domain: env('MESSAGE_EMAIL_DOMAIN').toLowerCase().replace(/^@/, '') })
+export const resend = () => {
+  const domain = env('MESSAGE_EMAIL_DOMAIN').toLowerCase().replace(/^@/, '')
+  return { key: env('RESEND_API_KEY'), secret: env('RESEND_INBOUND_SECRET'), domain, from: env('MESSAGE_EMAIL_FROM').toLowerCase() || `chat@${domain}` }
+}
 export const canText = () => { const t = twilio(); return !!(t.sid && t.token && t.number) }
-export const canEmail = () => { const r = resend(); return !!(r.key && r.secret && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r.domain)) }
+export const canEmail = () => { const r = resend(); return !!(r.key && r.secret && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r.domain) && /^[^@\s<>,;"]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(r.from)) }
 
 // What the server shows the database to add a reply, and the scrambled one the database keeps: see message_hooks in the messages SQL.
 export const hookKey = () => createHmac('sha256', [env('TWILIO_AUTH_TOKEN'), env('RESEND_API_KEY'), env('RESEND_INBOUND_SECRET')].join('|')).update('endometer messages').digest('hex')
@@ -65,7 +69,7 @@ export const textProblem = (code) => ({
 })[Number(code)]
 
 export async function sendEmail({ to, org, code, subject, body, files, thread }) {
-  const { key, domain } = resend()
+  const { key, domain, from } = resend()
   const name = String(org || 'Endometer').replace(/[^\p{L}\p{N} &'.-]/gu, '').trim() || 'Endometer'
   let r, j
   try {
@@ -73,7 +77,7 @@ export async function sendEmail({ to, org, code, subject, body, files, thread })
       method: 'POST', signal: AbortSignal.timeout(40000),
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: `"${name}" <chat@${domain}>`, to: [to], reply_to: `c-${code}@${domain}`, subject, text: body, html: html(body),
+        from: `"${name}" <${from}>`, to: [to], reply_to: `c-${code}@${domain}`, subject, text: body, html: html(body),
         ...(files.length ? { attachments: files } : {}),
         ...(/^<[^<>\s]+>$/.test(thread || '') ? { headers: { 'In-Reply-To': thread, References: thread } } : {}),
         tags: [{ name: 'kind', value: 'chat' }], // Easy Repair's admin panel leaves out emails with this tag, if they share a Resend account

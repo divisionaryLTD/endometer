@@ -24,6 +24,9 @@ Endometer needs a number of its own. Don't use Easy Repair's chat number: a numb
    - `RESEND_API_KEY` (**Sensitive**), with full access, as it has to read replies
    - `RESEND_INBOUND_SECRET`, the signing secret (**Sensitive**)
    - `MESSAGE_EMAIL_DOMAIN`, like `mail.endometer.com`
+   - `MESSAGE_EMAIL_FROM`, only if you want emails to come from your own address, like `you@yourbusiness.co.uk`. Without it they come from `chat@` the domain above
+
+To use your own address, add its domain to Resend as well, for **sending only**. Never turn on receiving for a domain that already has a mailbox, or add Resend's receiving MX record to it: your normal email would stop arriving.
 
 ## 4. Finish
 
