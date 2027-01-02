@@ -1,6 +1,10 @@
 // Newest first. Add a line here with each change. New features also go in features.js.
 export const CHANGELOG = [
   { date: '2 January 2027', items: [
+    'Mail, in Comms: connect your Microsoft 365 mailbox to read, search, answer, archive and delete your email. People are kept apart from receipts and everything else, and an email can become a task that links back to it',
+    'Waiting, in Comms: who hasn\'t answered you, and for how long',
+    'Numbers, in Comms: how long you take to reply, and how long they do',
+    'Comms now has sections: Mail, Waiting, Numbers, and Texts and chats',
     'Name on emails: choose who an organisation\'s emails say they\'re from, in More → Settings → Edit. Without one it\'s the organisation\'s name',
     'Emails from a chat can come from your own address, while replies still come back to the chat',
     'Comms, on the dashboard and in More: every conversation by text and email in one list, newest first. Search it, see new replies, send a new message, and check whether texts and email are connected',

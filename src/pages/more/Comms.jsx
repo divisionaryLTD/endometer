@@ -11,7 +11,7 @@ export default function Comms() {
   useAgentNews(useCallback(() => { inbox.reload() }, [inbox.reload])) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="page">
-      <PageHead id="comms" title="Comms" sub="Every conversation by text and email" />
+      <PageHead id="comms" title="Comms" sub="Your email, texts and chats in one place" />
       <CommsList inbox={inbox} queues={queues} />
     </div>
   )

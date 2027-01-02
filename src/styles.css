@@ -1529,3 +1529,38 @@ button.rm-row:hover { background: var(--bg); }
 .cm-service .n-state { margin: 0; }
 .cm-service small { font-size: 13px; color: var(--muted); }
 @media (max-width: 760px) { .q-news + .cm-when { display: none; } }
+
+/* ------------------------------------------------ Email, in Comms */
+.ml { display: flex; align-items: flex-start; gap: 16px; }
+.ml-list { flex: 1 1 340px; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
+.ml-open { flex: 1.75 1 460px; display: flex; flex-direction: column; gap: 14px; outline: 0; }
+.ml-list .row .btn { flex: none; white-space: nowrap; }
+.ml-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ml-bar select { flex: 0 1 120px; width: auto; }
+.ml-note { margin: 2px 0 0; }
+.ml-rows { display: flex; flex-direction: column; }
+.ml-row { display: block; width: 100%; padding: 11px 10px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.ml-row:hover { background: var(--hl); } .ml-row[aria-pressed='true'] { border-radius: 12px; border-color: transparent; background: var(--hl); }
+.ml-row > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ml-row .ml-top { display: flex; justify-content: space-between; gap: 10px; } .ml-top b { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.ml-row small, .ml-mini small { flex: none; font-size: 13px; color: var(--muted); }
+.ml-sub { font-size: 14px; } .ml-row.new .ml-top b, .ml-row.new .ml-sub { font-weight: 700; }
+.ml-row.new .ml-top b::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #2f6fd6; }
+.ml-more { margin-top: 10px; }
+.ml-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ml-back { display: none; }
+.ml-open header { padding-top: 14px; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .ml-open header h2 { font-size: 20px; line-height: 1.3; } .ml-open header p { margin: 4px 0 0; }
+.ml-body { display: block; width: 100%; border: 0; border-radius: 10px; background: #fff; color-scheme: light; }
+[data-theme='night'] .ml-body { padding: 12px; }
+.ml-pics { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
+.ml-write { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--border2); border-radius: 12px; } .ml-write p { margin: 0; overflow-wrap: anywhere; } .ml-write textarea { resize: vertical; }
+.ml-open > .row + .ml-write { padding: 0; border: 0; }
+.ml-thread { border-top: 1px solid var(--line); padding-top: 4px; } .ml-thread summary { min-height: 44px; padding: 11px 0; font-weight: 600; cursor: pointer; } .ml-thread h3 { margin: 8px 0 2px; font-size: 13px; color: var(--muted); }
+.ml-mini { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; cursor: pointer; } .ml-mini span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ml-mini b { font-weight: 600; margin-right: 6px; }
+.ml-task { margin: 0; padding: 8px 0; }
+.ml-connect { align-self: flex-start; }
+.mw-row { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); } .row + .mw-row { margin-top: 12px; }
+.mw-days { flex: none; width: 52px; margin: 0; text-align: center; font-size: 12px; color: var(--muted); } .mw-days b { display: block; font-size: 24px; line-height: 1.1; color: var(--text); } .mw-days.late b { color: #b3261e; } [data-theme='night'] .mw-days.late b { color: #ff9a9a; }
+.mw-t { flex: 1; overflow-wrap: anywhere; } .mw-t > b { font-weight: 600; } .mw-t p { margin: 2px 0; } .mw-t .row { margin-top: 8px; gap: 8px; }
+.ml-scroll { overflow-x: auto; } .ml-table { width: 100%; border-collapse: collapse; } .ml-table th, .ml-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap; } .ml-table th:first-child { text-align: left; } .ml-table tbody th { font-weight: 600; } .ml-table thead th { font-size: 13px; color: var(--muted); }
+@media (max-width: 1100px) { .ml-list, .ml-open { flex: 1 1 100%; } .ml.opened .ml-list, .ml-none { display: none; } .ml-back { display: inline-flex; align-items: center; gap: 4px; } }
