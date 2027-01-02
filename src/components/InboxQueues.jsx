@@ -415,6 +415,7 @@ function Row({ row, project, step, run, chat, person, replying, chatOpen, slim, 
       </div>
       {row.due && !card && <span className="due">{row.due}</span>}
       {run && <button type="button" className={`btn sm ${next ? 'soft' : 'primary'}`} onClick={onReview}>Review</button>}
+      {row.about?.startsWith('mail:') && <Link className={`btn sm ${next ? 'soft' : 'ghost'}`} to={`/more/comms?mail=${encodeURIComponent(row.about.split('|').pop())}`}>Open email</Link>}
       {row.about?.startsWith('bank:') && <Link className={`btn sm ${next ? 'soft' : 'primary'}`} to="/more/integrations">Fix it</Link>}
       <button type="button" className="btn ghost q-move" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`Move: ${row.title}`} onClick={onMenu}><span>Move</span><IconChevron /></button>
     </div>

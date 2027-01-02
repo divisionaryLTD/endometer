@@ -234,11 +234,14 @@ export const INSIGHTS = {
     idea: 'Everyone you\'re talking to in one list, whichever way you\'re talking.',
     flow: ['You text or email someone', 'They reply', 'It moves to the top here, and waits in your inbox', 'You answer, then mark it done'],
     decisions: [
+      ['Your email stays in Microsoft', 'Endometer reads it as you look and doesn\'t save it, so Outlook always shows the same thing and you can stop at any time.', '2 Jan 2027'],
+      ['Email doesn\'t go in the inbox by itself', 'Thousands of emails would bury your tasks. One goes in when you press Make a task.', '2 Jan 2027'],
+      ['Waiting and Numbers are counted, without Claude', 'They only need who wrote and when, so they\'re free and nothing is sent to Claude.', '2 Jan 2027'],
       ['A conversation is the same one here and in the inbox', 'So nothing has to be dealt with twice. Marking it done in one does it in both.', '2 Jan 2027'],
       ['Finished ones stay in the list', 'The inbox is for what needs doing. This is where you look back at what was said.', '2 Jan 2027'],
       ['It\'s on the dashboard and in More', 'They\'re the same section, so use whichever is closer.', '2 Jan 2027'],
     ],
-    know: ['It follows the organisation you\'ve chosen.', 'Only what\'s sent from Endometer, and the replies to it, is here. It isn\'t your whole mailbox.'],
+    know: ['It follows the organisation you\'ve chosen.', 'Texts and chats has only what\'s sent from Endometer, and the replies to it. Mail is your whole mailbox.', 'Mail is the same whichever organisation you\'ve chosen.'],
   },
   integrations: {
     idea: 'Where other services feed in, so you type less and trust it more.',

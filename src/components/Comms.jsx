@@ -1,9 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useApp } from '../App.jsx'
 import { showPhone, useMessages } from '../lib/messages.js'
 import { INBOX } from '../lib/useQueues.js'
 import { useKept } from '../lib/useKept.js'
+import { connectMail, finishMail, useMail } from '../lib/mail.js'
 import { AddForm } from './InboxQueues.jsx'
+import Mail from './Mail.jsx'
+import { MailNumbers, MailWaiting } from './MailWaiting.jsx'
 import MessageView from './MessageView.jsx'
 import { IconPeople } from './Icons.jsx'
 import { OrgDot } from './OrgTile.jsx'
@@ -16,12 +20,65 @@ const SHOW = [
 ]
 const when = (iso) => { const d = new Date(iso), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }) }) }
 
-// Every conversation by text and email, newest first, finished ones too. Each is still a row in the inbox: this is another way to it.
-// On the dashboard and in More.
+const TABS = [['mail', 'Mail'], ['waiting', 'Waiting'], ['numbers', 'Numbers'], ['chats', 'Texts and chats']]
+
+// Your mailbox, and conversations by text and email. On the dashboard and in More.
 export default function Comms({ inbox, queues }) {
-  const { orgById, notify } = useApp()
+  const { notify } = useApp()
   const messages = useMessages()
-  const [openId, setOpenId] = useKept('comms-open', null)
+  const mail = useMail()
+  const [params, setParams] = useSearchParams()
+  const [tab, setTab] = useKept('comms-tab', null)
+  const [mailId, setMailId] = useKept('comms-mail', null)
+  const [chatId, setChatId] = useKept('comms-open', null)
+  const back = useRef(false)
+  // ?mail= opens an email, from a task made from it. ?code= or ?error= is Microsoft sending you back after signing in.
+  useEffect(() => {
+    const id = params.get('mail'), returned = params.has('state') && (params.has('code') || params.has('error'))
+    if (!id && !returned) return
+    const was = new URLSearchParams(params)
+    setTab('mail'); setParams({}, { replace: true })
+    if (id) { setMailId(id); return }
+    if (back.current) return
+    back.current = true
+    finishMail(was).then(() => { notify('Mailbox connected'); return mail.look() }).catch((e) => notify(e.message)).finally(() => { back.current = false })
+  }, [params]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const at = tab || (mail.account ? 'mail' : 'chats'), openMail = (id) => { setMailId(id); setTab('mail') }
+  return (
+    <div className="stack">
+      <div className="q-tabs" role="group" aria-label="Comms sections">{TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={at === id} onClick={() => setTab(id)}>{label}</button>)}</div>
+      {at === 'chats' ? <Chats {...{ inbox, queues, messages, openId: chatId, setOpenId: setChatId }} />
+        : mail.blocked ? <MailSetup mail={mail} />
+          : at === 'mail' ? <><Mail {...{ mail, inbox, queues, messages, openId: mailId, onOpen: setMailId }} onChats={(id) => { setChatId(id); setTab('chats') }} />
+            <p className="note row wrap">Connected to {mail.account.address} <button type="button" className="m-more" onClick={() => { if (window.confirm('Disconnect this mailbox? Your email stays in Microsoft, and you can connect it again.')) mail.disconnect() }}>Disconnect</button></p></>
+            : at === 'waiting' ? <MailWaiting mail={mail} onOpen={openMail} /> : <MailNumbers mail={mail} />}
+    </div>
+  )
+}
+
+const WHY = {
+  wait: 'Loading…',
+  offline: 'Couldn\'t check your email. Reload the page to try again.',
+  email: <>Your login can't use email yet. Add your sign-in email as <b>AGENT_ALLOWED_EMAILS</b> in Vercel, then redeploy.</>,
+  sql: <>Email isn't switched on yet. Run <b>supabase/migrations/20270102120000_mail.sql</b> in Endometer's Supabase project, then reload this page.</>,
+  keys: <>Email needs setting up once. Follow <b>docs/mail.md</b>, then redeploy and reload this page.</>,
+}
+function MailSetup({ mail }) {
+  const { notify } = useApp()
+  const [busy, setBusy] = useState(false)
+  if (mail.blocked !== 'connect') return <section className="card"><p className={mail.blocked === 'wait' ? 'empty' : 'notice'}>{WHY[mail.blocked]}</p></section>
+  return (
+    <section className="card stack">
+      <div><h2>Connect your mailbox</h2><p className="muted">Read, search and answer your Microsoft 365 email here. It stays in Microsoft, so Outlook keeps working and shows the same thing. Endometer doesn't save your emails, and Claude can't see them.</p></div>
+      <button type="button" className="btn primary ml-connect" disabled={busy} onClick={() => { setBusy(true); connectMail().catch((e) => { notify(e.message); setBusy(false) }) }}>{busy ? 'Opening Microsoft…' : 'Connect to Microsoft'}</button>
+    </section>
+  )
+}
+
+// Every conversation by text and email, newest first, finished ones too. Each is still a row in the inbox: this is another way to it.
+function Chats({ inbox, queues, messages, openId, setOpenId }) {
+  const { orgById, notify } = useApp()
   const [show, setShow] = useKept('comms-show', 'all')
   const [find, setFind] = useKept('comms-find', '')
   const [adding, setAdding] = useState(false)

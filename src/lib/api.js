@@ -3,6 +3,7 @@
 // Without them the app runs in demo mode, keeping data in this browser only.
 //
 // Lists are scoped by api.setOrg(id). An org of null means "All organisations", minus any set with api.setHidden(ids).
+import { mailDemo } from './mailDemo.js'
 import { createClient } from '@supabase/supabase-js'
 import { dayOf, plusDays } from './dates.js'
 import { currentSubscription, makeKeys, timeZone } from './push.js'
@@ -372,6 +373,19 @@ const remote = {
     if (mine.length) await supabase.storage.from('chat-files').remove(mine)
     if (photos.length) await supabase.storage.from('message-photos').remove(photos)
   },
+
+  // Your mailbox: see src/lib/mail.js and api/mail.js. Emails are never saved in Endometer.
+  async mailSetup() { return callServer('/api/mail', 'GET', undefined, 'Couldn\'t reach your email. Try again.') },
+  async mail(body) { return callServer('/api/mail', 'POST', body, body.do === 'send' ? 'Couldn\'t tell whether it was sent. Check your Sent folder first.' : 'Couldn\'t reach your email. Try again.') },
+  async mailFile(id, file) {
+    const { data } = await supabase.auth.getSession()
+    const r = await fetch('/api/mail', { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token || ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ do: 'file', id, file }) }).catch(() => null)
+    if (!r?.ok) throw new Error((await r?.json().catch(() => null))?.error || 'Couldn\'t get that file. Try again.')
+    return r.blob()
+  },
+  async forgetMailbox() { const { data } = await supabase.auth.getSession(); check(await supabase.from('mail_accounts').delete().eq('user_id', data.session.user.id)) },
+  async listQuiet() { return Object.fromEntries(check(await supabase.from('mail_quiet').select('thread, at').limit(1000)).map((q) => [q.thread, q.at])) },
+  async setQuiet(thread, on) { check(on ? await supabase.from('mail_quiet').upsert({ thread, at: new Date().toISOString() }, { onConflict: 'user_id,thread' }) : await supabase.from('mail_quiet').delete().eq('thread', thread)) },
 
   // What's ticked off on the Schedule, a day at a time.
   async listTicks(day) { return checkTable('schedule_ticks', await supabase.from('schedule_ticks').select('routine_id, event_id').eq('day', day)) },
@@ -821,6 +835,7 @@ const local = {
   async appLink() { return null },
   async startInClaude(row) { const c = await local.startChat(row), x = mem.chats.find((y) => y.inbox_id === row), had = mem.chat_messages?.some((m) => m.inbox_id === row); Object.assign(x, { url: 'https://claude.ai/new', in_claude: x.in_claude || (!had && !c.url) }); commit(); return { url: x.url, saved: true } },
 
+  ...mailDemo,
   // Nothing is really sent from the demo, and the replies are made up.
   async listMessageChats() { return later(db().message_chats ||= []) },
   async listMessageLines(row) { return later((db().message_lines ||= []).filter((m) => m.inbox_id === row)) },

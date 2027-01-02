@@ -44,6 +44,10 @@ export const FEATURE_GROUPS = [
     { id: 'inbox-agents', name: 'Agents in the inbox', desc: 'When an agent needs you it lands here. Review what it found, pick the changes to make, or ask it to have another go.' },
   ] },
   { name: 'Comms', to: '/more/comms', features: [
+    { id: 'comms-mail', name: 'Mail', desc: 'Your Microsoft 365 email: read, search, reply, forward, archive and delete. It keeps people apart from receipts and everything else, and shows everything with one person together.' },
+    { id: 'comms-mail-task', name: 'Tasks from emails', desc: 'Turn an email into a task in your inbox, with a button that opens the email again.' },
+    { id: 'comms-waiting', name: 'Waiting', desc: 'Conversations where you wrote last and nobody has answered, longest first.' },
+    { id: 'comms-numbers', name: 'Email numbers', desc: 'How long you and other people usually take to reply, and who you email most.' },
     { id: 'comms', name: 'Comms', desc: 'Every conversation by text and email in one list, finished ones too, on the dashboard and in More. Search, filter to new replies, or send a new message.' },
   ] },
   { name: 'Admin', to: '/more/admin', features: [

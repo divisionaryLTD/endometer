@@ -6,6 +6,7 @@ import { Hex, IconHome, IconInbox, IconMore, SectionIcons } from './components/I
 import { useAgentRunner } from './lib/agents.js'
 import { useCards } from './lib/cards.js'
 import { clearKept } from './lib/useKept.js'
+import { forgetMail } from './lib/mail.js'
 import { CardPanel, CornerCards } from './components/Cards.jsx'
 import Today from './components/Today.jsx'
 import OrgSwitcher from './components/OrgSwitcher.jsx'
@@ -56,7 +57,7 @@ export default function App() {
 
   useEffect(() => {
     api.session().then(setSession)
-    return api.onAuth(setSession)
+    return api.onAuth((s) => { if (!s) forgetMail(); setSession(s) }) // the next person to sign in here mustn't see this one's mail
   }, [])
 
   useEffect(() => {
