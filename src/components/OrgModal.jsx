@@ -11,6 +11,7 @@ export default function OrgModal({ org, onClose }) {
   const [name, setName] = useState(org?.name || '')
   const [color, setColor] = useState(org?.color || ORG_COLORS[(allOrgs?.length || 0) % ORG_COLORS.length])
   const [icon, setIcon] = useState(org?.icon || null)
+  const [sender, setSender] = useState(org?.sender || '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const file = useRef(null)
@@ -33,6 +34,7 @@ export default function OrgModal({ org, onClose }) {
         if (name.trim() !== org.name) patch.name = name.trim()
         if (color !== org.color) patch.color = color
         if (icon !== (org.icon || null)) patch.icon = icon
+        if (sender.trim() !== (org.sender || '')) patch.sender = sender.trim() || null
         if (Object.keys(patch).length) await updateOrg(org.id, patch)
         notify('Saved')
       } else {
@@ -54,6 +56,7 @@ export default function OrgModal({ org, onClose }) {
           {!org && <p className="muted small">A business or part of life, like Easy Repair or Personal. Each keeps its own inbox, items and links.</p>}
         </div>
         <label className="field"><span>Name</span><input className="input" autoFocus required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Easy Repair" /></label>
+        {org && <label className="field"><span>Name on emails</span><input className="input" maxLength={80} value={sender} onChange={(e) => setSender(e.target.value)} placeholder={name || org.name} /><span>Who emails from its chats say they're from. Leave it empty to use the organisation's name.</span></label>}
         <div className="field"><span>Icon</span>
           <div className="row wrap">
             <OrgTile large org={{ name: name || org?.name || '?', color: color || org?.color, icon }} />

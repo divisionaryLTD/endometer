@@ -36,7 +36,7 @@ Never put the keys in GitHub or in a chat.
 
 ## How it behaves
 
-- Every organisation texts from the one number. Emails show the organisation's name.
+- Every organisation texts from the one number. Emails show the organisation's name, or the one you give it in More → Settings → Edit → **Name on emails** (run `supabase/migrations/20270102030000_email_sender_name.sql` first).
 - Cmd or Ctrl + Enter sends. Enter starts a new line.
 - Under each message it says Sent, Delivered or Not sent, and why.
 - UK numbers can't send pictures, so a photo in a text goes as a link. Anyone with the link can open it. Files on an email are attached, up to 25 MB.
