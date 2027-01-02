@@ -1,6 +1,6 @@
 // Sends texts and emails from a chat in the inbox. Replies come back through message-in.js. Setup steps are in docs/messages.md.
 //
-// GET  /api/message                                         → { allowed, text, email, number, domain }   can this person use it, and which are set up?
+// GET  /api/message                                         → { allowed, text, email, number, from }   can this person use it, and which are set up?
 // POST /api/message { row, channel, subject, message, files } → { ok } or { error }              sends one. What came of it is saved either way
 // POST /api/message { line, file }                          → { url }                            a link to open a file someone emailed, for an hour or so
 //
@@ -30,7 +30,7 @@ export default async function handler(req, res) {
   const openDoor = async () => !(await sb.from('message_hooks').upsert({ user_id: data.user.id, key: hookHash() })).error
   if (req.method === 'GET') {
     const on = allowed && (canText() || canEmail()) && (await openDoor())
-    return res.status(200).json({ allowed, text: on && canText(), email: on && canEmail(), number: on && canText() ? twilio().number : '', domain: on && canEmail() ? resend().domain : '' })
+    return res.status(200).json({ allowed, text: on && canText(), email: on && canEmail(), number: on && canText() ? twilio().number : '', from: on && canEmail() ? resend().from : '' })
   }
   if (!allowed) return res.status(403).json({ error: 'Your login can\'t send messages. Check AGENT_ALLOWED_EMAILS in Vercel.' })
 

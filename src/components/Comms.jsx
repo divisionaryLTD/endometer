@@ -78,7 +78,7 @@ export default function Comms({ inbox, queues }) {
       {setUp && <section className="card" aria-label="Connections">
         <h2>Connections</h2>
         <Service name="Texts" by="Twilio" why={messages.blocked('text')} on={messages.usable('text')} text={`From ${showPhone(messages.number)}`} steps="Texts" />
-        <Service name="Email" by="Resend" why={messages.blocked('email')} on={messages.usable('email')} text={`From chat@${messages.domain}`} steps="Email" />
+        <Service name="Email" by="Resend" why={messages.blocked('email')} on={messages.usable('email')} text={`From ${messages.from}`} steps="Email" />
       </section>}
     </div>
   )
